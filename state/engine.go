@@ -75,6 +75,16 @@ type EconomyTradeTableConfig struct {
 	MaxNearbyCuredDiscount int32 `json:"max_nearby_cured_discount"`
 }
 
+// DefaultEconomyTradeTable returns the component's defaults, matching BDS:
+// hero demand discount -4, nearby cured discount -20 down to -200, and the
+// trade screen shown.
+func DefaultEconomyTradeTable() EconomyTradeTableConfig {
+	return EconomyTradeTableConfig{
+		ShowTradeScreen: true, HeroDemandDiscount: -4,
+		NearbyCuredDiscount: -20, MaxNearbyCuredDiscount: -200,
+	}
+}
+
 // BossConfig is minecraft:boss (1.21.3 schema 0x140563180: name,
 // should_darken_sky, hud_range).
 type BossConfig struct {

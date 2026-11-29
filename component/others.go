@@ -608,7 +608,7 @@ func (c *Context) readEngine(s *state.Set, read func(string) (Object, bool)) {
 		s.TradeTable = &t
 	}
 	if j, ok := read(EconomyTradeTableName); ok {
-		var t state.EconomyTradeTableConfig
+		t := state.DefaultEconomyTradeTable()
 		c.Into(j, &t)
 		t.CuredDiscount = c.RangeInt(j, "cured_discount", t.CuredDiscount)
 		t.MaxCuredDiscount = c.RangeInt(j, "max_cured_discount", t.MaxCuredDiscount)
