@@ -201,11 +201,16 @@ func (t *Transformation) Tick(env *Env) bool {
 func (t *Transformation) assist(env *Env, r behavior.Random) int32 {
 	p := env.Self.Pos()
 	rad := t.cfg.BlockRadius
+	// block_max of 0 or less means the radius, as BDS (vanilla's zombie villager sets none).
+	most := t.cfg.BlockMax
+	if most <= 0 {
+		most = rad
+	}
 	x0, y0, z0 := int32(p.X), int32(p.Y), int32(p.Z)
 	var found, extra int32
-	for x := x0 - rad; x < x0+rad && found < t.cfg.BlockMax; x++ {
-		for y := y0 - rad; y < y0+rad && found < t.cfg.BlockMax; y++ {
-			for z := z0 - rad; z < z0+rad && found < t.cfg.BlockMax; z++ {
+	for x := x0 - rad; x < x0+rad && found < most; x++ {
+		for y := y0 - rad; y < y0+rad && found < most; y++ {
+			for z := z0 - rad; z < z0+rad && found < most; z++ {
 				if !env.BlockMatches(behavior.Pos{X: x, Y: y, Z: z}, t.cfg.BlockTypes) {
 					continue
 				}

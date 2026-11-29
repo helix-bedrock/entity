@@ -8,6 +8,9 @@ attacks, genetics, the warden's anger and the rest, plus the attribute, equipmen
 hands the engine) runs, ported from BDS 1.26.52 and 1.26.60. Every component in Mojang's vanilla entity files is read.
 `netsync` sends a mob's packets the way BDS 1.26.60 does, with the engine deciding who sees what.
 
+2026-11-29: transformation's block assist now counts up to `block_radius` blocks when `block_max` is 0 or
+missing, as BDS. Before, a zombie villager's cure ignored nearby beds and iron bars.
+
 2026-11-29: zombies, husks, drowned, zombie villagers and vindicators break doors.
 `nav.DoorBreaking` runs `minecraft:annotation.break_door` as BDS's system does: while the mob is stuck on a
 door node it cracks the door, and after the break time of bumping into it breaks it. `break_time` now defaults to
