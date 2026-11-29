@@ -184,6 +184,10 @@ func (t *Transformation) SetConfig(c TransformationConfig) { t.cfg = c }
 // Timer is the ticks left.
 func (t *Transformation) Timer() int32 { return t.timer }
 
+// SetTimer sets the ticks left, for tests and plugins that hurry or hold a
+// transformation. Runs: the mob's tick.
+func (t *Transformation) SetTimer(ticks int32) { t.timer = ticks }
+
 // Tick counts the delay down, faster near assisting blocks, and reports
 // that the mob should transform now. The engine then transforms it.
 func (t *Transformation) Tick(env *Env) bool {
