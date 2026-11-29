@@ -687,11 +687,14 @@ func (c *Context) readEngine(s *state.Set, read func(string) (Object, bool)) {
 	if j, ok := read(KnockbackRulesName); ok {
 		var k state.KnockbackRulesConfig
 		for _, o := range objects(j["presets"]) {
+			d := state.DefaultKnockbackPreset()
 			k.Presets = append(k.Presets, state.KnockbackPreset{
-				Filter: c.filter(o, "filter"), HorizontalPower: c.Float(o, "horizontal_power", 0),
-				VerticalPower: c.Float(o, "vertical_power", 0), VerticalVelocityCap: c.Float(o, "vertical_velocity_cap", 0),
-				SlowdownScale: c.Float(o, "slowdown_scale", 0), ScaleWithDamage: c.Bool(o, "scale_with_damage", false),
-				Mode: c.String(o, "knockback_mode", ""), ExtraApproach: c.String(o, "extra_knockback_approach", ""),
+				Filter: c.filter(o, "filter"), HorizontalPower: c.Float(o, "horizontal_power", d.HorizontalPower),
+				VerticalPower: c.Float(o, "vertical_power", d.VerticalPower), VerticalVelocityCap: c.Float(o, "vertical_velocity_cap", d.VerticalVelocityCap),
+				SlowdownScale:   c.Float(o, "slowdown_scale", d.SlowdownScale),
+				CheckImmersed:   c.Bool(o, "check_if_target_is_immersed_in_water", false),
+				ScaleWithDamage: c.Bool(o, "scale_with_damage", false),
+				Mode:            c.String(o, "knockback_mode", ""), ExtraApproach: c.String(o, "extra_knockback_approach", ""),
 			})
 		}
 		s.KnockbackRules = &k

@@ -14,6 +14,9 @@ discount -4, nearby cured discount -20 down to -200, trade screen shown), which 
 2026-11-29: transformation's block assist now counts up to `block_radius` blocks when `block_max` is 0 or
 missing, as BDS. Before, a zombie villager's cure ignored nearby beds and iron bars.
 
+2026-11-29: `minecraft:apply_knockback_rules` reads `check_if_target_is_immersed_in_water`, and a preset's missing
+values take BDS's defaults (power 0.4 both ways, vertical cap 0.4, slowdown scale 0.5; `state.DefaultKnockbackPreset`).
+
 2026-11-29: zombies, husks, drowned, zombie villagers and vindicators break doors.
 `nav.DoorBreaking` runs `minecraft:annotation.break_door` as BDS's system does: while the mob is stuck on a
 door node it cracks the door, and after the break time of bumping into it breaks it. `break_time` now defaults to

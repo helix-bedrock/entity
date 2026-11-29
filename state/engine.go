@@ -195,13 +195,23 @@ type ReflectProjectilesConfig struct {
 	Sound                                         int
 }
 
-// KnockbackPreset is one of minecraft:apply_knockback_rules' presets.
+// KnockbackPreset is one of minecraft:apply_knockback_rules' presets: the knockback the
+// mob's hits give. CheckImmersed (check_if_target_is_immersed_in_water) uses the preset
+// only on a target whose feet and head are both in a block that is not air, and BDS's
+// default knockback otherwise.
 type KnockbackPreset struct {
 	Filter                             *definition.Filter
 	HorizontalPower, VerticalPower     float32
 	VerticalVelocityCap, SlowdownScale float32
+	CheckImmersed                      bool
 	ScaleWithDamage                    bool
 	Mode, ExtraApproach                string
+}
+
+// DefaultKnockbackPreset is BDS's: the knockback of a hit with no preset, and the values a
+// preset leaves out (power 0.4 both ways, a 0.4 vertical cap, half the old velocity kept).
+func DefaultKnockbackPreset() KnockbackPreset {
+	return KnockbackPreset{HorizontalPower: 0.4, VerticalPower: 0.4, VerticalVelocityCap: 0.4, SlowdownScale: 0.5}
 }
 
 // KnockbackRulesConfig is minecraft:apply_knockback_rules.
