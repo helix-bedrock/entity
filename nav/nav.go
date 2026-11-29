@@ -247,9 +247,19 @@ type MoveControl interface {
 	ClearWanted()
 }
 
-// BreakDoors is the minecraft:annotation.break_door component.
+// BreakDoors is the minecraft:annotation.break_door component's settings
+// (DefaultBreakDoors has BDS's).
 type BreakDoors struct {
+	// MinDifficulty is the lowest difficulty, 0 to 3, at which doors break.
 	MinDifficulty int32
+	// BreakTime is the ticks of bumping into a door that break it.
+	BreakTime int32
+	// KnockChance is one in this many breaking ticks knocking on the door;
+	// RetryChance one in this many ticks cracking a remembered door again.
+	KnockChance, RetryChance int32
+	// The level events: crack start (data: the crack speed), crack stop and
+	// knock.
+	CrackEvent, CrackStopEvent, KnockEvent int32
 }
 
 // Mob is the state of the mob being moved. The host fills it before each

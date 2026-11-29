@@ -316,19 +316,26 @@ func (c *Context) readWorld(s, prev *state.Set, read func(string) (Object, bool)
 		s.PreferredPath = &p
 	}
 	if j, ok := read(BreakDoorName); ok {
-		s.BreakDoor = &state.BreakDoorConfig{BreakTime: c.Ticks(j, "break_time", 0), MinDifficulty: c.difficulty(j, "min_difficulty")}
+		s.BreakDoor = c.breakDoor(j)
 	}
+}
+
+// breakDoor reads minecraft:annotation.break_door as BDS: 12 seconds on
+// hard by default, a negative break time is 0 with a warning, and an unknown
+// difficulty keeps hard.
+func (c *Context) breakDoor(j Object) *state.BreakDoorConfig {
+	d := state.DefaultBreakDoor()
+	d.BreakTime = c.Ticks(j, "break_time", d.BreakTime)
+	if d.BreakTime < 0 {
+		c.Warn(fmt.Errorf("break_time: negative, using 0"))
+		d.BreakTime = 0
+	}
+	d.MinDifficulty = int32(c.enum(j, "min_difficulty", difficulties(), int(d.MinDifficulty))) //nolint:gosec // 0 to 3
+	return &d
 }
 
 // difficulties are the difficulty names by number.
 func difficulties() []string { return []string{"peaceful", "easy", "normal", "hard"} }
-
-func (c *Context) difficulty(j Object, k string) int32 {
-	if !j.Has(k) {
-		return 0
-	}
-	return int32(c.enum(j, k, difficulties(), 0))
-}
 
 // LookedAtConfig reads minecraft:looked_at as BDS's parser:
 // an unknown set_target or line_of_sight_obstruction_type keeps the

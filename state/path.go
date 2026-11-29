@@ -32,9 +32,13 @@ func (c *PreferredPathConfig) Path(match func(blocks []string) func(path.Block) 
 }
 
 // BreakDoorConfig is minecraft:annotation.break_door: the navigation's
-// door breaking (nav.BreakDoors) and the ticks a break takes. Its
-// defaults were not read.
+// door breaking (nav.DoorBreaking) and the ticks a break takes.
 type BreakDoorConfig struct {
 	BreakTime     int32
 	MinDifficulty int32
+}
+
+// DefaultBreakDoor returns BDS's defaults: 12 seconds (240 ticks) on hard.
+func DefaultBreakDoor() BreakDoorConfig {
+	return BreakDoorConfig{BreakTime: 240, MinDifficulty: 3}
 }

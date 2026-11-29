@@ -8,6 +8,11 @@ attacks, genetics, the warden's anger and the rest, plus the attribute, equipmen
 hands the engine) runs, ported from BDS 1.26.52 and 1.26.60. Every component in Mojang's vanilla entity files is read.
 `netsync` sends a mob's packets the way BDS 1.26.60 does, with the engine deciding who sees what.
 
+2026-11-29: zombies, husks, drowned, zombie villagers and vindicators break doors.
+`nav.DoorBreaking` runs `minecraft:annotation.break_door` as BDS's system does: while the mob is stuck on a
+door node it cracks the door, and after the break time of bumping into it breaks it. `break_time` now defaults to
+12 seconds and `min_difficulty` to hard, as in BDS.
+
 2026-11-29: mobs no longer look up when they look around. As in BDS, random_look_around aims at a
 point one block away at the mob's head attach point, and look_at_player / look_at_entity aim at the target's head
 attach point; both used the eyes, so a mob whose look control measures from its feet (zombies, skeletons...) turned
