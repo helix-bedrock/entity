@@ -1,12 +1,17 @@
 # What entity does
 
-Status as of 2026-11-26: **the AI core runs, all 178 vanilla goals are built** (BDS lists 7 more names it no longer runs),
+Status as of 2026-11-29: **the AI core runs, all 178 vanilla goals are built** (BDS lists 7 more names it no longer runs),
 entity definitions load and run their events, a mob's goals are built from its definition, its sensors and timers fire
 its events, and its own state (age, breeding, taming, anger, healing, despawning, interactions, riding, transforming,
 breathing, burning, leashing, attack cooldowns, floating, pushing and rail sensing, timers, teleporting, trails, area
 attacks, genetics, the warden's anger and the rest, plus the attribute, equipment, physics, item and trading settings it
 hands the engine) runs, ported from BDS 1.26.52 and 1.26.60. Every component in Mojang's vanilla entity files is read.
 `netsync` sends a mob's packets the way BDS 1.26.60 does, with the engine deciding who sees what.
+
+2026-11-29: mobs no longer look up when they look around. As in BDS, random_look_around aims at a
+point one block away at the mob's head attach point, and look_at_player / look_at_entity aim at the target's head
+attach point; both used the eyes, so a mob whose look control measures from its feet (zombies, skeletons...) turned
+its head steeply up.
 
 2026-11-26: swimming mobs no longer drift up out of the water. BDS's sway and generic swimming controls add their
 0.02 lift only when liquid gravity would pull the mob (both its middle top and bottom out of solid water, or a sinking

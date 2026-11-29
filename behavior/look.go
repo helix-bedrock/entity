@@ -187,7 +187,8 @@ func (g *LookAt) Stop() { g.target = NoID }
 // Tick implements goal.Goal.
 func (g *LookAt) Tick() {
 	if t := g.actor(g.target); t != nil && !g.mob.LookBusy() {
-		g.mob.LookAt(t.Eyes(), lookYaw, g.mob.MaxHeadXRot())
+		// BDS looks at the target's head attach point.
+		g.mob.LookAt(t.AttachPos(attachHead), lookYaw, g.mob.MaxHeadXRot())
 	}
 	g.timer--
 }
@@ -243,7 +244,10 @@ func (g *RandomLook) Tick() {
 		return
 	}
 	a := (g.yaw*-radPerDeg - math.Pi) * sinScale
-	e := g.mob.Eyes()
+	// BDS aims from the head attach point, not the eyes; the look control
+	// measures from the breathing point, which is the same height for most
+	// mobs, so the head stays level.
+	e := g.mob.AttachPos(attachHead)
 	t := Vec3{X: e.X - tableSin(uint16(int32(a))), Y: e.Y, Z: e.Z - tableSin(uint16(int32(a+sinQuarter)))}
 	g.mob.LookAt(t, randomLookTurn, randomLookTurn)
 }
