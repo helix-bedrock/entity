@@ -8,6 +8,9 @@ attacks, genetics, the warden's anger and the rest, plus the attribute, equipmen
 hands the engine) runs, ported from BDS 1.26.52 and 1.26.60. Every component in Mojang's vanilla entity files is read.
 `netsync` sends a mob's packets the way BDS 1.26.60 does, with the engine deciding who sees what.
 
+2026-11-29: `Items` can be a read-only view of another mob (`Items.Hands`, Body nil), so an engine can give
+share_items another mob's shareables from a copy taken before the think phase.
+
 2026-11-29: `economy_trade_table` now has BDS's defaults (`state.DefaultEconomyTradeTable`: hero demand
 discount -4, nearby cured discount -20 down to -200, trade screen shown), which the cured discounts read.
 
