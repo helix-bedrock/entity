@@ -341,7 +341,8 @@ func (in *Instance) propertyIndex(name string) int {
 }
 
 // setProperties runs a set_property response: literal bools and numbers are
-// used as they are, strings go to the engine's Molang.
+// used as they are, a string naming one of an enum's values is that value, and
+// other strings go to the engine's Molang.
 func (in *Instance) setProperties(data json.RawMessage, ctx Tester) {
 	var obj map[string]json.RawMessage
 	if json.Unmarshal(data, &obj) != nil {
@@ -362,6 +363,14 @@ func (in *Instance) setProperties(data json.RawMessage, ctx Tester) {
 		case kindString:
 			var s string
 			_ = json.Unmarshal(raw, &s)
+			// An enum's value written as itself ("cold") is that value, as vanilla's
+			// spawn events use it; anything else is Molang.
+			if i := in.propertyIndex(name); i >= 0 {
+				if p := &in.def.Description.Properties[i]; p.Type == PropertyEnum && slices.Contains(p.Values, s) {
+					in.SetProperty(name, Value{String: s, IsString: true})
+					continue
+				}
+			}
 			var ok bool
 			if v, ok = in.host.Molang(s, ctx); !ok {
 				continue
