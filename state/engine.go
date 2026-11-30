@@ -100,6 +100,8 @@ type ShooterProjectile struct {
 	AuxVal     int32
 	Filters    *definition.Filter
 	LoseTarget bool
+	// Chance is the chance the entry is tried at all, 1 when unset.
+	Chance float32
 }
 
 // ShooterConfig is minecraft:shooter (1.21.3 schema 0x14062D6F0).
@@ -112,12 +114,17 @@ type ShooterConfig struct {
 	Projectiles []ShooterProjectile
 }
 
-// Pick is the projectile to shoot at target: the first entry whose
-// filters pass, else the default def. BDS's code (1.21.3
-// 0x14063ADE0), which makes this choice, was not read.
-func (c *ShooterConfig) Pick(env *Env, target behavior.Actor) (def string, aux int32, loseTarget bool) {
+// Pick is the projectile to shoot at target, matching BDS: each entry in
+// order rolls its chance (a random float below it) and then its filters, with
+// target as other; the first that passes both is shot, else the default def.
+// lose_target makes the mob drop its target after the shot. rnd nil skips
+// the rolls.
+func (c *ShooterConfig) Pick(env *Env, target behavior.Actor, rnd behavior.Random) (def string, aux int32, loseTarget bool) {
 	ctx := env.tester(env.Self, target)
 	for _, p := range c.Projectiles {
+		if rnd != nil && !(p.Chance > rnd.NextFloat()) {
+			continue
+		}
 		if p.Filters == nil || p.Filters.Eval(ctx) {
 			return p.Def, p.AuxVal, p.LoseTarget
 		}

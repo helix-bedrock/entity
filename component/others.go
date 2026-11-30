@@ -628,6 +628,7 @@ func (c *Context) readEngine(s *state.Set, read func(string) (Object, bool)) {
 			sh.Projectiles = append(sh.Projectiles, state.ShooterProjectile{
 				Def: c.String(o, "def", ""), AuxVal: c.Int(o, alias(o, "aux_val", "auxVal"), -1),
 				Filters: c.filter(o, "filters"), LoseTarget: c.Bool(o, "lose_target", false),
+				Chance: c.Float(o, "chance", 1),
 			})
 		}
 		s.Shooter = &sh
