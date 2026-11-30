@@ -305,6 +305,11 @@ func (in *Instance) Property(name string) (Value, bool) {
 	return in.props[i], true
 }
 
+// PropertyValues are the current values, in the order of the definition's
+// Properties; nil before the first Refresh. The slice is the instance's own:
+// read it, never keep or change it.
+func (in *Instance) PropertyValues() []Value { return in.props }
+
 // SetProperty queues a property value, applied at the next Refresh, the way
 // set_property does. It reports whether the value fits the property.
 func (in *Instance) SetProperty(name string, v Value) bool {
