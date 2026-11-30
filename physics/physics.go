@@ -207,7 +207,12 @@ type Body struct {
 	// LavaSlime marks a magma cube (BDS's LavaSlimeFlagComponent), whose ground
 	// jump has its own rule.
 	LavaSlime bool
-	Nav       Nav
+	// JumpControl marks a mob with a jump control (jump.static or jump.dynamic): as BDS,
+	// its ground jump takes the control's JumpPower instead of 0.42 (a hop's height for
+	// a rabbit's dynamic control).
+	JumpControl bool
+	JumpPower   float32
+	Nav         Nav
 
 	Dolphin, Squid, SoulSpeed, ImmuneToLavaDrag, PowderSnowWalker bool
 	Vex, DiscardFriction, HasPhysics, CanAlwaysAutoStep           bool

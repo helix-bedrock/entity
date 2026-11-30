@@ -88,7 +88,11 @@ func (b *Body) jumpFromGround(w World) {
 		b.Vel.Y = factor * (b.jumpBoost() + b.jumpPower())
 		return
 	}
-	b.Vel.Y = max(factor*(groundJump+b.jumpBoost()), b.Vel.Y)
+	power := float32(groundJump)
+	if b.JumpControl {
+		power = b.JumpPower
+	}
+	b.Vel.Y = max(factor*(power+b.jumpBoost()), b.Vel.Y)
 	if b.Flags.Has(FlagSprinting) {
 		a := b.Yaw * degToTable
 		b.Vel.X -= tableSin(a) * sprintJump
