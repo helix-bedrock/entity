@@ -30,8 +30,10 @@ func (m *b11bMob) SetVelocityOf(id ID, v Vec3)         { m.pulled[id] = v }
 func (m *b11bMob) DropLoot(table string, _ Vec3, _ ID) { m.dropped = append(m.dropped, table) }
 func (m *b11bMob) RemoveActor(id ID)                   { m.removed = append(m.removed, id) }
 func (m *b11bMob) BlockItem(b Block) Item              { return Item{Name: b.Name, Count: 1} }
-func (m *b11bMob) CarriedBlock() (string, bool)        { return m.carried, m.carried != "" }
-func (m *b11bMob) CanSeeBlock(Pos) bool                { return m.seeBlock }
+func (m *b11bMob) CarriedBlock() (PlacedBlock, bool) {
+	return PlacedBlock{Name: m.carried}, m.carried != ""
+}
+func (m *b11bMob) CanSeeBlock(Pos) bool { return m.seeBlock }
 func (m *b11bMob) NearestStructure(k string, _ Pos) (Pos, bool) {
 	return m.wreck, m.hasWreck && k == structureShipwreck
 }

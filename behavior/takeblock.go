@@ -8,9 +8,9 @@ type BlockCarrier interface {
 	ItemHolder
 	// BlockItem is the stack of one of the block, ItemStack(block, 1).
 	BlockItem(b Block) Item
-	// CarriedBlock is the block the carried item places; ok is false when
-	// the item is not a block item.
-	CarriedBlock() (name string, ok bool)
+	// CarriedBlock is the block the carried item places, with its state;
+	// ok is false when the item is not a block item.
+	CarriedBlock() (b PlacedBlock, ok bool)
 	// MayPlace is the block's mayPlace test at p.
 	MayPlace(block string, p Pos) bool
 	// CanSeeBlock is: the line from the mob's attach point 3 to
@@ -144,8 +144,8 @@ func (g *PlaceBlock) CanUse() bool {
 		return false
 	}
 	if len(g.cfg.RandomlyPlaceableBlocks) == 0 {
-		name, ok := m.CarriedBlock()
-		if !ok || len(g.cfg.PlaceableCarriedBlocks) > 0 && !slices.Contains(g.cfg.PlaceableCarriedBlocks, name) {
+		b, ok := m.CarriedBlock()
+		if !ok || len(g.cfg.PlaceableCarriedBlocks) > 0 && !slices.Contains(g.cfg.PlaceableCarriedBlocks, b.Name) {
 			return false
 		}
 	}
@@ -168,12 +168,12 @@ func (g *PlaceBlock) Tick() {
 	target := g.actor(m.Target())
 	var placed PlacedBlock
 	if len(g.cfg.RandomlyPlaceableBlocks) == 0 {
-		name, ok := m.CarriedBlock()
-		if !ok || !m.MayPlace(name, p) {
+		b, ok := m.CarriedBlock()
+		if !ok || !m.MayPlace(b.Name, p) {
 			return
 		}
 		m.SetSlot(SlotMainhand, Item{})
-		placed = PlacedBlock{Name: name}
+		placed = b
 	} else {
 		b, ok := g.pick(target, p)
 		if !ok {

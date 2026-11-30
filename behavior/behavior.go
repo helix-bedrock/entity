@@ -346,12 +346,20 @@ type PlacedBlock struct {
 	// State is the state to set, "" for the block's default state.
 	State string
 	Value int32
+	// Data is the engine's own handle for the exact state to set (a carried
+	// block's), as Block.Data gives it; entity never reads it. When set, the
+	// engine places it in place of Name, State and Value.
+	Data any
 }
 
 // Block is what the goals know about a block.
 type Block struct {
 	// Name is the block's identifier.
 	Name string
+	// Data is the engine's own handle for the block's state; entity never
+	// reads it, only hands it back (BlockItem), so a taken block keeps its
+	// state as BDS's ItemStack(Block) does.
+	Data any
 	// Material is the block's material type.
 	Material path.Material
 	// Ground is the stroll ground test: a material that blocks motion, is
