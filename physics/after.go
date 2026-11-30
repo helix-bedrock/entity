@@ -12,6 +12,7 @@ const (
 	slowFallGravity = -0.01
 	gravityDrag     = 0.98
 	uniformAirDrag  = 0.91
+	wingFlapLoss    = 0.39999998
 	vexFriction     = 0.91
 	climbOutSpeed   = 0.3
 )
@@ -51,6 +52,9 @@ func (b *Body) afterMove(w World) {
 	normal := (b.travel == TravelGround || b.travel == TravelAir) && !b.DiscardFriction
 	if !b.autoClimb && (normal || b.lavaWalking()) {
 		b.verticalDrag()
+	}
+	if b.WingFlapDrag && b.travel == TravelAir {
+		b.wingFlapDrag()
 	}
 	if normal || b.lavaWalking() {
 		b.applyFriction()
@@ -182,6 +186,20 @@ func (b *Body) verticalDrag() {
 		m = *b.Attrs.AirDrag
 	}
 	b.Vel.Y *= keep((1 - d) * m)
+}
+
+// wingFlapDrag is MobMovementDrag's wing flap drag (chickens and parrots, which
+// flap to fall slowly): in the air, a falling mob keeps 1 - 0.4 of its fall
+// speed, 0.4 scaled by its air drag modifier when it has one. Matches BDS.
+func (b *Body) wingFlapDrag() {
+	if b.Vel.Y >= 0 {
+		return
+	}
+	var d float32 = wingFlapLoss
+	if b.Attrs.AirDrag != nil {
+		d *= *b.Attrs.AirDrag
+	}
+	b.Vel.Y *= keep(d)
 }
 
 // keep turns a loss fraction into the factor BDS multiplies by: a negative

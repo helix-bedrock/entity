@@ -211,6 +211,8 @@ type Body struct {
 
 	Dolphin, Squid, SoulSpeed, ImmuneToLavaDrag, PowderSnowWalker bool
 	Vex, DiscardFriction, HasPhysics, CanAlwaysAutoStep           bool
+	// WingFlapDrag slows the mob's fall in the air (chickens and parrots).
+	WingFlapDrag bool
 	// CanFlyAbility is the flying movement ability (flying now, not mayfly).
 	CanFlyAbility bool
 	// NoClip is the noclip movement ability: the move then leaves the
