@@ -42,6 +42,9 @@ type Hopper struct {
 	JumpTicks int32
 	// SpeedModifier is the navigation speed modifier the jump sets.
 	SpeedModifier float32
+	// SpeedSet is set whenever the control sets SpeedModifier: the host passes it to
+	// navigation, whose path speed it replaces (as BDS), and clears the flag.
+	SpeedSet bool
 	// Animation is the jump animation the last jump asked for.
 	Animation int8
 }
@@ -52,6 +55,7 @@ func (h *Hopper) doJump(d *Dynamic, c *Control) {
 	in := d.info()
 	h.SpeedModifier = in.DistanceScale * 1.5
 	c.Speed = h.SpeedModifier
+	h.SpeedSet = true
 	if !d.NoAnimation {
 		h.Animation = in.Animation
 	}
@@ -103,6 +107,7 @@ func Hop(b *Body, c *Control, d *Dynamic, h *Hopper, pathActive bool, next Vec3)
 	if b.OnGround && !h.IsJumping {
 		c.Speed = 0
 		h.SpeedModifier = 0
+		h.SpeedSet = true
 	}
 	if b.Flags.Has(FlagHasGravity) {
 		b.LocalMove.Z = 0

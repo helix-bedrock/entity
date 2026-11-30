@@ -54,6 +54,10 @@ func New(d *Description) *Navigation { return NewKind(KindWalk, d) }
 // nil.
 func (n *Navigation) Path() (*path.Path, int) { return n.path, n.index }
 
+// SetSpeed replaces the speed modifier the path is followed at, as a hopping mob's jump
+// does; the next MoveTo or Follow sets its own.
+func (n *Navigation) SetSpeed(s float32) { n.speed = s }
+
 // Done reports whether there is no path left to follow.
 func (n *Navigation) Done() bool { return n.path == nil || n.index >= len(n.path.Points) }
 
