@@ -102,6 +102,9 @@ func Hop(b *Body, c *Control, d *Dynamic, h *Hopper, pathActive bool, next Vec3)
 			h.JumpTicks = 0
 			h.IsJumping = true
 			h.doJump(d, c)
+			// The take-off asks the jump control for the jump; without it the mob slid
+			// along the ground at the hop's speed.
+			b.Jump.Jumping = true
 		}
 	}
 	if b.OnGround && !h.IsJumping {
