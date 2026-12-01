@@ -214,11 +214,20 @@ func (b *Breedable) CanMateWith(self, partner behavior.Actor, partnerReady bool)
 // Mate breeds the mob with partner (pb its breedable, nil for none). It
 // returns the babies to make: one, then another while a random float is
 // under extra_baby_chance, up to 16. With causes_pregnancy the mob becomes
-// pregnant instead and no baby is returned. Love particles and experience
-// orbs are the engine's.
-func (b *Breedable) Mate(env *Env, partner behavior.Actor, pb *Breedable, dst []Birth) []Birth {
+// pregnant instead and no baby is returned. envMet is the engine's answer
+// to environment_requirements: unmet, both leave love, the refuse sound
+// plays and no baby comes. Love particles and experience orbs are the
+// engine's.
+func (b *Breedable) Mate(env *Env, partner behavior.Actor, pb *Breedable, envMet bool, dst []Birth) []Birth {
 	m := env.Self
 	if !m.Flag(behavior.FlagInLove) || partner == nil {
+		return dst
+	}
+	// BDS tests environment_requirements here, not when the mob is fed: both parents
+	// leave love, the refuse sound plays at the head and no baby comes.
+	if len(b.cfg.Environment) > 0 && !envMet {
+		b.endLove(env, partner, pb)
+		m.PlaySoundAt(b.cfg.RefuseSound, m.AttachPos(AttachHead))
 		return dst
 	}
 	if b.cfg.CausesPregnancy {
@@ -306,11 +315,10 @@ func (b *Breedable) pregnancy(env *Env, partner behavior.Actor, pb *Breedable) {
 // Feed is a player feeding the item in hand. It returns the breed item
 // used, or -1 when the mob does not take it: cooling down, pregnant,
 // already in love, untamed with require_tame, hurt with
-// require_full_health, love_filters failing, no matching item, or the
-// environment requirements unmet (then the refuse sound plays). envMet is
-// the engine's answer to the environment requirements. The engine uses up
+// require_full_health, love_filters failing or no matching item. As BDS,
+// environment_requirements are not tested here but in Mate. The engine uses up
 // the item and hands back transform_to_item.
-func (b *Breedable) Feed(env *Env, player behavior.Actor, h Hand, envMet bool) int {
+func (b *Breedable) Feed(env *Env, player behavior.Actor, h Hand) int {
 	m := env.Self
 	if b.cooldown > 0 || m.Flag(FlagPregnant) || m.Flag(behavior.FlagInLove) ||
 		b.cfg.RequireTame && !m.Flag(behavior.FlagTamed) {
@@ -326,10 +334,6 @@ func (b *Breedable) Feed(env *Env, player behavior.Actor, h Hand, envMet bool) i
 	}
 	i := match(h, b.cfg.BreedItems)
 	if i < 0 {
-		return -1
-	}
-	if len(b.cfg.Environment) > 0 && !envMet {
-		m.PlaySoundAt(b.cfg.RefuseSound, m.AttachPos(AttachHead))
 		return -1
 	}
 	if !m.Flag(behavior.FlagInLove) {

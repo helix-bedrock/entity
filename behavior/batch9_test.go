@@ -76,6 +76,7 @@ func (m *b9Mob) EatEffect(it Item)                         { m.effects = append(
 func (m *b9Mob) Eat(Item) (Item, Item, bool)               { return m.eatRest, m.eatLeft, true }
 func (m *b9Mob) AddToInventory(it Item) bool               { m.inventory = append(m.inventory, it); return true }
 func (m *b9Mob) HasInventory() bool                        { return true }
+func (m *b9Mob) SnackInventory() Container                 { return nil }
 func (m *b9Mob) DropItem(it Item)                          { m.dropped = append(m.dropped, it) }
 func (m *b9Mob) DropInventory()                            { m.invDropped++ }
 func (m *b9Mob) TakeOne(a Actor)                           { a.(*b9Mob).took++ }

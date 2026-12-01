@@ -289,9 +289,28 @@ func (c *Context) Descriptors(j Object, k string) []string {
 			out = append(out, s)
 			continue
 		}
+		if name, ok := nameOnly(raw); ok {
+			out = append(out, name)
+			continue
+		}
 		out = append(out, string(bytes.TrimSpace(raw)))
 	}
 	return out
+}
+
+// nameOnly is the name of a descriptor object that holds only a name, such as the panda's
+// snacking items ({"name": "minecraft:bamboo"}): it names the same thing as the bare
+// string. Objects with more in them (states, tags) stay as written.
+func nameOnly(raw json.RawMessage) (string, bool) {
+	var o map[string]json.RawMessage
+	if json.Unmarshal(raw, &o) != nil || len(o) != 1 {
+		return "", false
+	}
+	var name string
+	if v, ok := o["name"]; !ok || json.Unmarshal(v, &name) != nil {
+		return "", false
+	}
+	return name, true
 }
 
 // BlockDescriptors reads a list of block descriptors. A bare name takes the minecraft

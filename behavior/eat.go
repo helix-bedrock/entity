@@ -120,6 +120,8 @@ type Snacker interface {
 	Eater
 	// HasInventory reports ContainerComponent.
 	HasInventory() bool
+	// SnackInventory is the mob's minecraft:inventory, nil without one.
+	SnackInventory() Container
 	// ItemOf is the stack an item entity holds; ok is false for other
 	// entities.
 	ItemOf(a Actor) (Item, bool)
@@ -190,14 +192,24 @@ func (g *Snacking) foodBox() Box {
 	return Box{Min: sub(b.Min, d), Max: add(b.Max, d)}
 }
 
-// find is: food in the hand, or food on the ground to walk to.
+// find is, matching BDS: for each of items in order, that item in the hand, or one of it
+// in the inventory, which goes into the hand (a panda eats what a player gave it); then
+// food on the ground to walk to.
 func (g *Snacking) find() bool {
 	m := g.m
 	if !m.HasInventory() || len(g.cfg.Items) == 0 {
 		return false
 	}
-	if matchesAny(g.cfg.Items, m.Slot(SlotMainhand)) {
-		return true
+	h := m.Slot(SlotMainhand)
+	inv := m.SnackInventory()
+	for i := range g.cfg.Items {
+		one := g.cfg.Items[i : i+1]
+		if matchesAny(one, h) {
+			return true
+		}
+		if inv != nil && g.fromInventory(inv, one) {
+			return true
+		}
 	}
 	g.near = m.EntitiesOfType(g.near[:0], actorTypeItem, m.ID(), g.foodBox())
 	for _, e := range g.near {
@@ -211,10 +223,44 @@ func (g *Snacking) find() bool {
 	return false
 }
 
+// fromInventory takes one of the item out of the inventory into the hand. BDS builds the
+// hand's stack from the item alone (count 1, aux 0) and replaces what the hand held.
+func (g *Snacking) fromInventory(inv Container, item []string) bool {
+	for k := range inv.Size() {
+		s := inv.Slot(k)
+		if !matchesAny(item, s) {
+			continue
+		}
+		name := s.Name
+		s.Count--
+		if s.Count <= 0 {
+			s = Item{}
+		}
+		inv.SetSlot(k, s)
+		g.m.SetSlot(SlotMainhand, Item{Name: name, Count: 1})
+		return true
+	}
+	return false
+}
+
 // CanUse implements goal.Goal.
 func (g *Snacking) CanUse() bool {
 	m := g.m
-	return g.next <= g.world.CurrentTick() && !m.Flag(FlagBaby) && !m.Flag(FlagSitting) && !m.InWater() && m.Nav() != nil && g.find()
+	switch {
+	case g.next > g.world.CurrentTick():
+		return g.no("cooling down")
+	case m.Flag(FlagBaby):
+		return g.no("baby")
+	case m.Flag(FlagSitting):
+		return g.no("sitting")
+	case m.InWater():
+		return g.no("in water")
+	case m.Nav() == nil:
+		return g.no("no navigation")
+	case !g.find():
+		return g.no("no food in hand, inventory or nearby")
+	}
+	return true
 }
 
 // CanContinueToUse implements goal.Goal: on the

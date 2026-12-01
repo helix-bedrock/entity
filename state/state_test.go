@@ -214,19 +214,19 @@ func TestBreedable(t *testing.T) {
 	c.BreedItems = []Item{{Item: "wheat"}}
 	c.BreedsWith = []BreedType{{Mate: "minecraft:wolf", Baby: "minecraft:wolf", Event: trig("bred")}}
 	ba, bb := NewBreedable(c), NewBreedable(c)
-	if ba.Feed(env, p, hand("bone"), true) != -1 {
+	if ba.Feed(env, p, hand("bone")) != -1 {
 		t.Fatal("wrong item fed")
 	}
-	if ba.Feed(env, p, hand("wheat"), true) != 0 || ba.Love() != 600 || !a.flags[behavior.FlagInLove] || ba.LoveCause() != 9 {
+	if ba.Feed(env, p, hand("wheat")) != 0 || ba.Love() != 600 || !a.flags[behavior.FlagInLove] || ba.LoveCause() != 9 {
 		t.Fatalf("feed: love %d", ba.Love())
 	}
-	if ba.Feed(env, p, hand("wheat"), true) != -1 {
+	if ba.Feed(env, p, hand("wheat")) != -1 {
 		t.Error("fed while in love")
 	}
 	if ba.CanMate(a, b, bb) {
 		t.Error("mated with a mob not in love")
 	}
-	bb.Feed(envB, p, hand("wheat"), true)
+	bb.Feed(envB, p, hand("wheat"))
 	for range 8 {
 		ba.Tick(env)
 		bb.Tick(envB)
@@ -242,7 +242,7 @@ func TestBreedable(t *testing.T) {
 		t.Error("mated a tame mob with a wild one")
 	}
 	a.flags[behavior.FlagTamed] = false
-	births := ba.Mate(env, b, bb, nil)
+	births := ba.Mate(env, b, bb, true, nil)
 	if len(births) != 1 || births[0].Baby != "minecraft:wolf" || births[0].LoveCause != 9 || births[0].Tame {
 		t.Fatalf("births %+v", births)
 	}
@@ -253,7 +253,7 @@ func TestBreedable(t *testing.T) {
 	if !slices.Equal(ev.fired, []string{"bred"}) {
 		t.Errorf("fired %v", ev.fired)
 	}
-	if ba.Feed(env, p, hand("wheat"), true) != -1 {
+	if ba.Feed(env, p, hand("wheat")) != -1 {
 		t.Error("fed while cooling down")
 	}
 
@@ -261,7 +261,7 @@ func TestBreedable(t *testing.T) {
 	c.ExtraBabyChance = 1
 	ba2 := NewBreedable(c)
 	a.flags[behavior.FlagInLove] = true
-	if n := len(ba2.Mate(env, b, nil, nil)); n != 16 {
+	if n := len(ba2.Mate(env, b, nil, true, nil)); n != 16 {
 		t.Errorf("%d extra babies, want 16", n)
 	}
 
@@ -269,16 +269,19 @@ func TestBreedable(t *testing.T) {
 	c.CausesPregnancy = true
 	ba3 := NewBreedable(c)
 	a.flags[behavior.FlagInLove] = true
-	if births := ba3.Mate(env, b, nil, nil); len(births) != 0 || !a.flags[FlagPregnant] {
+	if births := ba3.Mate(env, b, nil, true, nil); len(births) != 0 || !a.flags[FlagPregnant] {
 		t.Error("pregnancy")
 	}
 
-	// Environment requirements refuse with a sound.
+	// Environment requirements do not stop feeding; mating refuses with a sound.
 	c.Environment = []EnvironmentRequirement{{Blocks: []string{"bamboo"}, Count: 8, Radius: 5}}
 	ba4 := NewBreedable(c)
 	a.flags[behavior.FlagInLove], a.flags[FlagPregnant] = false, false
-	if ba4.Feed(env, p, hand("wheat"), false) != -1 || !slices.Contains(a.sounds, c.RefuseSound) {
-		t.Error("environment requirements not checked")
+	if ba4.Feed(env, p, hand("wheat")) != 0 {
+		t.Error("environment requirements stopped feeding")
+	}
+	if births := ba4.Mate(env, b, nil, false, nil); len(births) != 0 || !slices.Contains(a.sounds, c.RefuseSound) || a.flags[behavior.FlagInLove] {
+		t.Error("environment requirements not checked at mating")
 	}
 }
 
