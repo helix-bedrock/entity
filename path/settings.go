@@ -59,6 +59,7 @@ type Settings struct {
 	LavaWalker             bool // BDS's: lava does not stop it
 	LavaComponent          bool // BDS's: a component that also allows lava
 	InWater                bool // BDS's
+	InLava                 bool // BDS's: the flier start rises out of lava with FlagPathOverLava
 	PathFromAir            bool // BDS's
 	SpecialStartNeighbours bool // BDS's: two actor types search six neighbours
 

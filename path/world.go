@@ -101,6 +101,9 @@ type BlockInfo struct {
 	Material Material
 	// Solid matches BDS; SolidBlocking is BDS's code.
 	Solid, SolidBlocking bool
+	// MaterialSolid is the block material's solid flag, which the flier start tests above
+	// and below the mob.
+	MaterialSolid bool
 	// Open is the state of open_bit (fence gates, trapdoors).
 	Open bool
 	// Extinguished is the state of a campfire.

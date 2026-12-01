@@ -151,3 +151,16 @@ func TestFenceBlocks(t *testing.T) {
 		t.Fatalf("path crossed a fence: %v", p.Points)
 	}
 }
+
+func TestFlierPath(t *testing.T) {
+	w := newTestWorld()
+	s := zombie(Pos{0, 64, 0})
+	s.Walk, s.Fly = false, true
+	p := NewFinder().FindPathToBlock(w, s, 0, Pos{6, 67, 0}, 35)
+	if p == nil || p.Status != StatusComplete {
+		t.Fatalf("no complete path: %+v", p)
+	}
+	if got := p.Points[len(p.Points)-1].Pos; got != (Pos{6, 67, 0}) {
+		t.Fatalf("path ends at %v", got)
+	}
+}

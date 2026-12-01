@@ -84,14 +84,50 @@ func (f *Finder) FindPath(w World, s *Settings, flags Flags, target Vec3, maxDis
 	f.size = Pos{floorInt(s.Width + 1), floorInt(s.Height + 1), floorInt(s.Width + 1)}
 	switch {
 	case s.Fly:
-		// TODO: the flier start search ('s flier branch).
-		return nil
+		return f.findFlying(target)
 	case s.Swim && (s.InWater || s.PathFromAir):
 		return f.findSwimming(target)
 	case !s.Walk:
 		return &Path{Status: StatusEmpty}
 	}
 	return f.findWalking(target)
+}
+
+// findFlying is the flier's search, as BDS: the start rises out of water or lava the mob
+// may path over, else is the block at half a block above its feet; it moves up a block from
+// a solid floor with room above, or down from a solid ceiling with no floor. Start and
+// target are air nodes.
+func (f *Finder) findFlying(target Vec3) *Path {
+	s := f.s
+	x, z := floorInt(s.Pos.X), floorInt(s.Pos.Z)
+	y := floorInt(s.Box.Min.Y + 0.5)
+	switch {
+	case s.InWater && f.flags&FlagPathOverWater != 0:
+		y = floorInt(s.Box.Min.Y)
+		for f.info(f.world.Block(Pos{x, y, z})).Kind == KindWater {
+			y++
+		}
+	case s.InLava && f.flags&FlagPathOverLava != 0:
+		y = floorInt(s.Box.Min.Y)
+		for f.info(f.world.Block(Pos{x, y, z})).Material == MaterialLava {
+			y++
+		}
+	}
+	floor := f.info(f.world.Block(Pos{x, y - 1, z})).MaterialSolid
+	ceiling := f.info(f.world.Block(Pos{x, y + 1, z})).MaterialSolid
+	switch {
+	case floor && !ceiling:
+		y++
+	case !floor && ceiling:
+		y--
+	}
+	half := s.Width * 0.5
+	start, ok := f.nearestPathable(Pos{x, y, z})
+	if !ok {
+		return nil
+	}
+	end := Pos{floorInt(target.X - half), floorInt(target.Y + 0.5), floorInt(target.Z - half)}
+	return f.search(f.nodeAt(start, NodeAir), f.nodeAt(end, NodeAir))
 }
 
 func (f *Finder) findSwimming(target Vec3) *Path {
