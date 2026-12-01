@@ -145,8 +145,8 @@ type SittableConfig struct {
 // or stand, unless it is orphaned, when the player becomes its owner and the mob stops
 // being orphaned. The mob turns sitting if it stood and standing if it sat, and runs
 // sit_event or stand_event. False when the player may not. BDS also sends a stat event and
-// a game event at the mob, which are the engine's, and a parrot (BDS's code)
-// only sits down while it has one more component, which was not identified.
+// a game event at the mob, which are the engine's. A mob whose class overrides
+// setSitting (a parrot sits down only on the ground) is a Sitter.
 func Sit(env *Env, c *SittableConfig, player behavior.Actor) bool {
 	m := env.Self
 	if player == nil {
@@ -161,7 +161,11 @@ func Sit(env *Env, c *SittableConfig, player behavior.Actor) bool {
 		m.SetFlag(FlagOrphaned, false)
 	}
 	sit := !m.Flag(FlagSitting)
-	m.SetFlag(FlagSitting, sit)
+	if st, ok := m.(Sitter); ok {
+		st.SetSitting(sit)
+	} else {
+		m.SetFlag(FlagSitting, sit)
+	}
 	ev := c.StandEvent
 	if sit {
 		ev = c.SitEvent
@@ -170,6 +174,12 @@ func Sit(env *Env, c *SittableConfig, player behavior.Actor) bool {
 		env.Events.Execute(ev, env.tester(m, nil))
 	}
 	return true
+}
+
+// Sitter is a mob whose BDS class overrides setSitting.
+type Sitter interface {
+	// SetSitting makes the mob sit down or stand up, as its class allows.
+	SetSitting(on bool)
 }
 
 // SittableRemoved matches BDS (0x140646DD0): the
