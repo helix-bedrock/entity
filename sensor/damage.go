@@ -130,7 +130,8 @@ func (s *DamageSensor) Adjust(cause int, damage float32, ctx definition.Tester) 
 // Damage records damage of a cause and reports whether it is dealt. The
 // matching trigger's event and sound fire when it stops the damage, or
 // when applied is set: BDS passes that flag from its own caller, whose
-// meaning was not read.
+// meaning was not read. Damage that is dealt fires its trigger through
+// Dealt, once the engine has applied it.
 func (s *DamageSensor) Damage(env *Env, cause int, amount, health float32, ctx definition.Tester, applied bool) DealsDamage {
 	s.last = LastDamage{Amount: int32(amount), Fatal: amount >= health, Cause: cause}
 	t := s.Match(cause, ctx)
@@ -146,4 +147,20 @@ func (s *DamageSensor) Damage(env *Env, cause int, amount, health float32, ctx d
 		}
 	}
 	return t.DealsDamage
+}
+
+// Dealt fires the event and sound of the trigger matching damage the
+// engine has just dealt (deals_damage yes): a llama hit by a player runs
+// become_angry this way. Damage fires them itself for damage it stopped.
+func (s *DamageSensor) Dealt(env *Env, cause int, ctx definition.Tester) {
+	t := s.Match(cause, ctx)
+	if t == nil || t.DealsDamage != DealsYes {
+		return
+	}
+	if t.OnDamage != nil {
+		env.Events.RunTrigger(t.OnDamage, ctx)
+	}
+	if m, ok := env.Self.(behavior.Mob); ok && t.Sound != behavior.NoSound {
+		m.PlaySound(t.Sound)
+	}
 }
