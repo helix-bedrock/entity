@@ -44,7 +44,8 @@ func DefaultAngry() AngryConfig {
 }
 
 // Alerted is a friend the angry mob alerts. The engine's mob implements it
-// to fire its minecraft:on_friendly_anger component.
+// to fire its minecraft:on_friendly_anger component. Without Env.Alert it is
+// called on the friend as soon as its target is set.
 type Alerted interface {
 	FriendlyAnger(angry behavior.Actor)
 }
@@ -148,13 +149,13 @@ func (a *Angry) calmDown(env *Env) {
 // behalf of self (the mob with this component). With no target the mob
 // stays angry only when filters is empty. forced is set for alerted
 // friends, who skip the player checks.
-func (a *Angry) CanGetAngry(env *Env, self Mob, checker behavior.Mob, target behavior.Actor, forced bool) bool {
+func (a *Angry) CanGetAngry(env *Env, self Mob, checker behavior.Actor, target behavior.Actor, forced bool) bool {
 	ok, _ := a.canGetAngry(env, self, checker, target, forced)
 	return ok
 }
 
 // canGetAngry is CanGetAngry with the reason it says no, for traces.
-func (a *Angry) canGetAngry(env *Env, self Mob, checker behavior.Mob, target behavior.Actor, forced bool) (bool, string) {
+func (a *Angry) canGetAngry(env *Env, self Mob, checker behavior.Actor, target behavior.Actor, forced bool) (bool, string) {
 	if target == nil {
 		if emptyFilter(a.cfg.Filters) {
 			return true, ""
@@ -213,7 +214,7 @@ func (a *Angry) alert(env *Env) {
 		attacker = target
 	}
 	for _, e := range a.buf {
-		f, ok := e.(behavior.Mob)
+		f, ok := e.(targeter)
 		if !ok || !e.IsMob() {
 			continue
 		}
@@ -224,16 +225,35 @@ func (a *Angry) alert(env *Env) {
 		} else if !a.hasFamily(env, e) {
 			continue
 		}
-		if f.Target() != behavior.NoID || !a.CanGetAngry(env, m, f, attacker, true) || f.Flag(behavior.FlagTamed) {
+		if f.Target() != behavior.NoID || !a.CanGetAngry(env, m, e, attacker, true) || e.Flag(behavior.FlagTamed) {
 			continue
 		}
 		if !a.cfg.BroadcastFilters.Eval(env.tester(e, m)) {
 			continue
 		}
-		f.SetTarget(target.ID())
-		if al, ok := e.(Alerted); ok {
-			al.FriendlyAnger(m)
-		}
+		env.alert(e, target.ID())
+	}
+}
+
+// targeter is an entity whose target can be read: a mob, or an engine's view of one.
+type targeter interface {
+	Target() behavior.ID
+}
+
+// alert angers the friend at target: through Env.Alert when the engine set it, else
+// straight away on a friend that is a behavior.Mob, calling its Alerted.
+func (e *Env) alert(friend behavior.Actor, target behavior.ID) {
+	if e.Alert != nil {
+		e.Alert(friend, target)
+		return
+	}
+	f, ok := friend.(behavior.Mob)
+	if !ok {
+		return
+	}
+	f.SetTarget(target)
+	if al, ok := friend.(Alerted); ok {
+		al.FriendlyAnger(e.Self)
 	}
 }
 

@@ -159,6 +159,12 @@ type Env struct {
 	// CanRide is the passenger's own test that it can ride the vehicle;
 	// nil allows it.
 	CanRide func(passenger, vehicle behavior.Actor) bool
+	// Alert, when set, angers a friend that minecraft:angry alerts: the engine
+	// sets the friend's target and fires its minecraft:on_friendly_anger
+	// (Alerted) with Self as the other subject, when it may change that mob.
+	// An engine whose friends are read-only views while a mob ticks needs it.
+	// Nil sets the target at once on friends that are behavior.Mob.
+	Alert func(friend behavior.Actor, target behavior.ID)
 	// Crops is the engine's crops, for minecraft:grows_crop; nil grows none.
 	Crops CropGrower
 	// Trace, when set, records the triggers the components fire and their decisions.
