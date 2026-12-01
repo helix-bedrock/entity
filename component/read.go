@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/helix-bedrock/entity/behavior"
+	"github.com/helix-bedrock/entity/definition"
 	"github.com/helix-bedrock/entity/path"
 )
 
@@ -469,3 +470,22 @@ const (
 	entityMaxDist        = 16
 	mustSeeForgetDefault = 3
 )
+
+// TriggerList reads a member that is one trigger or a list of them, keeping each trigger's
+// filters and target as BDS's goals do.
+func (c *Context) TriggerList(j Object, k string) []*definition.Trigger {
+	if !j.Has(k) {
+		return nil
+	}
+	var list []json.RawMessage
+	if json.Unmarshal(j[k], &list) != nil {
+		list = []json.RawMessage{j[k]}
+	}
+	var out []*definition.Trigger
+	for _, raw := range list {
+		if t := c.parser().ParseTrigger(raw, c.Warn); t != nil && t.Event != "" {
+			out = append(out, t)
+		}
+	}
+	return out
+}

@@ -113,7 +113,7 @@ type Set struct {
 	RaidTrigger               *RaidTriggerConfig
 	MobEffectImmunity         *MobEffectImmunityConfig
 	Insomnia                  *InsomniaConfig
-	GrowsCrop                 *GrowsCropConfig
+	GrowsCrop                 *GrowsCrop
 	Dweller                   *DwellerConfig
 	Flocking                  *FlockingConfig
 	GameEventMovementTracking *GameEventMovementTrackingConfig
@@ -202,6 +202,9 @@ func (s *Set) Tick(env *Env, in TickInput) (transform bool) {
 func (s *Set) tickOthers(env *Env, in TickInput) {
 	if s.DamageOverTime != nil {
 		s.DamageOverTime.Tick(env)
+	}
+	if s.GrowsCrop != nil {
+		s.GrowsCrop.Tick(env)
 	}
 	if s.DryingOutTimer != nil {
 		s.DryingOutTimer.Tick(env, in.Splashed)

@@ -218,6 +218,13 @@ func (c *Context) ExplodeConfig(j Object) state.ExplodeConfig {
 }
 
 func (c *Context) readWorld(s, prev *state.Set, read func(string) (Object, bool), same func(...string) bool) {
+	if j, ok := read(GrowsCropName); ok {
+		if s.GrowsCrop = prev.GrowsCrop; s.GrowsCrop == nil || !same(GrowsCropName) {
+			var g state.GrowsCropConfig
+			c.Into(j, &g)
+			s.GrowsCrop = state.NewGrowsCrop(g)
+		}
+	}
 	if j, ok := read(TeleportName); ok {
 		if s.Teleport = prev.Teleport; s.Teleport == nil || !same(TeleportName) {
 			s.Teleport = state.NewTeleport(c.TeleportConfig(j))
@@ -290,7 +297,7 @@ func (c *Context) readWorld(s, prev *state.Set, read func(string) (Object, bool)
 		}
 	}
 	if j, ok := read(BlockSensorName); ok {
-		b := state.BlockSensorConfig{Radius: c.Float(j, "sensor_radius", 0), Sources: c.filter(j, "sources")}
+		b := state.BlockSensorConfig{Radius: c.Float(j, "sensor_radius", 0), Sources: c.filterList(j, "sources")}
 		for _, o := range objects(j["on_break"]) {
 			b.OnBreak = append(b.OnBreak, state.BlockBreakEntry{Blocks: c.Descriptors(o, "block_list"), Event: c.Trigger(o, "on_block_broken")})
 		}
@@ -710,11 +717,6 @@ func (c *Context) readEngine(s *state.Set, read func(string) (Object, bool)) {
 		in := state.DefaultInsomnia()
 		c.Into(j, &in)
 		s.Insomnia = &in
-	}
-	if j, ok := read(GrowsCropName); ok {
-		var g state.GrowsCropConfig
-		c.Into(j, &g)
-		s.GrowsCrop = &g
 	}
 	if j, ok := read(DwellerName); ok {
 		var d state.DwellerConfig

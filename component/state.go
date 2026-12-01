@@ -462,3 +462,26 @@ func (c *Context) DespawnConfig(j Object) state.DespawnConfig {
 	d.FromSimulationEdge = c.Bool(j, "despawn_from_simulation_edge", d.FromSimulationEdge)
 	return d
 }
+
+// filterList reads a member that is a list of filters, each tested on its own; a lone
+// filter is a list of one.
+func (c *Context) filterList(j Object, k string) []*definition.Filter {
+	if !j.Has(k) {
+		return nil
+	}
+	var list []json.RawMessage
+	if json.Unmarshal(j[k], &list) != nil {
+		list = []json.RawMessage{j[k]}
+	}
+	out := make([]*definition.Filter, 0, len(list))
+	for _, raw := range list {
+		f, err := c.parser().ParseFilter(raw)
+		if err != nil {
+			c.Warn(fmt.Errorf("%s: %w", k, err))
+		}
+		if f != nil {
+			out = append(out, f)
+		}
+	}
+	return out
+}

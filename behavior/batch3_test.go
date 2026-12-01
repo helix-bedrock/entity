@@ -180,7 +180,7 @@ func TestMoveToBlockReachesAndFires(t *testing.T) {
 	w.blocks[bed] = Block{Name: "minecraft:bed", HasCollision: true}
 	m := newB3Mob(w, 1, Vec3{X: 0.5, Y: 64, Z: 0.5}, "minecraft:cat")
 	c := DefaultMoveToBlock()
-	c.SearchRange, c.TargetBlocks, c.OnReach = 4, []string{"minecraft:bed"}, []string{"reached"}
+	c.SearchRange, c.TargetBlocks, c.OnReach = 4, []string{"minecraft:bed"}, Triggers("reached")
 	c.TargetOffset = Vec3{Y: -0.5}
 	g := NewMoveToBlock(w, m, c)
 	if !g.CanUse() || g.target != bed || g.interval != 25 {

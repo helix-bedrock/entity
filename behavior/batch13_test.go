@@ -331,7 +331,7 @@ func TestGoHomeFiresOnHome(t *testing.T) {
 	m := newVillager(w, 1, Vec3{X: 10.5, Y: 64.5, Z: 0.5})
 	c := DefaultGoHome()
 	c.Interval = 0
-	c.OnHome = []string{"home"}
+	c.OnHome = Triggers("home")
 	g := NewGoHome(w, m, c)
 	if !g.CanUse() || g.CanContinueToUse() {
 		t.Fatal("at home but kept going")

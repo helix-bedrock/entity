@@ -8,6 +8,10 @@ attacks, genetics, the warden's anger and the rest, plus the attribute, equipmen
 hands the engine) runs, ported from BDS 1.26.52 and 1.26.60. Every component in Mojang's vanilla entity files is read.
 `netsync` sends a mob's packets the way BDS 1.26.60 does, with the engine deciding who sees what.
 
+2026-12-01: goal triggers run with their filters and target (a block target for move_to_block and go_home),
+`block_sensor` takes any of its sources, `grows_crop` runs through `state.CropGrower`, and go_home fires on_failed
+when the mob has no home, matching BDS (bees).
+
 2026-11-29: `Items` can be a read-only view of another mob (`Items.Hands`, Body nil), so an engine can give
 share_items another mob's shareables from a copy taken before the think phase.
 

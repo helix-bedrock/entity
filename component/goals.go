@@ -141,8 +141,8 @@ func readMoveToBlock(c *Context, j Object, cfg *behavior.MoveToBlockConfig) {
 		cfg.Method = m
 	}
 	cfg.TargetOffset = c.Vec3(j, "target_offset", cfg.TargetOffset)
-	cfg.OnReach = c.Triggers(j, "on_reach")
-	cfg.OnStayCompleted = c.Triggers(j, "on_stay_completed")
+	cfg.OnReach = c.TriggerList(j, "on_reach")
+	cfg.OnStayCompleted = c.TriggerList(j, "on_stay_completed")
 	cfg.TargetBlocks = c.BlockDescriptors(j, "target_blocks")
 	cfg.BlockFilters = c.BlockFilter(j, "target_block_filters")
 }
@@ -808,8 +808,8 @@ func vanillaGoals() map[string]GoalFactory {
 		"hide":        configured(behavior.DefaultHide, nil, behavior.NewHide),
 		"mingle":      configured(behavior.DefaultMingle, nil, behavior.NewMingle),
 		"go_home": configured(behavior.DefaultGoHome, func(c *Context, j Object, cfg *behavior.GoHomeConfig) {
-			cfg.OnHome = c.Triggers(j, "on_home")
-			cfg.OnFailed = c.Triggers(j, "on_failed")
+			cfg.OnHome = c.TriggerList(j, "on_home")
+			cfg.OnFailed = c.TriggerList(j, "on_failed")
 		}, behavior.NewGoHome),
 		"move_to_village":        configured(behavior.DefaultMoveToVillage, nil, behavior.NewMoveToVillage),
 		"stroll_towards_village": configured(behavior.DefaultStrollTowardsVillage, nil, behavior.NewStrollTowardsVillage),

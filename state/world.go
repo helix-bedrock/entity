@@ -2,6 +2,7 @@ package state
 
 import (
 	"math"
+	"slices"
 
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/definition"
@@ -610,27 +611,29 @@ type BlockBreakEntry struct {
 	Event  string
 }
 
-// BlockSensorConfig is minecraft:block_sensor. Neither its parser nor its
-// system was read (it is not in 1.21.3's names and its 1.26.60 code was
-// not found): the engine reports broken blocks and BlockBroken runs the
-// matching entries' events.
+// BlockSensorConfig is minecraft:block_sensor, as BDS 1.26.60's block break sensor system:
+// the mob listens for blocks broken within the radius of its box's centre. The engine reports
+// broken blocks and BlockBroken runs the matching entries' events.
 type BlockSensorConfig struct {
 	Radius  float32
 	OnBreak []BlockBreakEntry
-	// Sources filters the entity that broke the block.
-	Sources *definition.Filter
+	// Sources filter the entity that broke the block (as other): when there are any, at
+	// least one must pass.
+	Sources []*definition.Filter
 }
 
 // BlockBroken runs the events of the entries whose blocks match the block
 // broken at p by source, when p is within the radius.
 func (c *BlockSensorConfig) BlockBroken(env *Env, p behavior.Pos, source behavior.Actor) {
 	m := env.Self
-	centre := behavior.Vec3{X: float32(p.X) + 0.5, Y: float32(p.Y) + 0.5, Z: float32(p.Z) + 0.5}
-	if distSqr(centre, m.Pos()) > c.Radius*c.Radius || env.BlockMatches == nil || env.Events == nil {
+	at := behavior.Vec3{X: float32(p.X) + 0.5, Y: float32(p.Y) + 0.5, Z: float32(p.Z) + 0.5}
+	b := m.Box()
+	centre := behavior.Vec3{X: (b.Min.X + b.Max.X) / 2, Y: (b.Min.Y + b.Max.Y) / 2, Z: (b.Min.Z + b.Max.Z) / 2}
+	if distSqr(at, centre) > c.Radius*c.Radius || env.BlockMatches == nil || env.Events == nil {
 		return
 	}
 	ctx := env.tester(m, source)
-	if c.Sources != nil && !c.Sources.Eval(ctx) {
+	if len(c.Sources) > 0 && !slices.ContainsFunc(c.Sources, func(f *definition.Filter) bool { return f.Eval(ctx) }) {
 		return
 	}
 	for _, e := range c.OnBreak {

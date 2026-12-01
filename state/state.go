@@ -159,6 +159,8 @@ type Env struct {
 	// CanRide is the passenger's own test that it can ride the vehicle;
 	// nil allows it.
 	CanRide func(passenger, vehicle behavior.Actor) bool
+	// Crops is the engine's crops, for minecraft:grows_crop; nil grows none.
+	Crops CropGrower
 	// Trace, when set, records the triggers the components fire and their decisions.
 	Trace *trace.Log
 }

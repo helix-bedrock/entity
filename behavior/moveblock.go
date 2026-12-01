@@ -1,5 +1,7 @@
 package behavior
 
+import "github.com/helix-bedrock/entity/definition"
+
 // The move_to_block numbers.
 const (
 	moveBlockMaxFails = 1200 // failed ticks before the goal gives up
@@ -20,8 +22,8 @@ type MoveToBlockConfig struct {
 	// Method is target_selection_method (ParseSelection).
 	Method          int
 	TargetOffset    Vec3
-	OnReach         []string
-	OnStayCompleted []string
+	OnReach         []*definition.Trigger
+	OnStayCompleted []*definition.Trigger
 	TargetBlocks    []string
 	// BlockFilters is target_block_filters; nil passes everything.
 	BlockFilters BlockFilter
@@ -197,11 +199,9 @@ func pathStuck(n Navigator, last *Pos) bool {
 	return true
 }
 
-// fire sends each event of a trigger list.
-func (g *MoveToBlock) fire(events []string) {
-	for _, e := range events {
-		g.mob.Event(e, g.mob.ID())
-	}
+// fire runs a trigger list with the target block as the block subject.
+func (g *MoveToBlock) fire(list []*definition.Trigger) {
+	fireTriggers(g.mob, list, g.target)
 }
 
 // Tick implements goal.Goal.

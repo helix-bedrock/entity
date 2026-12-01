@@ -266,11 +266,65 @@ type InsomniaConfig struct {
 // DefaultInsomnia is the BDS default.
 func DefaultInsomnia() InsomniaConfig { return InsomniaConfig{Days: 3} }
 
-// GrowsCropConfig is minecraft:grows_crop (bees). GrowCropSystem (1.21.3
-// tick 0x14077FDF0) was not read.
+// GrowsCropConfig is minecraft:grows_crop (bees).
 type GrowsCropConfig struct {
 	Charges int32   `json:"charges"`
 	Chance  float32 `json:"chance"`
+}
+
+// CropGrower is the engine's side of minecraft:grows_crop: which blocks are crops and growing
+// them. Entity knows no blocks.
+type CropGrower interface {
+	// IsCrop reports that the block at p is one the mob grows.
+	IsCrop(p behavior.Pos) bool
+	// GrowCrop grows the crop at p one step. False if it cannot grow (fully grown), which
+	// uses no charge.
+	GrowCrop(p behavior.Pos) bool
+}
+
+// GrowsCrop is the running component, matching BDS 1.26.60's grow crop system: each tick,
+// while charges are left, the crop at the mob's block, else the one below, grows a step with
+// the chance, never the one it grew last.
+type GrowsCrop struct {
+	cfg     GrowsCropConfig
+	charges int32
+	last    behavior.Pos
+	hasLast bool
+}
+
+// NewGrowsCrop makes the component with all its charges.
+func NewGrowsCrop(c GrowsCropConfig) *GrowsCrop { return &GrowsCrop{cfg: c, charges: c.Charges} }
+
+// Config returns the settings.
+func (g *GrowsCrop) Config() GrowsCropConfig { return g.cfg }
+
+// Charges is how many more crops the mob grows.
+func (g *GrowsCrop) Charges() int32 { return g.charges }
+
+// Tick grows a crop under the mob. The last crop grown is never grown twice in a row (when
+// BDS sets it is inferred: on a growth).
+func (g *GrowsCrop) Tick(env *Env) {
+	if g.charges <= 0 || env.Crops == nil || env.World == nil {
+		return
+	}
+	p := posOf(env.Self.Pos())
+	if !env.Crops.IsCrop(p) {
+		p.Y--
+		if !env.Crops.IsCrop(p) {
+			return
+		}
+	}
+	if g.hasLast && p == g.last {
+		return
+	}
+	if g.cfg.Chance < env.World.Random().NextFloat() {
+		return
+	}
+	if !env.Crops.GrowCrop(p) {
+		return
+	}
+	g.last, g.hasLast = p, true
+	g.charges--
 }
 
 // DwellerConfig is minecraft:dweller: the mob's village membership, which
