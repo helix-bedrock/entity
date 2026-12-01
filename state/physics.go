@@ -16,6 +16,7 @@ const (
 	FlagLeashed                       = 30
 	FlagWASDControlled                = 44
 	FlagCanPowerJump                  = 45
+	FlagCanDash                       = 46
 	FlagHasCollision                  = 48
 	FlagHasGravity                    = 49
 	FlagPushTowardsClosestSpace       = 109
@@ -41,7 +42,10 @@ func PhysicsFlagComponents() map[string]int {
 		// minecraft:input_ground_controlled: flag 44 on add, off on remove (BDS 1.26.60
 		// WASDControlledDefinition). The rider's client steers only a
 		// mob with it.
-		"minecraft:input_ground_controlled":           FlagWASDControlled,
+		"minecraft:input_ground_controlled": FlagWASDControlled,
+		// minecraft:dash_action: flag 46 (can dash) on add, off on remove, matching BDS
+		// 1.26.60.
+		"minecraft:dash_action":                       FlagCanDash,
 		"minecraft:is_collidable":                     FlagCollidable,
 		"minecraft:body_rotation_blocked":             FlagBodyRotationBlocked,
 		"minecraft:rotation_axis_aligned":             FlagBodyRotationAxisAligned,
