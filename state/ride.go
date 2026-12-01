@@ -7,11 +7,16 @@ import (
 	"github.com/helix-bedrock/entity/definition"
 )
 
+// NoRotationLock is lock_rider_rotation's default, which Mojang's entity documentation
+// gives as 181: the rider's rotation is not locked. Any value written, 0 included, locks it.
+const NoRotationLock = 181
+
 // Seat is one of minecraft:rideable's seats. The engine places riders.
 type Seat struct {
 	MinRiderCount, MaxRiderCount int32
 	Position                     behavior.Vec3
-	LockRiderRotation            float32
+	// LockRiderRotation is NoRotationLock when the seat does not set it.
+	LockRiderRotation float32
 	// RotateRiderBy stays as written: a number or a Molang expression.
 	RotateRiderBy json.RawMessage
 }

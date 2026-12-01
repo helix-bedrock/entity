@@ -89,7 +89,7 @@ func (c *Context) RideableConfig(j Object) state.RideableConfig {
 			MinRiderCount:     c.Int(o, "min_rider_count", 0),
 			MaxRiderCount:     c.Int(o, "max_rider_count", 0),
 			Position:          c.Vec3(o, "position", behavior.Vec3{}),
-			LockRiderRotation: c.Float(o, "lock_rider_rotation", 0),
+			LockRiderRotation: c.Float(o, "lock_rider_rotation", state.NoRotationLock),
 			RotateRiderBy:     o["rotate_rider_by"],
 		})
 	}
