@@ -8,6 +8,9 @@ attacks, genetics, the warden's anger and the rest, plus the attribute, equipmen
 hands the engine) runs, ported from BDS 1.26.52 and 1.26.60. Every component in Mojang's vanilla entity files is read.
 `netsync` sends a mob's packets the way BDS 1.26.60 does, with the engine deciding who sees what.
 
+2026-12-02: `definition.Instance.Init` tells how an actor came to be, so an engine can set the home of a
+spawned or born mob.
+
 2026-12-02: piglins. `admire_item` and `barter` run from the definition (`Items.StartAdmiring`, `StartBarter`),
 `celebrate_hunt` starts with its special roll, a re-added component group restarts its components, `angry` filters run
 on the target, the engine can tick `angry` after goals, and `ranged_attack` lowers the crossbow after its last shot.

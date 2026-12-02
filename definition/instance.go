@@ -109,6 +109,10 @@ func New(def *Definition, host Host, method InitMethod, initEvent string) *Insta
 // Definition returns the actor's definition.
 func (in *Instance) Definition() *Definition { return in.def }
 
+// Init reports how the actor came to be. During its first Refresh's rebuild an actor spawned
+// with an event already counts as spawned; after that Refresh it is InitUpdated.
+func (in *Instance) Init() InitMethod { return in.method }
+
 // Changed reports whether groups or properties changed since the last
 // Refresh. BDS refreshes changed actors once per tick.
 func (in *Instance) Changed() bool { return in.stack.changed }
