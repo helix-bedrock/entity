@@ -249,7 +249,7 @@ func (g *JumpToBlock) landable(from, p Pos) bool {
 // turns up only preferred blocks count.
 func (g *JumpToBlock) candidates(pref bool) bool {
 	m, w := g.m, g.world
-	at := blockOf(m.Pos())
+	at := m.StandingOn()
 	minD := g.cfg.MinDistance * g.cfg.MinDistance
 	seen := false
 	for len(g.cells) > 0 {

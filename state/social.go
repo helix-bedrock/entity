@@ -63,16 +63,17 @@ func BecomeTrusting(env *Env, c *TrustingConfig) {
 	env.fire(c.OnTrust, env.tester(m, nil))
 }
 
-// AlleleRange is an inclusive allele range; -1 bounds mean unset.
+// AlleleRange is an allele range; -1 bounds mean unset. Alleles fit both bounds, but a drawn
+// one is below Max (BDS 1.26.60).
 type AlleleRange struct{ Min, Max int32 }
 
 func (r AlleleRange) set() bool        { return r.Min >= 0 && r.Max >= 0 }
 func (r AlleleRange) has(v int32) bool { return v >= r.Min && v <= r.Max }
 func (r AlleleRange) draw(rnd behavior.Random) int32 {
-	if r.Max <= r.Min || rnd == nil {
+	if r.Min >= r.Max-1 || rnd == nil {
 		return r.Min
 	}
-	return r.Min + rnd.NextInt(r.Max-r.Min+1)
+	return r.Min + rnd.NextInt(r.Max-r.Min)
 }
 
 // GeneticVariant is one of a gene's genetic_variants: the birth event run
@@ -139,6 +140,14 @@ func (g *Genetics) Find(name string) (Alleles, bool) {
 		}
 	}
 	return Alleles{}, false
+}
+
+// Clone is a copy that keeps its alleles when the original's change; nil for nil.
+func (g *Genetics) Clone() *Genetics {
+	if g == nil {
+		return nil
+	}
+	return &Genetics{cfg: g.cfg, genes: append([]Alleles(nil), g.genes...)}
 }
 
 // FromParents gives a baby its genes from its parents (nil for a parent

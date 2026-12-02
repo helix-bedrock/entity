@@ -79,9 +79,12 @@ func (a *Ageable) CanGrowUp() bool { return a.cfg.Duration != -1 }
 // TicksAsBaby is the duration in ticks.
 func (a *Ageable) TicksAsBaby() int32 { return int32(abs32(a.cfg.Duration) * ticksPerSecond) }
 
+// Grower is the optional part of a Mob that is told it grew up: BDS runs the mob's own
+// grow-up event (76) there, which gives a goat its horns.
+type Grower interface{ GrewUp() }
+
 // Tick ages a baby by one tick. On growing up it clears the baby flag,
-// fires grow_up and drops drop_items. BDS also makes a call with the value
-// 76 whose meaning was not read; it is left out.
+// fires grow_up, tells a Grower, and drops drop_items, in BDS 1.26.60's order.
 func (a *Ageable) Tick(env *Env) {
 	m := env.Self
 	if !a.CanGrowUp() || a.age >= 0 && !m.Flag(behavior.FlagBaby) {
@@ -94,6 +97,9 @@ func (a *Ageable) Tick(env *Env) {
 	}
 	m.SetFlag(behavior.FlagBaby, false)
 	env.fire(a.cfg.GrowUp, env.tester(m, nil))
+	if g, ok := m.(Grower); ok {
+		g.GrewUp()
+	}
 	for _, it := range a.cfg.DropItems {
 		m.DropItem(it)
 	}
