@@ -138,7 +138,7 @@ sets that flag is not yet found, so it stays off).
 
 ## What is left
 
-- **Component logic still missing:** flocking's steering, looked_at, block_sensor and the
+- **Component logic still missing:** flocking's steering and the
   1.26.60 versions of most of the last batch's systems (their logic is from BDS 1.21.3). The mob
   state logic is from BDS 1.21.3, like the sensors' tick logic: ageable's
   `pause_growth_items`, `reset_growth_items` and feeding, angry's `broadcast_anger_when_dying`,
@@ -153,7 +153,8 @@ sets that flag is not yet found, so it stays off).
   MobEquipment slot fields, the high bits of MoveActorAbsolute's flags, one per-entity value that
   makes BDS skip the throttle, and reading `conditional_bandwidth_optimization`'s conditional
   values. Not yet checked against BDS packet by packet in a capture.
-- **Physics:** water currents, bouncy blocks, vehicles and gliding.
+- **Physics:** vehicles and gliding. The engine works out the push of a water current
+  (`Body.UpdateLiquid` gives it the boxes to look in).
 - **Spawning:** structure spawn lists, phantoms, the zombie special case and the delay filter's
   first value. BDS's two random streams are one `Rand` here, and the Guardian sky check uses sky
   light.
@@ -166,8 +167,8 @@ sets that flag is not yet found, so it stays off).
   ranged_attack to its `attack_range`/`attack_interval` objects; both are in. 1.26.60 also added a
   sound event and moved "undefined" from 614 to 615, which every goal's "no sound" now uses. The scan compares
   constants, strings and calls, not every line, so a small change can still be missed.
-- **Not tested in game yet.** The goals are unit tested but not yet used by a running server or
-  compared with BDS mob by mob.
+- **Being tested in game, one mob at a time.** Helix runs its mobs on this library
+  and each mob is compared with BDS in turn; most mobs still have to be gone through.
 - **The API is not stable yet.** Names and behaviour may still change between commits.
 
 ## Every part
@@ -177,7 +178,7 @@ sets that flag is not yet found, so it stays off).
 | Goal selector | ✅ done |
 | Pathfinding (walk, swim) | ✅ done |
 | Navigation (all seven types) | ✅ done |
-| Move controls, physics | 🟡 done except water currents, bouncy blocks, vehicles, gliding |
+| Move controls, physics | 🟡 done except vehicles and gliding |
 | Wandering: random_stroll, random_swim, random_fly, random_breach, random_hover, float_wander, swim_idle, swim_wander, random_look_around (and _and_sit), random_sitting | ✅ written from BDS |
 | Following: follow_owner, follow_parent, follow_mob, teleport_to_owner, tempt, mount_pathing | ✅ written from BDS |
 | Looking: look_at_player, look_at_entity, look_at_target, look_at_trading_player | ✅ written from BDS |

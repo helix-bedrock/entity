@@ -82,7 +82,7 @@ What works today, what is left and the state of every goal is in [STATUS.md](STA
 | All 178 vanilla goals | 🟡 written from BDS; a few small gaps |
 | Entity definitions (groups, events, filters, properties) | ✅ written from BDS 1.26.60 |
 | Components, sensors and mob state | 🟡 every vanilla component read; some logic still from 1.21.3 |
-| Physics | 🟡 water currents, slime, honey and riding done; a few parts left |
+| Physics | 🟡 done except vehicles and gliding |
 | Entity packets | 🟡 written from BDS 1.26.60; a few fields left |
 | Tested in game | 🟡 running in [Helix](https://github.com/helix-bedrock/helix), one mob at a time |
 
