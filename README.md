@@ -24,6 +24,9 @@ replaceable. It is part of [Helix](https://github.com/helix-bedrock), but it is 
 talks to the world only through small interfaces (`World`, `Mob`, `Navigator`), so any Go server can
 use it.
 
+It is the project's **main focus right now**: every entity in the game, with a fully working AI
+system.
+
 ## How it is checked
 
 Everything comes from the decompiled Bedrock Dedicated Server (BDS) 1.26.52, and goals added or
@@ -79,9 +82,9 @@ What works today, what is left and the state of every goal is in [STATUS.md](STA
 | All 178 vanilla goals | 🟡 written from BDS; a few small gaps |
 | Entity definitions (groups, events, filters, properties) | ✅ written from BDS 1.26.60 |
 | Components, sensors and mob state | 🟡 every vanilla component read; some logic still from 1.21.3 |
-| Physics | 🟡 done except water currents, bouncy blocks, vehicles, gliding |
+| Physics | 🟡 water currents, slime, honey and riding done; a few parts left |
 | Entity packets | 🟡 written from BDS 1.26.60; a few fields left |
-| Tested in game | ⬜ not yet |
+| Tested in game | 🟡 running in [Helix](https://github.com/helix-bedrock/helix), one mob at a time |
 
 **The goal is to match the latest Minecraft version exactly**, and to follow each Minecraft update.
 
