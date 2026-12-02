@@ -103,8 +103,51 @@ func (s *Selector) SetNamedGoals(goals []Goal, priorities []int32, names []strin
 	s.entries = list
 }
 
-// stopNonTarget stops the running goals that are not target goals, as
-// BDS's code does before a rebuild.
+// Update replaces the goals as a reload does (BDS 1.26.60), which touches
+// only the components of the groups an event added or removed: an entry
+// keep names stays as it is, running or not and in its place, and the rest
+// go. The new goals follow. Goals that go are stopped first.
+// Unlike SetNamedGoals it must not be called from a goal's pass; there it
+// falls back to a full replacement.
+func (s *Selector) Update(goals []Goal, priorities []int32, names []string, keep func(name string) bool) {
+	if s.ticking {
+		s.SetNamedGoals(goals, priorities, names)
+		return
+	}
+	list := make([]entry, 0, len(goals))
+	var gone []entry
+	for _, e := range s.entries {
+		if e.name != "" && keep(e.name) {
+			list = append(list, e)
+		} else {
+			gone = append(gone, e)
+		}
+	}
+	stopNonTarget(gone)
+	for i, g := range goals {
+		if i >= len(priorities) || i >= len(names) {
+			break
+		}
+		if s.Has(names[i]) && keep(names[i]) {
+			continue
+		}
+		list = append(list, entry{goal: g, priority: priorities[i], name: names[i]})
+	}
+	s.Trace.Note(trace.KindGoal, trace.GoalReplaced, "", int64(len(list)))
+	s.entries = list
+}
+
+// Has reports a goal built from the named component.
+func (s *Selector) Has(name string) bool {
+	for i := range s.entries {
+		if s.entries[i].name == name {
+			return true
+		}
+	}
+	return false
+}
+
+// stopNonTarget stops the running goals that are not target goals.
 func stopNonTarget(entries []entry) {
 	for i := range entries {
 		e := &entries[i]

@@ -11,7 +11,10 @@ hands the engine) runs, ported from BDS 1.26.52 and 1.26.60. Every component in 
 2026-12-02: piglins. `admire_item` and `barter` run from the definition (`Items.StartAdmiring`, `StartBarter`),
 `celebrate_hunt` starts with its special roll, a re-added component group restarts its components, `angry` filters run
 on the target, the engine can tick `angry` after goals, and `ranged_attack` lowers the crossbow after its last shot.
-Not done: a removed group's component that another group still provides is not restarted.
+`barter` holds move and look, so it waits for `admire_item`. `Goals.Update` keeps the goals of unchanged components
+running through a component group change.
+Not done: a removed group's component that another group still provides is not restarted. A removed
+goal is still stopped first, which BDS's removal does not do.
 
 2026-12-01: goal triggers run with their filters and target (a block target for move_to_block and go_home),
 `block_sensor` takes any of its sources, `grows_crop` runs through `state.CropGrower`, and go_home fires on_failed

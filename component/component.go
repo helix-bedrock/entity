@@ -198,6 +198,13 @@ type Goals struct {
 // does.
 func (g Goals) Apply(s *goal.Selector) { s.SetNamedGoals(g.Goals, g.Priorities, g.Names) }
 
+// Update hands the goals to the mob's selector, which keeps the goals of the
+// components keep names as they are, running or not (BDS 1.26.60: a reload
+// touches only the components of the groups that were added or removed).
+func (g Goals) Update(s *goal.Selector, keep func(name string) bool) {
+	s.Update(g.Goals, g.Priorities, g.Names, keep)
+}
+
 // BehaviorPrefix starts the names of the goal components.
 const BehaviorPrefix = "minecraft:behavior."
 
