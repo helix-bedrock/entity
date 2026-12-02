@@ -21,6 +21,8 @@ const (
 	HeartbeatName                 = "minecraft:heartbeat"
 	BribeableName                 = "minecraft:bribeable"
 	CelebrateHuntName             = "minecraft:celebrate_hunt"
+	AdmireItemName                = "minecraft:admire_item"
+	BarterName                    = "minecraft:barter"
 	ExplodeName                   = "minecraft:explode"
 	TeleportName                  = "minecraft:teleport"
 	TrailName                     = "minecraft:trail"
@@ -165,6 +167,7 @@ func (c *Context) readTimers(env *state.Env, s, prev *state.Set, read func(strin
 				Targets:       c.filter(j, "celebration_targets"),
 				Sound:         c.Sound(j, "celebrate_sound", 0),
 				SoundInterval: c.Range(j, "sound_interval", behavior.Range[float32]{}),
+				SpecialOdds:   state.DefaultCelebrateSpecialOdds(),
 			})
 		}
 	}
@@ -522,6 +525,16 @@ func (c *Context) readSocial(s, prev *state.Set, read func(string) (Object, bool
 			sh.Items = append(sh.Items, it)
 		}
 		s.Shareables = &sh
+	}
+	if j, ok := read(AdmireItemName); ok {
+		a := behavior.DefaultAdmire()
+		c.Into(j, &a)
+		s.Admire = &a
+	}
+	if j, ok := read(BarterName); ok {
+		b := behavior.DefaultBarter()
+		c.Into(j, &b)
+		s.Barter = &b
 	}
 }
 

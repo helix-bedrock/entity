@@ -478,7 +478,7 @@ func TestRavagerSpellCelebrate(t *testing.T) {
 		t.Errorf("effects %v removed %v", a.effects, a.removed)
 	}
 	c := NewCelebrateHunt(CelebrateHuntConfig{Duration: 5, Sound: 7})
-	c.Start(env)
+	c.Start(env, false)
 	w.tick = 12
 	c.Tick(env, true)
 	w.tick = 20

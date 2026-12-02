@@ -165,7 +165,11 @@ func (a *Angry) canGetAngry(env *Env, self Mob, checker behavior.Actor, target b
 	if target.Removed() || checker == nil || checker.Removed() || target.ID() == checker.ID() {
 		return false, "target gone or itself"
 	}
-	if !a.cfg.Filters.Eval(env.tester(self, target)) {
+	// The angry filters run on the target, not on the angry mob: matches
+	// BDS, where a piglin's "self has no attack_cooldown" checks whoever it
+	// is angry at, so its own cooldown never stops it (or its friends)
+	// fighting back.
+	if !a.cfg.Filters.Eval(env.tester(target, target)) {
 		return false, "target fails the angry filters"
 	}
 	if !target.Alive() {

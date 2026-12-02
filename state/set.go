@@ -91,6 +91,10 @@ type Set struct {
 	PreferredPath       *PreferredPathConfig
 	BreakDoor           *BreakDoorConfig
 	Shareables          *behavior.ShareablesConfig
+	// Admire and Barter are minecraft:admire_item and minecraft:barter; the
+	// mob's behavior.Items runs them.
+	Admire *behavior.AdmireConfig
+	Barter *behavior.BarterConfig
 
 	// The components whose work is the engine's (engine.go).
 	Loot                      *LootConfig
@@ -140,8 +144,22 @@ type TickInput struct {
 	// for drying_out_timer.
 	Splashed bool
 	// CelebrationSound reports that the mob plays celebrate_hunt's sound
-	// (BDS: actor type 256, the piglins).
+	// (BDS 1.26.60: actor type bit 256, every Mob).
 	CelebrationSound bool
+	// AngryAfterGoals leaves angry out of Tick: the engine runs TickAngry
+	// after the mob's goals, where BDS 1.26.60 runs its angry system. A
+	// target the goals pick that angry rejects is then dropped in the same
+	// tick and never reaches the clients.
+	AngryAfterGoals bool
+}
+
+// TickAngry runs angry alone, for an engine that set TickInput's
+// AngryAfterGoals and runs it after the goals.
+func (s *Set) TickAngry(env *Env) {
+	if s == nil || s.Angry == nil || env.Self == nil || env.World == nil {
+		return
+	}
+	s.Angry.Tick(env)
 }
 
 // Tick runs the ticking components once: ageable, breedable, tamemount,
@@ -164,7 +182,7 @@ func (s *Set) Tick(env *Env, in TickInput) (transform bool) {
 	if s.Tamemount != nil {
 		s.Tamemount.Tick(env)
 	}
-	if s.Angry != nil {
+	if s.Angry != nil && !in.AngryAfterGoals {
 		s.Angry.Tick(env)
 	}
 	if s.Interact != nil {

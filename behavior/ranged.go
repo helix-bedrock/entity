@@ -452,5 +452,7 @@ func (g *RangedAttack) fire(t Actor, d2 float32, seen bool) {
 	}
 	if g.wasCharged {
 		g.m.UnchargeCrossbow()
+		// The client holds the crossbow up while this is set.
+		g.m.SetFlag(FlagCharged, false)
 	}
 }

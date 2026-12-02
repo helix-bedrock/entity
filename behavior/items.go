@@ -261,6 +261,36 @@ func (i *Items) startAdmiring(it Item, giver ID) {
 	s.End = i.World.CurrentTick() + uint64(int64(s.Config.Duration)*ticksPerSecond)
 }
 
+// StartAdmiring is minecraft:interact's admire hand-over: the mob admires
+// one of the held item, the player as its giver, unless it was hurt within
+// the cooldown. Nothing without admire_item.
+func (i *Items) StartAdmiring(it Item, giver ID) {
+	if i.Admire == nil || i.Body == nil {
+		return
+	}
+	it.Count = 1
+	i.startAdmiring(it, giver)
+}
+
+// StartBarter is minecraft:interact's barter hand-over (BDS 1.26.60): the
+// item is taken for barter unless the mob was hurt within the cooldown.
+// Nothing without barter.
+func (i *Items) StartBarter(giver ID, item string) {
+	if i.Barter == nil || i.Body == nil || i.Body.RecentlyHurt(i.Barter.Config.HurtCooldown*ticksPerSecond) {
+		return
+	}
+	i.Barter.Pending, i.Barter.Giver, i.Barter.Item = true, giver, item
+}
+
+// BarterGiver is the entity that handed over the barter item and the
+// item's name.
+func (i *Items) BarterGiver() (ID, string) {
+	if i.Barter == nil {
+		return NoID, ""
+	}
+	return i.Barter.Giver, i.Barter.Item
+}
+
 // Admiring reports the admire component's admiring flag.
 func (i *Items) Admiring() bool { return i.Admire != nil && i.Admire.Admiring }
 

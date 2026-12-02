@@ -28,8 +28,10 @@ type world struct {
 
 func (w *world) CurrentTick() uint64     { return w.tick }
 func (w *world) Random() behavior.Random { return w.r }
-func (w *world) DefaultGameMode() int    { return 0 }
-func (w *world) Peaceful() bool          { return w.peaceful }
+
+func (w *world) ThreadRandom() behavior.Random { return w.r }
+func (w *world) DefaultGameMode() int          { return 0 }
+func (w *world) Peaceful() bool                { return w.peaceful }
 func (w *world) Players(dst []behavior.Actor) []behavior.Actor {
 	return append(dst, w.players...)
 }

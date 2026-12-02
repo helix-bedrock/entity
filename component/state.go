@@ -25,8 +25,9 @@ const (
 
 // States makes a mob's state components from its components. A component
 // whose JSON is the same in prevComps keeps its state from prev, so an
-// unrelated group change does not reset a baby's age or a mount's temper;
-// BDS's rule for this was not read. It also sets the flags of the flag
+// unrelated group change does not reset a baby's age or a mount's temper,
+// unless c.Readded reports that an event added its group again: BDS sets
+// every component of an added group up afresh. It also sets the flags of the flag
 // components the mob gained or lost. env.Self gets the baby flag of a new
 // ageable component and env.World draws the starting tempers and timers.
 func States(c Context, env *state.Env, prev *state.Set, prevComps, comps definition.Group) (*state.Set, []error) {
@@ -37,6 +38,9 @@ func States(c Context, env *state.Env, prev *state.Set, prevComps, comps definit
 	}
 	same := func(names ...string) bool {
 		for _, n := range names {
+			if c.Readded != nil && c.Readded(n) {
+				return false
+			}
 			old, ok := prevComps[n]
 			now, ok2 := comps[n]
 			if ok != ok2 || string(old) != string(now) {

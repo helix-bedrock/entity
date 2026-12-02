@@ -431,15 +431,17 @@ type CelebrateHuntConfig struct {
 	Sound    int
 	// SoundInterval is in seconds.
 	SoundInterval behavior.Range[float32]
-	// Family is the actor type that plays the sound (BDS: type 256, the
-	// piglins); the engine answers HasType.
+	// SpecialOdds is the 1-in-n roll of a kill for the special celebration
+	// (BDS 1.26.60: 10, a code constant).
+	SpecialOdds int32
+	// Family is unused: BDS plays the sound for any Mob (type bit 256),
+	// which the engine answers in TickInput.CelebrationSound.
 	Family string
 }
 
-// CelebrateHunt is the running component (1.21.3 CelebrateHuntSystem
-// _tickCelebrateHuntComponent 0x1406C3940). The kill that starts it is a
-// BDS callback that was not read: the engine calls Start when the mob
-// kills a target that matches Targets, and broadcasts it when asked.
+// CelebrateHunt is the running component (BDS 1.26.60 CelebrateHuntSystem).
+// A kill starts it: the engine calls Start on the killer when the victim
+// passes Targets, and on the killer's kind around it when Broadcast is set.
 type CelebrateHunt struct {
 	cfg       CelebrateHuntConfig
 	active    bool
@@ -458,41 +460,57 @@ func (c *CelebrateHunt) SetConfig(cfg CelebrateHuntConfig) { c.cfg = cfg }
 // Celebrating reports an active celebration.
 func (c *CelebrateHunt) Celebrating() bool { return c.active }
 
-// Start begins celebrating until the duration is over
-// (startCelebrating 0x14056F950; that it raises the celebrating flag was
-// not read).
-func (c *CelebrateHunt) Start(env *Env) {
-	now := env.World.CurrentTick()
-	c.active, c.end = true, now+uint64(c.cfg.Duration)
-	c.setNext(env, now)
-	env.Self.SetFlag(FlagCelebrating, true)
+// DefaultCelebrateSpecialOdds is SpecialOdds's BDS 1.26.60 value.
+func DefaultCelebrateSpecialOdds() int32 { return 10 }
+
+// RollSpecial is the kill's roll for the special celebration (BDS 1.26.60:
+// the level's thread random, nextInt(odds) == 1); one roll covers the
+// killer and every mob the kill is broadcast to.
+func (c *CelebrateHunt) RollSpecial(env *Env) bool {
+	return c.cfg.SpecialOdds > 0 && env.World.ThreadRandom().NextInt(c.cfg.SpecialOdds) == 1
+}
+
+// Start begins celebrating for the duration and raises the celebrating
+// flag, or the special one. The next sound time is left as it was, so a
+// mob that never celebrated plays its first sound on its next tick, as BDS.
+func (c *CelebrateHunt) Start(env *Env, special bool) {
+	c.active, c.end = true, env.World.CurrentTick()+uint64(max(c.cfg.Duration, 0))
+	if special {
+		env.Self.SetFlag(FlagCelebratingSpecial, true)
+	} else {
+		env.Self.SetFlag(FlagCelebrating, true)
+	}
 }
 
 func (c *CelebrateHunt) setNext(env *Env, now uint64) {
 	r := c.cfg.SoundInterval
-	s := r.Min + (r.Max-r.Min)*env.World.Random().NextFloat()
-	c.next = now + uint64(int32(s*ticksPerSecond))
+	s := r.Min + (r.Max-r.Min)*env.World.ThreadRandom().NextFloat()
+	c.next = now + uint64(max(int32(s*ticksPerSecond), 0))
 }
 
-// Tick stops the celebration when it is over or the mob has a target, and
-// plays the sound now and then.
+// Tick stops the celebration when it is over or the mob has a target that
+// still exists, and plays the sound at the mob's head now and then. plays
+// is the engine's answer to BDS's type check (the Mob bit).
 func (c *CelebrateHunt) Tick(env *Env, plays bool) {
 	if !c.active {
 		return
 	}
 	m, now := env.Self, env.World.CurrentTick()
-	if now > c.end || m.Target() != behavior.NoID {
+	if now > c.end {
+		c.Stop(m)
+	}
+	if t := m.Target(); t != behavior.NoID && env.World.Actor(t) != nil {
 		c.Stop(m)
 	}
 	if plays && c.next < now {
-		m.PlaySound(c.cfg.Sound)
+		m.PlaySoundAt(c.cfg.Sound, m.AttachPos(AttachHead))
 		c.setNext(env, now)
 	}
 }
 
-// Stop is _stopCelebrating (0x1406C22B0): both celebrating flags drop.
+// Stop drops both celebrating flags.
 func (c *CelebrateHunt) Stop(m behavior.Mob) {
-	c.active = false
+	c.active, c.end = false, 0
 	m.SetFlag(FlagCelebrating, false)
 	m.SetFlag(FlagCelebratingSpecial, false)
 }

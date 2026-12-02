@@ -63,6 +63,10 @@ type Context struct {
 	Parser *definition.Parser
 	// Name is the component being built.
 	Name string
+	// Readded reports a component whose group an event added again since the
+	// last rebuild (definition.Instance.Readded). States starts it afresh
+	// even when its JSON did not change, as BDS does. Nil means none.
+	Readded func(name string) bool
 
 	warn func(error)
 }

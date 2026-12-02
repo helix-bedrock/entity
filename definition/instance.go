@@ -95,6 +95,7 @@ type Instance struct {
 	pending, pendingLocked map[int]Value
 	components             Group
 	order                  []string
+	readded                map[string]bool
 
 	// Trace, when set, records the events that run and the groups they add and remove.
 	Trace *trace.Log
@@ -114,6 +115,13 @@ func (in *Instance) Changed() bool { return in.stack.changed }
 
 // Components returns the components as of the last Refresh.
 func (in *Instance) Components() Group { return in.components }
+
+// Readded reports, during Refresh's rebuild, whether an event added a group
+// with the component since the previous Refresh. BDS sets such a component
+// up again, as if new, even when the actor already had it with the same
+// settings: a piglin's become_calm_event re-adding attack_cooldown starts a
+// fresh cooldown.
+func (in *Instance) Readded(name string) bool { return in.readded[name] }
 
 // Order returns the names of Components in the order they were added: the
 // base components sorted by name, then each added group's new components
@@ -141,6 +149,7 @@ func (in *Instance) Refresh(ctx Tester, rebuild func(Group)) {
 	}
 	in.components = in.stack.components()
 	in.order = in.stack.order(nil)
+	in.readded = in.stack.takeStarted()
 	in.stack.changed = false
 	in.stack.lock()
 	for i, v := range in.pending {
@@ -154,6 +163,7 @@ func (in *Instance) Refresh(ctx Tester, rebuild func(Group)) {
 	if len(in.pending) > 0 {
 		in.stack.changed = true
 	}
+	in.readded = nil
 	in.stack.unlock()
 	in.method = InitUpdated
 }

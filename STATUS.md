@@ -1,12 +1,17 @@
 # What entity does
 
-Status as of 2026-12-01: **the AI core runs, all 178 vanilla goals are built** (BDS lists 7 more names it no longer runs),
+Status as of 2026-12-02: **the AI core runs, all 178 vanilla goals are built** (BDS lists 7 more names it no longer runs),
 entity definitions load and run their events, a mob's goals are built from its definition, its sensors and timers fire
 its events, and its own state (age, breeding, taming, anger, healing, despawning, interactions, riding, transforming,
 breathing, burning, leashing, attack cooldowns, floating, pushing and rail sensing, timers, teleporting, trails, area
 attacks, genetics, the warden's anger and the rest, plus the attribute, equipment, physics, item and trading settings it
 hands the engine) runs, ported from BDS 1.26.52 and 1.26.60. Every component in Mojang's vanilla entity files is read.
 `netsync` sends a mob's packets the way BDS 1.26.60 does, with the engine deciding who sees what.
+
+2026-12-02: piglins. `admire_item` and `barter` run from the definition (`Items.StartAdmiring`, `StartBarter`),
+`celebrate_hunt` starts with its special roll, a re-added component group restarts its components, `angry` filters run
+on the target, the engine can tick `angry` after goals, and `ranged_attack` lowers the crossbow after its last shot.
+Not done: a removed group's component that another group still provides is not restarted.
 
 2026-12-01: goal triggers run with their filters and target (a block target for move_to_block and go_home),
 `block_sensor` takes any of its sources, `grows_crop` runs through `state.CropGrower`, and go_home fires on_failed
