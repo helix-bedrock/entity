@@ -219,7 +219,7 @@ func (n *Navigation) walkUpdatePath(w World, m *Mob, water bool) {
 		}
 		sw += sw / 2
 		sh := floorInt(m.Height) + 1
-		for j := end - 1; j >= start; j-- {
+		for j := end - 1; j >= n.index; j-- {
 			if canMoveDirectly(w, m, mob, nodeCentre(m, n.path, j), sw, sh, sw) {
 				n.index = j
 				break

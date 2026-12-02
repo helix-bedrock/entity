@@ -48,7 +48,8 @@ func restrict(m Mob, h int32) restriction {
 		}
 	}
 	hc, hr, ok := m.Home()
-	if !ok {
+	if !ok || hr <= 0 {
+		// The radius is 0 when the home restricts no movement; such a home is ignored.
 		return r
 	}
 	mp := blockOf(m.Pos())
