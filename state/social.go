@@ -501,31 +501,36 @@ type WeightedTrigger struct {
 	Trigger *definition.Trigger
 }
 
-// RavagerBlockedConfig is minecraft:ravager_blocked. Its 1.26.60 parser
-// and the code that runs it were not read: Blocked picks a
-// reaction by weight.
+// RavagerBlockedConfig is minecraft:ravager_blocked. A
+// melee hit a shield blocked runs a reaction picked by weight and pushes
+// the blocker by 0.4 times the strength.
 type RavagerBlockedConfig struct {
 	KnockbackStrength float32
 	Reactions         []WeightedTrigger
 }
 
-// Blocked runs a reaction picked by weight; the knockback is the
-// engine's.
-func (c *RavagerBlockedConfig) Blocked(env *Env) {
+// Blocked runs a reaction picked by weight, with the blocker as
+// the other subject, and returns the strength of the push on the blocker:
+// half as hard when the reaction has an event. Matches BDS 1.26.60.
+func (c *RavagerBlockedConfig) Blocked(env *Env, blocker behavior.Actor) float32 {
 	total := int32(0)
 	for _, r := range c.Reactions {
 		total += max(r.Weight, 0)
 	}
 	if total <= 0 {
-		return
+		return c.KnockbackStrength
 	}
 	pick := env.World.Random().NextInt(total)
 	for _, r := range c.Reactions {
 		if pick -= max(r.Weight, 0); pick < 0 {
-			env.fire(r.Trigger, env.tester(env.Self, nil))
-			return
+			if r.Trigger == nil || r.Trigger.Event == "" {
+				break
+			}
+			env.fire(r.Trigger, env.tester(env.Self, blocker))
+			return c.KnockbackStrength * 0.5
 		}
 	}
+	return c.KnockbackStrength
 }
 
 // SpellEffect is one of spell_effects' add_effects.

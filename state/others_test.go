@@ -464,9 +464,9 @@ func TestRavagerSpellCelebrate(t *testing.T) {
 	w := &otherWorld{world: &world{tick: 10, r: random{n: 1}}}
 	env, ev := otherEnv(m, w)
 	r := RavagerBlockedConfig{Reactions: []WeightedTrigger{{Weight: 1, Trigger: trig("stun")}, {Weight: 1}}}
-	r.Blocked(env)
+	r.Blocked(env, nil)
 	w.r.n = 0
-	r.Blocked(env)
+	r.Blocked(env, nil)
 	if !slices.Equal(ev.fired, []string{"stun"}) {
 		t.Fatalf("fired %v", ev.fired)
 	}

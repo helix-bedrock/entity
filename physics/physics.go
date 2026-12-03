@@ -223,6 +223,9 @@ type Body struct {
 	// NoClip is the noclip movement ability: the move then leaves the
 	// collision flags and on-ground state as they were.
 	NoClip bool
+	// NoBlockCollision marks a body without the collision flag (minecraft:physics with
+	// has_collision off, the vex): it moves through every block.
+	NoBlockCollision bool
 	// SlowFalling, JumpBoost and Levitation are the effects; -1 is none.
 	SlowFalling           bool
 	JumpBoost, Levitation int32

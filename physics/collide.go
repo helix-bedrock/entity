@@ -242,7 +242,10 @@ func (b *Body) moveCollide(w World) {
 		l := float32(math.Sqrt(float64(l2)))
 		b.delta = Vec3{X: b.delta.X / l * maxMove, Y: b.delta.Y / l * maxMove, Z: b.delta.Z / l * maxMove}
 	}
-	b.shapes = w.CollisionBoxes(b.shapes[:0], b.fetchBox())
+	b.shapes = b.shapes[:0]
+	if !b.NoBlockCollision {
+		b.shapes = w.CollisionBoxes(b.shapes, b.fetchBox())
+	}
 	b.nearUnloaded = false
 	if u, ok := w.(UnloadedWorld); ok {
 		b.nearUnloaded = u.NearUnloadedChunk()

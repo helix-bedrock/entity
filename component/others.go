@@ -495,7 +495,7 @@ func (c *Context) readSocial(s, prev *state.Set, read func(string) (Object, bool
 		}
 	}
 	if j, ok := read(RavagerBlockedName); ok {
-		b := state.RavagerBlockedConfig{KnockbackStrength: c.Float(j, "knockback_strength", 0)}
+		b := state.RavagerBlockedConfig{KnockbackStrength: c.Float(j, "knockback_strength", 3)}
 		for _, o := range objects(j["reaction_choices"]) {
 			b.Reactions = append(b.Reactions, state.WeightedTrigger{Weight: c.Int(o, "weight", 0), Trigger: c.FullTrigger(o, "value")})
 		}
