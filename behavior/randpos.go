@@ -276,11 +276,13 @@ type WalkBlocks struct {
 // DefaultWalkBlocks is BDS 1.26.60's blocks and scores; the log groups and
 // the silverfish stones were read from the running server.
 func DefaultWalkBlocks() WalkBlocks {
-	var perch []string
-	for _, wood := range []string{"oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak", "poplar"} {
+	woods := [...]string{"oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak", "poplar"}
+	// Logs and woods, plain and stripped.
+	perch := make([]string, 0, 4*len(woods))
+	for _, wood := range woods {
 		perch = append(perch, "minecraft:"+wood+"_log", "minecraft:stripped_"+wood+"_log")
 	}
-	for _, wood := range []string{"oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak", "poplar"} {
+	for _, wood := range woods {
 		perch = append(perch, "minecraft:"+wood+"_wood", "minecraft:stripped_"+wood+"_wood")
 	}
 	return WalkBlocks{

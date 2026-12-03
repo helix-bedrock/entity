@@ -1,8 +1,6 @@
 package behavior
 
 import (
-	"cmp"
-
 	"github.com/helix-bedrock/entity/goal"
 	"github.com/helix-bedrock/entity/path"
 )
@@ -315,10 +313,7 @@ func (g *MoveToLiquid) find() bool {
 	return false
 }
 
-// byDist orders search hits nearest first.
-func byDist(a, b blockHit) int { return cmp.Compare(a.dist, b.dist) }
-
-// nearerHit is byDist as a less function.
+// nearerHit orders search hits nearest first.
 func nearerHit(a, b blockHit) bool { return a.dist < b.dist }
 
 // MoveToLand is MoveToLandGoal: a mob in water walks to solid ground with
