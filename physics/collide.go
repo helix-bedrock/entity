@@ -500,7 +500,7 @@ func centreDist(s Box, p Vec3) float32 {
 	return z*z + (x*x + y*y)
 }
 
-// fall is the fall distance update of BDS's code.
+// fall is BDS's fall distance update.
 func (b *Body) fall() {
 	b.Landed = false
 	switch {

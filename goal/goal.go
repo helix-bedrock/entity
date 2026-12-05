@@ -72,7 +72,7 @@ func (s *Selector) Add(priority int32, g Goal) {
 }
 
 // SetGoals replaces every goal, as a JSON event that adds or removes
-// component groups does (1.21.3 0x14190DC30): target
+// component groups does (BDS 1.21.3): target
 // goals are dropped as they are, running non-target goals are stopped,
 // then the new list is used. Called during a tick, the swap happens when
 // the pass ends.

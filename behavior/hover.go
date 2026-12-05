@@ -36,8 +36,8 @@ func NewRandomHover(w World, m Mob, c RandomHoverConfig) *RandomHover {
 	return &RandomHover{base: base{mob: m, world: w, flags: flagsMove}, cfg: c}
 }
 
-// CanUse implements goal.Goal: the interval roll
-// is on BDS's code.
+// CanUse implements goal.Goal: the interval roll is on the mob's random, as
+// in BDS.
 func (g *RandomHover) CanUse() bool {
 	if g.mob.Nav() == nil || g.mob.Flag(FlagResting) {
 		return false

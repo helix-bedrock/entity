@@ -60,7 +60,7 @@ func newSquidBase(w World, s Squid) squidBase {
 	return squidBase{base: base{mob: s, world: w}, sq: s}
 }
 
-// nextBool is BDS's code.
+// nextBool is a coin flip on the mob's random, as BDS draws it.
 func nextBool(r Random) bool { return r.NextInt(nextBoolRange) >= nextBoolBit }
 
 // swimRange is the squid's depth range: from 5 to 1.5 blocks

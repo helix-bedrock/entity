@@ -71,7 +71,7 @@ func randomPos(w World, m Mob, s posSearch) (Vec3, bool) {
 	if s.tries <= 0 {
 		return Vec3{}, false
 	}
-	// BDS's wrappers draw from BDS's code.
+	// BDS's wrappers draw from the mob's random.
 	r := w.ThreadRandom()
 	res := restrict(m, s.h)
 	flier, swimmer := s.air || m.Flag(FlagCanFly), m.Flag(FlagCanSwim)
@@ -211,9 +211,9 @@ func landPos(w World, m Mob, h, v int32) (Vec3, bool) {
 	return randomPos(w, m, posSearch{h: h, v: v, tries: landTries})
 }
 
-// WalkKind is which C++ class's BDS's code
-// a mob has: the score random strolling, panic and the spawner give a
-// position. Checked against BDS 1.26.60 with the component oracle.
+// WalkKind is which walk score a mob has: the score random strolling, panic
+// and the spawner give a position. Checked against BDS 1.26.60 with the
+// component oracle.
 type WalkKind uint8
 
 const (

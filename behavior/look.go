@@ -255,7 +255,7 @@ func (g *RandomLook) Tick() {
 // tableSin is entry i of BDS's 65536-entry sine table.
 func tableSin(i uint16) float32 { return float32(math.Sin(float64(i) * math.Pi * 2 / 65536)) }
 
-// TableCos is mce::BDS's code: the cosine of an angle in radians through
+// TableCos is BDS's table cosine: the cosine of an angle in radians through
 // BDS's sine table.
 func TableCos(rad float32) float32 { return tableSin(uint16(int32(rad*sinScale + sinQuarter))) }
 

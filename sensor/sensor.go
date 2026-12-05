@@ -4,13 +4,8 @@
 // minecraft:damage_sensor. It decides when an event fires; the events
 // themselves run through the mob's definition (definition.Instance).
 //
-// Read from BDS 1.26.60 where the parsers decompile or disassemble (the
-// timer, scheduler, entity sensor and,
-// target sensor, damage sensor). The tick
-// logic is from 1.21.3 (TimerComponent, SchedulerSystem,
-// EnvironmentSensorSystem, BDS's code,
-// _tickTargetNearbyComponent, DamageSensorComponent), whose 1.26.60
-// versions were not found by name; the addresses are on each type.
+// The parsers are read from BDS 1.26.60. The tick logic is from BDS 1.21.3,
+// whose 1.26.60 versions were not found.
 package sensor
 
 import (
@@ -34,7 +29,7 @@ type Env struct {
 	Events Events
 	// Tester returns the filter context of self, with other as the other
 	// subject (nil for none). The engine fills in self's target and the
-	// rest, as BDS's code does.
+	// rest, as BDS does.
 	Tester func(other behavior.Actor) definition.Tester
 }
 

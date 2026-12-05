@@ -12,13 +12,11 @@ type SchedulerConfig struct {
 	Events []*definition.Trigger
 }
 
-// DefaultScheduler is BDS's scheduler: no events, no delays
-// (SchedulerDefinition ctor, 1.21.3 0x14061CD90).
+// DefaultScheduler is BDS's scheduler: no events, no delays (BDS 1.21.3).
 func DefaultScheduler() SchedulerConfig { return SchedulerConfig{} }
 
 // Scheduler fires the first scheduled event whose filters pass, once each
-// time the passing event changes (1.21.3 tickSchedulerComponent
-// 0x140B576C0).
+// time the passing event changes (BDS 1.21.3).
 type Scheduler struct {
 	cfg SchedulerConfig
 	// current is the index of the event fired last, -1 for none.

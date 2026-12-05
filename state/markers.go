@@ -60,9 +60,8 @@ func setString(m Mob, key int, v string) {
 
 // IntDataConfig is a component that holds one number in the mob's actor
 // data: minecraft:variant, mark_variant, skin_id, color and color2. The
-// 1.21.3 schemas (BDS's code 0x14062F9F0 and the
-// rest) read only value, default 0. That each one writes its data key
-// when added was not read from their initialize functions.
+// 1.21.3 schemas read only value, default 0. That each one writes its data
+// key when added was not read.
 type IntDataConfig struct {
 	Key   int
 	Value int32
@@ -83,13 +82,11 @@ func IntDataComponents() map[string]int {
 func (c IntDataConfig) Apply(m Mob) { setInt(m, c.Key, c.Value) }
 
 // MarkerFlagComponents maps the marker components that raise an actor
-// flag while the mob has them to that flag. fire_immune is 1.21.3's
-// BDS's code (0x140638B70: flag 50, and the actor's
-// own fire immunity, the engine's); out_of_control is
-// BDS's code (0x140638FF0: flag 96). The other
-// two were not read: their names match the flags. is_charged is 1.26.60's
-// IsChargedDefinition, which sets flag 9 (Powered, the charged creeper's
-// glow) when added and clears it when removed.
+// flag while the mob has them to that flag. fire_immune is 1.21.3's flag 50
+// (and the actor's own fire immunity, the engine's); out_of_control is flag
+// 96. The other two were not read: their names match the flags. is_charged
+// is 1.26.60's, which sets flag 9 (Powered, the charged creeper's glow) when
+// added and clears it when removed.
 func MarkerFlagComponents() map[string]int {
 	return map[string]int{
 		"minecraft:fire_immune":              FlagFireImmune,
@@ -134,8 +131,8 @@ func (c *TypeFamilyConfig) Has(family string) bool {
 	return false
 }
 
-// SittableConfig is minecraft:sittable (1.21.3 SittableDefinition::
-// buildSchema 0x14062DAD0): the events run when the mob sits and stands.
+// SittableConfig is minecraft:sittable (1.21.3 schema): the events run when
+// the mob sits and stands.
 type SittableConfig struct {
 	SitEvent, StandEvent string
 }
@@ -182,8 +179,8 @@ type Sitter interface {
 	SetSitting(on bool)
 }
 
-// SittableRemoved matches BDS (0x140646DD0): the
-// mob stops sitting when the component goes.
+// SittableRemoved matches BDS: the mob stops sitting when the component
+// goes.
 func SittableRemoved(m behavior.Mob) {
 	if m != nil {
 		m.SetFlag(FlagSitting, false)

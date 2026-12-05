@@ -8,9 +8,8 @@ import (
 	"github.com/helix-bedrock/entity/definition"
 )
 
-// TeleportConfig is minecraft:teleport. Defaults are 1.21.3's
-// TeleportDescription constructor (0x14061D2C0), not re-read for 1.26.60;
-// times are in ticks here.
+// TeleportConfig is minecraft:teleport. Defaults are 1.21.3's, not re-read
+// for 1.26.60; times are in ticks here.
 type TeleportConfig struct {
 	RandomTeleports              bool
 	MinRandomTime, MaxRandomTime int32
@@ -39,10 +38,9 @@ func DefaultTeleport() TeleportConfig {
 	}
 }
 
-// Teleport is the running component, as BDS 1.26.60's TeleportSystem
-// (per mob), randomTeleport and teleportTowards.
-// The enderman's own hurt teleports (BDS's code,
-// hurtEffects) call Random.
+// Teleport is the running component, as BDS 1.26.60's teleport system (per
+// mob), random teleports and teleports towards a target. The enderman's own
+// hurt teleports call Random.
 type Teleport struct {
 	cfg   TeleportConfig
 	timer int32
@@ -130,9 +128,8 @@ func distSqr(a, b behavior.Vec3) float32 {
 	return dx*dx + dy*dy + dz*dz
 }
 
-// TrailConfig is minecraft:trail (1.21.3 TrailDescription 0x14061D490,
-// initFromDefinition 0x140638580: spawn_offset clamps to -16..16 and
-// truncates to whole blocks).
+// TrailConfig is minecraft:trail (BDS 1.21.3: spawn_offset clamps to
+// -16..16 and truncates to whole blocks).
 type TrailConfig struct {
 	// Block is the block descriptor, handed to the engine.
 	Block  string
@@ -156,10 +153,10 @@ func ClampOffset(v behavior.Vec3) behavior.Vec3 {
 	return behavior.Vec3{X: c(v.X), Y: c(v.Y), Z: c(v.Z)}
 }
 
-// Trail matches BDS (1.21.3 0x14015CAD0): with
+// Trail matches BDS 1.21.3: with
 // mobGriefing on and the filter passing, the block is placed in the air
 // under the four corners a quarter block around the mob, moved by the
-// offset turned to the mob's facing (BDS's code; the
+// offset turned to the mob's facing (BDS's facing; the
 // mob's head rotation stands in).
 func Trail(env *Env, c *TrailConfig, a Actions) {
 	if a == nil || c.Block == "" || (c.Offset == (behavior.Vec3{}) && c.Solid) || !env.World.MobGriefing() {
@@ -192,8 +189,8 @@ func Trail(env *Env, c *TrailConfig, a Actions) {
 	}
 }
 
-// GroupSizeConfig is minecraft:group_size (1.21.3 schema 0x1405AC5E0;
-// the radius default was not read).
+// GroupSizeConfig is minecraft:group_size (1.21.3 schema; the radius
+// default was not read).
 type GroupSizeConfig struct {
 	Radius float32
 	Filter *definition.Filter
@@ -204,7 +201,7 @@ type GroupSizeConfig struct {
 // DefaultGroupSize is the BDS default.
 func DefaultGroupSize() GroupSizeConfig { return GroupSizeConfig{Interval: 10} }
 
-// GroupSize matches BDS (1.21.3 0x14075CBC0).
+// GroupSize matches BDS 1.21.3.
 type GroupSize struct {
 	cfg   GroupSizeConfig
 	next  uint64
@@ -244,16 +241,15 @@ func (g *GroupSize) Tick(env *Env) {
 	}
 }
 
-// HomeConfig is minecraft:home (1.21.3 HomeDefinition 0x1405CA950,
-// initialize 0x1405E6550). A radius of -1 means no restriction.
+// HomeConfig is minecraft:home (BDS 1.21.3). A radius of -1 means no
+// restriction.
 type HomeConfig struct {
 	RestrictionRadius int32
 	RestrictionType   string
 	// Blocks are the descriptors the home block must match; the home is
 	// forgotten when it does not.
 	Blocks []string
-	// CheckInterval is the ticks between home block checks
-	// (HomeComponent's constructor 0x1405CA900).
+	// CheckInterval is the ticks between home block checks (BDS 1.21.3).
 	CheckInterval int32
 }
 
@@ -285,7 +281,7 @@ func (h *Home) SetHome(p behavior.Pos, dim int) { h.pos, h.dim, h.set = p, dim, 
 // Get is the home, ok false when it has none.
 func (h *Home) Get() (p behavior.Pos, dim int, ok bool) { return h.pos, h.dim, h.set }
 
-// Within matches BDS (0x1405E72B0).
+// Within matches BDS.
 func (h *Home) Within(p behavior.Pos) bool {
 	r := int64(h.cfg.RestrictionRadius)
 	if r == -1 || !h.set {
@@ -295,7 +291,7 @@ func (h *Home) Within(p behavior.Pos) bool {
 	return dx*dx+dy*dy+dz*dz < r*r
 }
 
-// Tick matches BDS (0x1405ED700).
+// Tick matches BDS.
 func (h *Home) Tick(env *Env) {
 	c := h.count
 	h.count++
@@ -325,8 +321,7 @@ type InsideBlockNotifierConfig struct {
 	Blocks []InsideBlock
 }
 
-// InsideBlockNotifier is the running component (1.21.3
-// tickInsideBlockNotifierComponent 0x1407830E0).
+// InsideBlockNotifier is the running component (BDS 1.21.3).
 type InsideBlockNotifier struct {
 	cfg InsideBlockNotifierConfig
 }
@@ -377,8 +372,8 @@ func (n *InsideBlockNotifier) Tick(env *Env) {
 	}
 }
 
-// AreaAttackConfig is minecraft:area_attack (1.21.3 initialize
-// 0x140569AF0; defaults were not read and are zero).
+// AreaAttackConfig is minecraft:area_attack (1.21.3; defaults were not read
+// and are zero).
 type AreaAttackConfig struct {
 	DamageRange   float32
 	DamagePerTick int32
@@ -402,7 +397,7 @@ func DefaultAreaAttack() AreaAttackConfig {
 	return AreaAttackConfig{Cause: CauseNone, AttackSound: 41, SelfAsSource: true, PruneInterval: 1200}
 }
 
-// AreaAttack matches BDS (1.21.3 0x1406C3D50).
+// AreaAttack matches BDS 1.21.3.
 type AreaAttack struct {
 	cfg       AreaAttackConfig
 	cooldowns map[behavior.ID]uint64
@@ -475,7 +470,7 @@ type MobEffectConfig struct {
 	Filter   *definition.Filter
 }
 
-// MobEffect matches BDS (1.21.3 0x1405ED820): every
+// MobEffect matches BDS 1.21.3: every
 // cooldown (or every tick without one) it gives the effect to each
 // entity in its grown box that can receive it, passes the filter and is
 // not immune to the mob's attacks.
@@ -521,9 +516,9 @@ func (e *MobEffect) Tick(env *Env, act Actions) {
 	}
 }
 
-// SpawnEntry is one minecraft:spawn_entity entry. Defaults are 1.21.3's
-// SpawnActorParameters constructor (0x14061D050); the wait times are
-// taken as seconds in the JSON (300 to 600 there), ticks here.
+// SpawnEntry is one minecraft:spawn_entity entry. Defaults are 1.21.3's;
+// the wait times are taken as seconds in the JSON (300 to 600 there), ticks
+// here.
 type SpawnEntry struct {
 	MinWait, MaxWait int32
 	Sound            string
@@ -551,10 +546,9 @@ type SpawnEntityConfig struct {
 	Entries []SpawnEntry
 }
 
-// SpawnEntity is the running component (1.21.3 SpawnActorSystem
-// tickComponent 0x140B54EA0). What a spawn does (spawnActor 0x140B4B170:
-// the item or entity, sound, event and leash) is the engine's; that the
-// filters are tested before it was not read.
+// SpawnEntity is the running component (BDS 1.21.3). What a spawn does (the
+// item or entity, sound, event and leash) is the engine's; that the filters
+// are tested before it was not read.
 type SpawnEntity struct {
 	cfg   SpawnEntityConfig
 	timer []int32
@@ -644,7 +638,7 @@ func (c *BlockSensorConfig) BlockBroken(env *Env, p behavior.Pos, source behavio
 }
 
 // CombatRegenerationConfig is minecraft:combat_regeneration (1.21.3
-// schema 0x1405A8D80: regeneration_duration 5 seconds, apply_to_self and
+// schema: regeneration_duration 5 seconds, apply_to_self and
 // apply_to_family false).
 type CombatRegenerationConfig struct {
 	// Duration is in ticks.
@@ -658,9 +652,8 @@ func DefaultCombatRegeneration() CombatRegenerationConfig {
 	return CombatRegenerationConfig{Duration: 5 * ticksPerSecond, Regeneration: "regeneration", Removed: "mining_fatigue"}
 }
 
-// CombatRegeneration is the running component (1.21.3 tick 0x1405BBEF0,
-// _applyCombatBuffsToMob 0x1405A0790). BDS listens for the death of the
-// mob's target; the engine calls TargetKilled.
+// CombatRegeneration is the running component (BDS 1.21.3). BDS listens for
+// the death of the mob's target; the engine calls TargetKilled.
 type CombatRegeneration struct {
 	cfg    CombatRegenerationConfig
 	target behavior.ID

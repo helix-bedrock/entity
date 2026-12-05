@@ -57,8 +57,7 @@ func PhysicsFlagComponents() map[string]int {
 	}
 }
 
-// PhysicsConfig is minecraft:physics (1.21.3 PhysicsDefinition ctor
-// 0x1405CBF00, initialize 0x1405E6BF0).
+// PhysicsConfig is minecraft:physics (BDS 1.21.3).
 type PhysicsConfig struct {
 	HasGravity, HasCollision, PushTowardsClosestSpace bool
 }
@@ -76,8 +75,7 @@ func (c PhysicsConfig) Apply(m behavior.Mob) {
 	m.SetFlag(FlagPushTowardsClosestSpace, c.PushTowardsClosestSpace)
 }
 
-// CollisionBoxConfig is minecraft:collision_box (1.21.3
-// BDS's code 0x14056F1F0, setHeight 0x14056EC00).
+// CollisionBoxConfig is minecraft:collision_box (BDS 1.21.3).
 type CollisionBoxConfig struct {
 	Width, Height float32
 	// MinSize is the smallest width BDS keeps; a smaller width is raised
@@ -137,8 +135,7 @@ type WaterMovementConfig struct {
 func DefaultWaterMovement() WaterMovementConfig { return WaterMovementConfig{DragFactor: 0.8} }
 
 // VariableMaxAutoStepConfig is minecraft:variable_max_auto_step (1.26.60;
-// 1.21.3 BDS's code
-// 0x140B17AD0).
+// 1.21.3).
 type VariableMaxAutoStepConfig struct {
 	Base, Controlled, JumpPrevented float32
 }
@@ -187,8 +184,7 @@ func DefaultJumpDynamic() JumpDynamicConfig {
 	return JumpDynamicConfig{Regular: j, Fast: j}
 }
 
-// fixedJump makes one jump kind; BDS's fixed kinds are set in 1.21.3
-// BDS's code (0x1405E6C70).
+// fixedJump makes one jump kind; BDS 1.21.3 sets the fixed kinds.
 func fixedJump(distance, height float32, delay int32, anim int8) move.JumpInfo {
 	return move.JumpInfo{DistanceScale: distance, Height: height, Delay: delay, Animation: anim}
 }
@@ -222,8 +218,7 @@ type RailMovementConfig struct {
 	MaxSpeed float32
 }
 
-// DefaultRailMovement is 0.4 (1.21.3 RailMovementDefinition ctor
-// 0x1405CC380; the 1.26.60 default was not read).
+// DefaultRailMovement is 0.4 (1.21.3; the 1.26.60 default was not read).
 func DefaultRailMovement() RailMovementConfig { return RailMovementConfig{MaxSpeed: 0.4} }
 
 // ApplyBody copies the physics-style components the set has into a

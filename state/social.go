@@ -7,7 +7,7 @@ import (
 	"github.com/helix-bedrock/entity/definition"
 )
 
-// TrustingConfig is minecraft:trusting (1.21.3 schema 0x14062F2C0).
+// TrustingConfig is minecraft:trusting (1.21.3 schema).
 type TrustingConfig struct {
 	Probability float32
 	Items       []string
@@ -50,7 +50,7 @@ func TryTrust(env *Env, c *TrustingConfig) bool {
 	return true
 }
 
-// BecomeTrusting matches BDS (0x1406240D0): the
+// BecomeTrusting matches BDS: the
 // mob turns persistent, broadcasts the event, raises the trusting flag
 // and runs trust_event.
 func BecomeTrusting(env *Env, c *TrustingConfig) {
@@ -94,7 +94,7 @@ type Gene struct {
 	MutationRate float32
 }
 
-// GeneticsConfig is minecraft:genetics (1.21.3 schema 0x1405AC0A0).
+// GeneticsConfig is minecraft:genetics (1.21.3 schema).
 type GeneticsConfig struct {
 	MutationRate float32
 	Genes        []Gene
@@ -103,9 +103,8 @@ type GeneticsConfig struct {
 // Alleles is a gene's main and hidden allele.
 type Alleles struct{ Main, Hidden int32 }
 
-// Genetics is the running component (1.21.3 initialize 0x1405B46E0,
-// initializeGenesFromParents 0x1405B4AD0, _crossParentGenes 0x1405A0BE0,
-// fireGeneEvents 0x1405B0250).
+// Genetics is the running component (BDS 1.21.3: genes at spawn, from the
+// parents, crossed, and the gene events).
 type Genetics struct {
 	cfg   GeneticsConfig
 	genes []Alleles
@@ -253,8 +252,8 @@ type AngerSound struct {
 	Sound     int
 }
 
-// AngerLevelConfig is minecraft:anger_level (1.21.3 schema 0x140560900;
-// defaults were not read and are zero).
+// AngerLevelConfig is minecraft:anger_level (1.21.3 schema; defaults were
+// not read and are zero).
 type AngerLevelConfig struct {
 	AngryThreshold, AngryBoost, MaxAnger int32
 	// DecrementInterval is in ticks.

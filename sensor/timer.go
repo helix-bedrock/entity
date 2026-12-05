@@ -28,14 +28,11 @@ type TimerConfig struct {
 	Event *definition.Trigger
 }
 
-// DefaultTimer is BDS's timer: looping, random interval, time 0
-// (TimerDefinition ctor, 1.21.3 0x14061D3E0; the 1.26.60 schema
-// reads the same members).
+// DefaultTimer is BDS's timer: looping, random interval, time 0 (BDS 1.21.3;
+// the 1.26.60 schema reads the same members).
 func DefaultTimer() TimerConfig { return TimerConfig{Looping: true, RandomInterval: true} }
 
-// Timer fires an event after a time (TimerComponent; 1.21.3 tick
-// 0x140B1B970, getRandomTime 0x140637A20, restartTimer 0x14063E510,
-// initialize 0x140639690).
+// Timer fires an event after a time (BDS 1.21.3).
 type Timer struct {
 	cfg TimerConfig
 	// min and max are Time in ticks.

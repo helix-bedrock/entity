@@ -280,8 +280,8 @@ func (g *FollowParent) CanUse() bool {
 	best := float32(temptFloatMaxValue)
 	var found Actor
 	for _, e := range g.buf {
-		// BDS's code also passes over removed
-		// actors, which getEntities can still return this tick.
+		// BDS also passes over removed actors, which the entity query can
+		// still return this tick.
 		if !e.IsMob() || e.Type() != g.mob.Type() || e.Flag(FlagBaby) || !e.Alive() || e.Removed() {
 			continue
 		}

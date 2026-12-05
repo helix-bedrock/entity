@@ -47,9 +47,8 @@ type SlotDropChance struct {
 }
 
 // EquipmentConfig is minecraft:equipment: the loot table the engine fills
-// the mob's equipment from, and each slot's drop chance (default 0,
-// 1.21.3 BDS's code 0x142A127B0; 1.26.60
-// parser).
+// the mob's equipment from, and each slot's drop chance (default 0 in
+// 1.21.3; 1.26.60 parser).
 type EquipmentConfig struct {
 	Table          string
 	SlotDropChance []SlotDropChance
@@ -121,7 +120,7 @@ type ExperienceRewardConfig struct {
 }
 
 // ScaleConfig is minecraft:scale. Its default of 1 was not read from BDS
-// (0x14062CE00 shows none).
+// (its parser shows none).
 type ScaleConfig struct{ Value float32 }
 
 // DefaultScale is the scale's default.
@@ -134,15 +133,12 @@ type AttackCooldownConfig struct {
 	OnComplete *definition.Trigger
 }
 
-// DefaultAttackCooldown is BDS's attack_cooldown (1.21.3
-// BDS's code 0x140562020: 0 to 1 seconds).
+// DefaultAttackCooldown is BDS's attack_cooldown (1.21.3: 0 to 1 seconds).
 func DefaultAttackCooldown() AttackCooldownConfig {
 	return AttackCooldownConfig{Time: behavior.Range[float32]{Min: 0, Max: 1}}
 }
 
-// AttackCooldown is minecraft:attack_cooldown (1.21.3
-// BDS's code 0x140569B90,
-// _tickAttackCooldownComponent 0x14015BC40).
+// AttackCooldown is minecraft:attack_cooldown (BDS 1.21.3).
 type AttackCooldown struct {
 	cfg   AttackCooldownConfig
 	until uint64

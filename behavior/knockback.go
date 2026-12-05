@@ -4,8 +4,8 @@ package behavior
 // passes; what the host does with it is not mapped yet.
 const knockbackExtra = 0.5
 
-// Knockback is the argument block of BDS's code
-// as aquatic_charge_attack, ram_attack and knockback_roar fill it.
+// Knockback is the argument block of BDS's knockback as
+// aquatic_charge_attack, ram_attack and knockback_roar fill it.
 type Knockback struct {
 	Power     float32
 	Height    float32

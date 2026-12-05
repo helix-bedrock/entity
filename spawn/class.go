@@ -108,9 +108,9 @@ func floorPos(v path.Vec3) path.Pos {
 func below(p path.Pos) path.Pos { return path.Pos{X: p.X, Y: p.Y - 1, Z: p.Z} }
 
 // CheckSpawnRules is the mob's own spawn check (its overrides),
-// which BDS also runs for a monster spawner's mobs: BDS's code
-// asks it of every mob spawned with its natural spawn flag set, and the spawner's flag
-// changes nothing in Mob's or Monster's (darkness first) checks.
+// which BDS also runs for a monster spawner's mobs: BDS asks it of every mob
+// spawned with its natural spawn flag set, and the spawner's flag changes
+// nothing in the mob's or monster's (darkness first) checks.
 func CheckSpawnRules(w World, lv *Level, r Rand, typ string, m Mob) bool {
 	return checkSpawn(w, lv, r, typ, m)
 }

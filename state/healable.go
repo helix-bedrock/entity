@@ -25,8 +25,7 @@ type HealableConfig struct {
 	Filters  *definition.Filter
 }
 
-// DefaultHealable is BDS's healable: no items, force_use off (1.21.3
-// HealableDefinition constructor 0x140599850).
+// DefaultHealable is BDS's healable: no items, force_use off (BDS 1.21.3).
 func DefaultHealable() HealableConfig { return HealableConfig{} }
 
 // DefaultHealEffect is an item effect's defaults: always given. The other
@@ -34,8 +33,7 @@ func DefaultHealable() HealableConfig { return HealableConfig{} }
 func DefaultHealEffect() HealEffect { return HealEffect{Chance: 1} }
 
 // Healable is minecraft:healable: feeding an item heals the mob and may
-// give effects (1.21.3 HealableComponent: _canHeal 0x1405A0B00,
-// getInteraction 0x1405B2640, _useFeedItem 0x1405A4F90).
+// give effects (BDS 1.21.3).
 type Healable struct{ cfg HealableConfig }
 
 // NewHealable makes the component.

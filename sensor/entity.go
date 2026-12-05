@@ -49,8 +49,7 @@ func DefaultEntitySensor() EntitySensorConfig { return EntitySensorConfig{Relati
 
 // EntitySensor counts the entities near the mob that pass each
 // subsensor's filters and fires its event when the count is in bounds
-// (1.21.3 BDS's code 0x1405BC350,
-// BDS's code 0x1405BA970).
+// (BDS 1.21.3).
 type EntitySensor struct {
 	cfg EntitySensorConfig
 	// next is the tick each subsensor checks again.

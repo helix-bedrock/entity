@@ -14,8 +14,7 @@ type DamageCondition struct {
 }
 
 // DefaultDamageCondition is a condition's defaults: 1 damage a tick. The
-// 1.21.3 parser (0x14062A8B0) does
-// not show the default; 1 is Mojang's documented one.
+// 1.21.3 parser does not show the default; 1 is Mojang's documented one.
 func DefaultDamageCondition() DamageCondition { return DamageCondition{DamagePerTick: 1} }
 
 // HurtOnConditionConfig is minecraft:hurt_on_condition.
@@ -26,8 +25,7 @@ type HurtOnConditionConfig struct {
 	FireCauses []int
 }
 
-// DefaultHurtOnCondition is BDS's hurt_on_condition (1.21.3
-// _tickHurtOnConditionComponent 0x14075D230).
+// DefaultHurtOnCondition is BDS's hurt_on_condition (BDS 1.21.3).
 func DefaultHurtOnCondition() HurtOnConditionConfig {
 	return HurtOnConditionConfig{FireCauses: []int{6, 8}}
 }
@@ -96,10 +94,9 @@ type BreathableConfig struct {
 	BubbleData  int32
 }
 
-// DefaultBreathable is BDS's breathable (1.21.3 BreathableDefinition
-// constructor 0x140550D30: total_supply 15, suffocate_time -20,
-// inhale_time 0, breathes air and lava, generates bubbles; the damage,
-// causes and level event 2015 from _tickBreathableComponent 0x1406C3470).
+// DefaultBreathable is BDS's breathable (1.21.3: total_supply 15,
+// suffocate_time -20, inhale_time 0, breathes air and lava, generates
+// bubbles; the damage, causes and level event 2015 from its tick).
 func DefaultBreathable() BreathableConfig {
 	return BreathableConfig{
 		TotalSupply: 15, SuffocateTime: -20, BreathesAir: true, BreathesLava: true, GeneratesBubbles: true,
@@ -108,9 +105,9 @@ func DefaultBreathable() BreathableConfig {
 }
 
 // Breathable is minecraft:breathable: the air supply (BDS 1.26.60's tick, its
-// medium, its damage source; the definition's numbers from 1.21.3
-// BDS's code 0x14056A060). Players and mobs run the same component, as
-// in BDS: anything that is a [Breather] can.
+// medium, its damage source; the definition's numbers from 1.21.3). Players
+// and mobs run the same component, as in BDS: anything that is a [Breather]
+// can.
 type Breathable struct {
 	cfg    BreathableConfig
 	air    int16
@@ -126,8 +123,7 @@ type Breather interface {
 	Breath(breathe, nonBreathe []string) Medium
 	// HasEffect reports a mob effect by ID.
 	HasEffect(id int) bool
-	// UnderWater reports the breathing point under the water's surface (BDS's code
-	// with water).
+	// UnderWater reports the breathing point under the water's surface.
 	UnderWater() bool
 	// SetFlag sets an actor flag.
 	SetFlag(n int, on bool)
@@ -294,7 +290,7 @@ type BurnsInDaylightConfig struct {
 }
 
 // DefaultBurnsInDaylight is BDS's burns_in_daylight: the head slot and 8
-// seconds of fire (1.21.3 _tickBurnsInDaylightComponent 0x14015C220).
+// seconds of fire (BDS 1.21.3).
 func DefaultBurnsInDaylight() BurnsInDaylightConfig {
 	return BurnsInDaylightConfig{ProtectionSlot: "slot.armor.head", Seconds: 8}
 }

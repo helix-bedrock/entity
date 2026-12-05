@@ -31,17 +31,14 @@ type AgeableConfig struct {
 	PauseGrowthItems, ResetGrowthItems []string
 }
 
-// DefaultAgeable is BDS's ageable: 1200 seconds as a baby (1.21.3
-// BDS's code 0x14055F940).
+// DefaultAgeable is BDS's ageable: 1200 seconds as a baby (BDS 1.21.3).
 func DefaultAgeable() AgeableConfig { return AgeableConfig{Duration: 1200} }
 
-// DefaultFeedGrowth is a feed item's growth when it gives none (1.21.3
-// BDS's code 0x14055D380).
+// DefaultFeedGrowth is a feed item's growth when it gives none (BDS 1.21.3).
 func DefaultFeedGrowth() float32 { return 0.1 }
 
 // Ageable is minecraft:ageable: a baby's age counts up to 0, when the mob
-// grows up (1.21.3 _tickAgeableComponent 0x14015B630,
-// BDS's code 0x140569800).
+// grows up (BDS 1.21.3).
 type Ageable struct {
 	cfg AgeableConfig
 	age int32

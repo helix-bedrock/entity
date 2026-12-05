@@ -99,7 +99,7 @@ type BlockInfo struct {
 	Kind     Kind
 	Props    Props
 	Material Material
-	// Solid matches BDS; SolidBlocking is BDS's code.
+	// Solid matches BDS; SolidBlocking is BDS's blocks-motion test.
 	Solid, SolidBlocking bool
 	// MaterialSolid is the block material's solid flag, which the flier start tests above
 	// and below the mob.
@@ -136,7 +136,7 @@ type World interface {
 	// MinY returns the dimension's lowest block height.
 	MinY() int32
 	// Pathable reports whether a mob may move through b going from from
-	// to to: BDS's code. By default
+	// to to, as BDS decides it. By default
 	// a block is pathable when its material does not block motion; doors,
 	// slabs, top snow and liquids have their own rules.
 	Pathable(b Block, from, to Pos) bool

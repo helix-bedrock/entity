@@ -295,7 +295,7 @@ func (c *Context) readPhysics(s, prev *state.Set, read func(string) (Object, boo
 	}
 	if j, ok := read(JumpDynamicName); ok {
 		// BDS logs an error and keeps the static jump when a mob lists
-		// both (1.21.3 initMultiTypeJumpComponent 0x1405E5710).
+		// both (1.21.3).
 		if s.JumpStatic != nil {
 			c.Warn(fmt.Errorf("both %s and %s: the dynamic jump is ignored", JumpStaticName, JumpDynamicName))
 		} else {

@@ -21,7 +21,7 @@ type Attacker interface {
 	// HasAttack reports the minecraft:attack component (the actor
 	// definition's attack description); melee goals do not start without it.
 	HasAttack() bool
-	// Slot is the item in a hand slot; SlotMainhand is BDS's code.
+	// Slot is the item in a hand slot; SlotMainhand is the main hand.
 	Slot(slot int) Item
 	// Difficulty is the level's difficulty, 0 (peaceful) to 3 (hard).
 	Difficulty() int

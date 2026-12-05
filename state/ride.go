@@ -43,11 +43,9 @@ func DefaultRideable() RideableConfig {
 	return RideableConfig{SeatCount: 1, CrouchingSkipInteract: true}
 }
 
-// Rideable is minecraft:rideable: who may ride the mob (1.21.3
-// RideableComponent: getInteraction 0x140637150, allowInteraction
-// 0x140629070, pullInEntity 0x14063C4D0, fitsInVehicle 0x1406327C0, and
-// BDS's code 0x14062FE60). Riding itself is the
-// engine's.
+// Rideable is minecraft:rideable: who may ride the mob (BDS 1.21.3: the
+// interaction, who may get on, pulling entities in and whether they fit).
+// Riding itself is the engine's.
 type Rideable struct{ cfg RideableConfig }
 
 // NewRideable makes the component.
@@ -128,8 +126,7 @@ type Rider struct {
 }
 
 // AddRiderConfig is minecraft:addrider. BDS spawns the riders when the
-// component is added (0x14056E000); the
-// engine does that from this list.
+// component is added; the engine does that from this list.
 type AddRiderConfig struct{ Riders []Rider }
 
 // TransformationConfig is minecraft:transformation. The new entity, its
@@ -152,11 +149,7 @@ type TransformationConfig struct {
 	Add []string
 }
 
-// Transformation is minecraft:transformation (1.21.3
-// _tickTransformationComponent 0x14015E980,
-// BDS's code 0x14063DD00, transformIfAble
-// 0x140645B70, BDS's code 0x1406322E0, all
-// defaults 0).
+// Transformation is minecraft:transformation (BDS 1.21.3, all defaults 0).
 type Transformation struct {
 	cfg   TransformationConfig
 	timer int32

@@ -9,9 +9,8 @@ type PathCost struct {
 	Blocks []string
 }
 
-// PreferredPathConfig is minecraft:preferred_path (1.21.3
-// PreferredPathDescription constructor 0x1405CBF10: max_fall_blocks 3,
-// the costs 0).
+// PreferredPathConfig is minecraft:preferred_path (1.21.3:
+// max_fall_blocks 3, the costs 0).
 type PreferredPathConfig struct {
 	DefaultBlockCost, JumpCost float32
 	MaxFallBlocks              int32

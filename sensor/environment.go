@@ -12,7 +12,7 @@ type EnvironmentSensorConfig struct {
 }
 
 // EnvironmentSensor fires, every tick, each trigger whose filters pass
-// (1.21.3 _tickEnvironmentSensorComponent 0x1406C4430).
+// (BDS 1.21.3).
 type EnvironmentSensor struct {
 	cfg EnvironmentSensorConfig
 }

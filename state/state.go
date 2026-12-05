@@ -66,33 +66,33 @@ const (
 // the mob's own tick or interaction.
 type Mob interface {
 	behavior.Mob
-	// Health is the current and maximum health, as BDS's integer
-	// BDS's code and getMaxHealth.
+	// Health is the current and maximum health, as BDS's integer health
+	// and maximum.
 	Health() (health, maxHealth int32)
 	// Heal adds health.
 	Heal(amount int32)
 	// SetOwner makes the entity the mob's owner.
 	SetOwner(id behavior.ID)
-	// Persistent reports BDS's code.
+	// Persistent reports whether the mob never despawns.
 	Persistent() bool
 	// ResetNoActionTime zeroes the inactivity timer.
 	ResetNoActionTime()
 	// ActorEvent broadcasts an actor event (EventTameFail and the rest).
 	ActorEvent(id int)
 	// DropItem spawns one of the item a descriptor names at the mob, as
-	// BDS's code; false when the descriptor names no item.
+	// BDS does; false when the descriptor names no item.
 	DropItem(item string) bool
 	// AddEffect gives the mob a mob effect by name.
 	AddEffect(name string, duration, amplifier int32)
-	// CanAttack is the mob's BDS's code(target, forced) test.
+	// CanAttack is the mob's can-attack test (target, forced), as BDS's.
 	CanAttack(target behavior.Actor, forced bool) bool
 	// Particles spreads count particles of a type over the mob's box, as
-	// BDS's code.
+	// BDS does.
 	Particles(kind, count int)
 	// MakeMad is the mount's refusal (call 496 on a failed
 	// taming ride; its name was not read): the engine's rear-up and sound.
 	MakeMad()
-	// Despawn removes the mob as BDS's code.
+	// Despawn removes the mob as BDS does.
 	Despawn()
 	// Hurt deals damage of an actor damage cause, as BDS.
 	Hurt(cause int, amount float32)
@@ -219,7 +219,7 @@ type Item struct {
 // Hand is the item a player interacts with, answered by the engine.
 type Hand interface {
 	// Matches reports that the held item matches a descriptor, as
-	// BDS's code.
+	// BDS checks it.
 	Matches(item string) bool
 }
 

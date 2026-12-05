@@ -19,8 +19,8 @@ func DefaultOpenDoors() OpenDoorsConfig {
 }
 
 // DoorToggler sets the door at p open or closed as the mob, with the door's
-// own sound and events (BDS's code,, with the
-// actor). The engine may apply it later in the tick.
+// own sound and events (as BDS, with the actor). The engine may apply it
+// later in the tick.
 type DoorToggler interface {
 	SetDoorOpen(p path.Pos, open bool)
 }

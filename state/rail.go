@@ -53,7 +53,7 @@ func (r *RailSensor) Config() RailSensorConfig { return r.cfg }
 // SetConfig replaces the settings.
 func (r *RailSensor) SetConfig(c RailSensorConfig) { r.cfg = c }
 
-// Tick matches BDS (1.21.3 0x14015C6A0). It
+// Tick matches BDS 1.21.3. It
 // fires every tick, not only on a change: on_activate on a powered
 // activator rail, on_deactivate on an unpowered one and, with
 // check_block_types, off one.

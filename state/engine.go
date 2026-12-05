@@ -85,8 +85,8 @@ func DefaultEconomyTradeTable() EconomyTradeTableConfig {
 	}
 }
 
-// BossConfig is minecraft:boss (1.21.3 schema 0x140563180: name,
-// should_darken_sky, hud_range).
+// BossConfig is minecraft:boss (1.21.3 schema: name, should_darken_sky,
+// hud_range).
 type BossConfig struct {
 	Name            string `json:"name"`
 	HudRange        int32  `json:"hud_range"`
@@ -104,7 +104,7 @@ type ShooterProjectile struct {
 	Chance float32
 }
 
-// ShooterConfig is minecraft:shooter (1.21.3 schema 0x14062D6F0).
+// ShooterConfig is minecraft:shooter (1.21.3 schema).
 type ShooterConfig struct {
 	Def         string
 	AuxVal      int32
@@ -132,7 +132,7 @@ func (c *ShooterConfig) Pick(env *Env, target behavior.Actor, rnd behavior.Rando
 	return c.Def, c.AuxVal, false
 }
 
-// BalloonableConfig is minecraft:balloonable (1.21.3 schema 0x140562530:
+// BalloonableConfig is minecraft:balloonable (1.21.3 schema:
 // soft_distance 2, max_distance 10, mass 1).
 type BalloonableConfig struct {
 	SoftDistance, MaxDistance, Mass float32
@@ -257,7 +257,7 @@ func (c *MobEffectImmunityConfig) Immune(effect string) bool {
 	return false
 }
 
-// InsomniaConfig is minecraft:insomnia (1.21.3 schema 0x1405D9B20:
+// InsomniaConfig is minecraft:insomnia (1.21.3 schema:
 // days_until_insomnia 3).
 type InsomniaConfig struct {
 	Days float32 `json:"days_until_insomnia"`
@@ -341,9 +341,8 @@ type DwellerConfig struct {
 	DwellingBoundsTolerance int32  `json:"dwelling_bounds_tolerance"`
 }
 
-// FlockingConfig is minecraft:flocking. FlockingComponent's neighbourhood
-// and steering (1.21.3 manageNeighborhood 0x1405B5770,
-// calculateFlockVector 0x1405AD850) are not ported.
+// FlockingConfig is minecraft:flocking. BDS's neighbourhood and steering
+// are not ported.
 type FlockingConfig struct {
 	InWater                bool    `json:"in_water"`
 	MatchVariants          bool    `json:"match_variants"`

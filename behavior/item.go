@@ -67,7 +67,7 @@ func (i Item) one() Item {
 // slots of the equipment container.
 type ItemHolder interface {
 	Mob
-	// Slot is the item in a hand slot; SlotMainhand is BDS's code.
+	// Slot is the item in a hand slot; SlotMainhand is the main hand.
 	Slot(slot int) Item
 	// SetSlot puts the item in a hand slot (setCarriedItem or
 	// setOffhandSlot) and sends the hand to the viewers (MobEquipment).

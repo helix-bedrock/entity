@@ -13,7 +13,7 @@ type SonicBoomer interface {
 	Targeter
 	Knocker
 	// SonicHit hurts the entity with the sonic_boom damage cause (31) when
-	// it is not immune to it, the way BDS's code does.
+	// it is not immune to it, as BDS does.
 	SonicHit(a Actor, damage float32)
 	// SonicCooldown is the warden's own sonic boom cooldown,
 	// which every sonic_boom goal of the warden shares; ok is false while

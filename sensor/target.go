@@ -26,7 +26,7 @@ func DefaultTargetNearby() TargetNearbyConfig {
 }
 
 // TargetNearby fires events as the mob's target comes into or leaves
-// range (1.21.3 _tickTargetNearbyComponent 0x140B1B2A0).
+// range (BDS 1.21.3).
 type TargetNearby struct {
 	cfg                   TargetNearbyConfig
 	seen, inside, outside bool
@@ -84,9 +84,9 @@ func (s *TargetNearby) Tick(env *Env) {
 	s.seen, s.inside, s.outside, s.dist = seen, inside, outside, d
 }
 
-// Distance is BDS's distance from self's box to the target: BDS's code
-// is called with the target's box where it takes a point, so it measures to
-// the target box's minimum corner (1.21.3 0x1420D1560).
+// Distance is BDS's distance from self's box to the target: BDS passes the
+// target's box where it takes a point, so it measures to the target box's
+// minimum corner (BDS 1.21.3).
 func Distance(self, target behavior.Box) float32 {
 	p := target.Min
 	c := behavior.Vec3{X: clamp(p.X, self.Min.X, self.Max.X), Y: clamp(p.Y, self.Min.Y, self.Max.Y), Z: clamp(p.Z, self.Min.Z, self.Max.Z)}

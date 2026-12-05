@@ -71,9 +71,8 @@ type LastDamage struct {
 }
 
 // DamageSensor decides whether damage to the mob is dealt and fires the
-// matching trigger's event (DamageSensorComponent; 1.21.3
-// recordGenericDamage 0x1405BA170, getAdjustedDamage 0x1405B11E0). The
-// engine owns the damage itself and calls it.
+// matching trigger's event (BDS 1.21.3). The engine owns the damage itself
+// and calls it.
 type DamageSensor struct {
 	cfg  DamageSensorConfig
 	last LastDamage

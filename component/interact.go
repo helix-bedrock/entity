@@ -109,9 +109,9 @@ func (c *Context) AddRiderConfig(j Object) state.AddRiderConfig {
 	return a
 }
 
-// TransformationConfig reads minecraft:transformation, as
-// BDS's code: delay is seconds or an
-// object of value, range_min, range_max and the block assist members.
+// TransformationConfig reads minecraft:transformation, as BDS does: delay
+// is seconds or an object of value, range_min, range_max and the block assist
+// members.
 func (c *Context) TransformationConfig(j Object) state.TransformationConfig {
 	t := state.TransformationConfig{
 		Into:                c.String(j, "into", ""),

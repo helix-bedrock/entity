@@ -77,8 +77,7 @@ func parseOperator(s string) (Operator, bool) {
 }
 
 // Compare applies the operator to a test's value a and the JSON value b, as
-// BDS's code does for numbers. An unknown operator
-// is false.
+// BDS does for numbers. An unknown operator is false.
 func Compare[T int32 | float32](op Operator, a, b T) bool {
 	switch op {
 	case OpEquals:
@@ -157,7 +156,7 @@ type Filter struct {
 	Tests      []Test
 }
 
-// Eval runs the filter the way BDS's code does: subgroups first,
+// Eval runs the filter the way BDS does: subgroups first,
 // then tests, stopping at the first member that decides the result.
 func (f *Filter) Eval(t Tester) bool {
 	if f == nil {

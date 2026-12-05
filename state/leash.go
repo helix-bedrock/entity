@@ -8,8 +8,8 @@ import (
 	"github.com/helix-bedrock/entity/definition"
 )
 
-// ChunkState is how far the chunks around a box are loaded, as BDS's
-// BDS's code (0x141EE26A0) answers.
+// ChunkState is how far the chunks around a box are loaded, as BDS answers
+// it.
 type ChunkState uint8
 
 // The chunk states, by BDS number.
@@ -80,8 +80,7 @@ type LeashableConfig struct {
 
 // DefaultLeashable is BDS's leashable (1.26.60 parser: can_be_cut,
 // can_be_stolen and unleash_on_removal true; the lead, texts, speed 1, pull
-// 0.2 and margin 16 from the 1.21.3 getInteraction 0x1405E2E80 and
-// _tickLeashableComponent 0x14015DA60).
+// 0.2 and margin 16 from 1.21.3).
 func DefaultLeashable() LeashableConfig {
 	return LeashableConfig{
 		CanBeCut: true, CanBeStolen: true, UnleashOnRemoval: true,
@@ -93,10 +92,8 @@ func DefaultLeashable() LeashableConfig {
 	}
 }
 
-// Leashable is minecraft:leashable (1.21.3 _tickLeashableComponent
-// 0x14015DA60, BDS's code 0x1405E7300, unleash 0x1405EDBF0,
-// getInteraction 0x1405E2E80). The leash holder itself is the engine's
-// (Mob.LeashHolder).
+// Leashable is minecraft:leashable (BDS 1.21.3). The leash holder itself is
+// the engine's (Mob.LeashHolder).
 type Leashable struct{ cfg LeashableConfig }
 
 // NewLeashable makes the component.
@@ -187,7 +184,7 @@ func (l *Leashable) playerPassenger(env *Env) bool {
 	return false
 }
 
-// drop breaks the leash. BDS's tick calls BDS's code directly; that
+// drop breaks the leash. BDS's tick breaks it directly; that
 // a broken leash fires on_unleash (unless on_unleash_interact_only) is
 // read from the 1.26.60 member, not from code.
 func (l *Leashable) drop(env *Env, dropItem, interact bool) {

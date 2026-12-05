@@ -86,8 +86,7 @@ func NewFloatTempt(w World, m Mob, c TemptConfig) *Tempt {
 
 // CanUse implements goal.Goal.
 //
-// float_tempt runs BDS's code, which
-// needs no navigation; only BDS's code checks for it.
+// float_tempt needs no navigation; only the walking tempt goal checks for it.
 func (g *Tempt) CanUse() bool {
 	if !g.float && g.mob.Nav() == nil {
 		return false
@@ -165,8 +164,8 @@ func (g *Tempt) Stop() {
 	if g.cfg.OnTemptEnd != "" {
 		g.mob.Event(g.cfg.OnTemptEnd, NoID)
 	}
-	// BDS's code/stop leave the navigation
-	// alone; only TemptGoal's touch it.
+	// float_tempt's start and stop leave the navigation alone; only the
+	// walking tempt goal's touch it.
 	if n := g.mob.Nav(); n != nil && !g.float {
 		n.Stop()
 		f := n.Flags() &^ uint32(nav.FlagAvoidWater)

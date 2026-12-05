@@ -304,8 +304,8 @@ type World interface {
 	// the actor.
 	BreakBlock(p Pos, by ID)
 	// Passable is the block's pathing test at p for the mob: the block's
-	// cached answer when it has one, else BDS's code
-	// (by default the material does not block motion).
+	// cached answer when it has one, else BDS's default (the material does not
+	// block motion).
 	Passable(p Pos, by ID) bool
 	// Particle spawns the named particle effect at p
 	Particle(name string, p Vec3)
@@ -376,8 +376,8 @@ type Block struct {
 	// Tree is random_fly's perch test: block type flag 0x20 or one of the
 	// two block groups BDS keeps for logs (VanillaBlockTypeGroups).
 	Tree bool
-	// BlockSolid matches BDS, the block's own solid bit,
-	// which is not BDS's code.
+	// BlockSolid matches BDS, the block's own solid bit, which is not the
+	// same as blocking motion.
 	BlockSolid bool
 	// NoJumpStart is the unnamed block type flag 0x40000000 (BlockType)
 	// that keeps jump_around_target from starting on the block.

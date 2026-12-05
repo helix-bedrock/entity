@@ -133,7 +133,7 @@ func (in *Instance) Readded(name string) bool { return in.readded[name] }
 // priority start in this order.
 func (in *Instance) Order() []string { return in.order }
 
-// Refresh rebuilds the actor the way BDS's code does: on the first call
+// Refresh rebuilds the actor the way BDS does: on the first call
 // it sets the property defaults and runs the init event; then it folds the
 // group stack and calls rebuild with the components while further group and
 // property changes are queued, applies the pending property values, and

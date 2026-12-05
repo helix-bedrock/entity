@@ -117,10 +117,9 @@ func (b *Body) JumpMultiplier(w World) float32 {
 	return 1
 }
 
-// LowJumpBlock is the low-jump block test the ground jump, BDS's code
-// and BDS's code share: the block at the feet, or, when
-// that block lets mobs jump from below or the feet are on a block boundary, the
-// block just under it.
+// LowJumpBlock is the low-jump block test BDS's jumps share: the block at the
+// feet, or, when that block lets mobs jump from below or the feet are on a
+// block boundary, the block just under it.
 func (b *Body) LowJumpBlock(w World) (path.Pos, bool) {
 	feet := b.feet()
 	blk := w.Block(feet)

@@ -14,11 +14,9 @@
 // and block descriptors, filter tests, Molang) are answered through a
 // Resolver.
 //
-// Read from BDS 1.26.60: the shared goal fields in the legacy goal parser
-// (: priority, control_flags), goal creation (one initializer per
-// goal, such as) and BDS's code;
-// the rebuild order from 1.21.3 (BDS's code 0x14190DC30,
-// BDS's code 0x140628770).
+// Read from BDS 1.26.60: the shared goal fields (priority, control_flags) and
+// goal creation, one initializer per goal; the rebuild order is from BDS
+// 1.21.3.
 package component
 
 import (

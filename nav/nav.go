@@ -94,8 +94,8 @@ type Description struct {
 }
 
 // DefaultDescription returns the switches a minecraft:navigation.*
-// component has when its JSON leaves them out (1.21.3 deserializeData
-// 0x140631B20): it can sink, pass doors, walk and jump.
+// component has when its JSON leaves them out (BDS 1.21.3): it can sink,
+// pass doors, walk and jump.
 func DefaultDescription() Description {
 	return Description{CanSink: true, CanPassDoors: true, CanWalk: true, CanJump: true}
 }

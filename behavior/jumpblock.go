@@ -136,8 +136,8 @@ func NewJumpToBlock(w World, m BlockJumper, c JumpToBlockConfig) *JumpToBlock {
 }
 
 // nextCooldown is the tick the next jump may start: a random time in the
-// cooldown range from now, on BDS's code (BDS 1.26.60 ctor,
-// stop, tick).
+// cooldown range from now, on the mob's random (BDS 1.26.60's start, stop
+// and tick).
 func (g *JumpToBlock) nextCooldown() uint64 {
 	r := g.cfg.Cooldown
 	return g.world.CurrentTick() + uint64(int32(((r.Max-r.Min)*g.world.Random().NextFloat()+r.Min)*ticksPerSecond))

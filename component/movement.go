@@ -45,8 +45,7 @@ type Movement struct {
 	JSON Object
 }
 
-// The movement defaults: max_turn and movement.glide's
-// speeds (1.21.3 0x140631590).
+// The movement defaults: max_turn and movement.glide's speeds (BDS 1.21.3).
 const (
 	defaultMaxTurn        = 30
 	defaultGlideStart     = 0.1
