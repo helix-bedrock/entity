@@ -307,6 +307,14 @@ func TestTameable(t *testing.T) {
 		t.Fatalf("failed try: events %v", m.events)
 	}
 	w.r.f = 0.1
+	// The engine refuses a roll that took: it fails as a lost roll does.
+	var asked behavior.Actor
+	env.CanTame = func(pl behavior.Actor) bool { asked = pl; return false }
+	if tm.Feed(env, p, hand("bone")) != 0 || m.flags[behavior.FlagTamed] || m.owner == 9 || asked != p ||
+		!slices.Equal(m.events, []int{EventTameFail, EventTameFail}) {
+		t.Fatalf("refused tame: owner %d events %v", m.owner, m.events)
+	}
+	env.CanTame = func(behavior.Actor) bool { return true }
 	tm.Feed(env, p, hand("bone"))
 	if !m.flags[behavior.FlagTamed] || m.owner != 9 || !m.persistent || m.target != behavior.NoID || !slices.Equal(ev.fired, []string{"tamed"}) {
 		t.Errorf("tame: owner %d target %d fired %v", m.owner, m.target, ev.fired)

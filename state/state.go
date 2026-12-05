@@ -159,6 +159,10 @@ type Env struct {
 	// CanRide is the passenger's own test that it can ride the vehicle;
 	// nil allows it.
 	CanRide func(passenger, vehicle behavior.Actor) bool
+	// CanTame is the engine's last word on a player taming Self once the
+	// roll took (a plugin may refuse it); refused, the try fails as a
+	// lost roll does, the item still used. Nil allows it.
+	CanTame func(player behavior.Actor) bool
 	// Alert, when set, angers a friend that minecraft:angry alerts: the engine
 	// sets the friend's target and fires its minecraft:on_friendly_anger
 	// (Alerted) with Self as the other subject, when it may change that mob.

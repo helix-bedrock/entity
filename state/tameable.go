@@ -52,7 +52,7 @@ func (t *Tameable) Feed(env *Env, player behavior.Actor, h Hand) int {
 	if i < 0 {
 		return -1
 	}
-	if env.World.Random().NextFloat() >= t.cfg.Probability {
+	if env.World.Random().NextFloat() >= t.cfg.Probability || env.CanTame != nil && !env.CanTame(player) {
 		m.ActorEvent(t.cfg.FailEvent)
 		return i
 	}
