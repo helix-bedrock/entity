@@ -86,8 +86,8 @@ go test -run=^$ -bench=. -benchmem ./...   # benchmarks
    - goals can be added, removed, replaced and reordered while the mob runs.
 7. **BDS is the reference for the defaults.** Default behaviour matches the
    latest BDS (1.26.60; goals ported earlier came from 1.26.52) one to one,
-   quirks included, and each port cites the BDS function addresses it was
-   read from. Small differences are logged and fixed in one refinement pass
+   quirks included, and each port names the BDS version it was read from
+   (never addresses or C++ names; those stay in private notes). Small differences are logged and fixed in one refinement pass
    at the end.
 
 The code does not follow rules 1, 2, 4, 5 and 6 everywhere yet. New code must

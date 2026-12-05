@@ -31,8 +31,8 @@ system.
 
 Everything comes from the decompiled Bedrock Dedicated Server (BDS) 1.26.52, and goals added or
 changed since come from 1.26.60: the same rules, numbers and random draws in the same order, quirks
-included. Each goal cites the BDS function addresses it was read from. The decompiled code is
-**not** in this repo; it was only used to read how the game works.
+included. Each goal names the BDS version it was read from. The decompiled code is **not** in
+this repo; it was only used to read how the game works.
 
 ## Quick Start
 
