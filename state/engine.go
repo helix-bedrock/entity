@@ -366,7 +366,8 @@ type FlockingConfig struct {
 
 // GameEventMovementTrackingConfig is minecraft:game_event_movement_tracking:
 // which movement game events the engine posts for the mob. That the
-// members default to true was not read; vanilla only writes false.
+// move and swim members default to true and flap to false: vanilla writes emit_flap true
+// only for flyers, and the vex turns off move and swim with flap unset.
 type GameEventMovementTrackingConfig struct {
 	EmitMove bool `json:"emit_move"`
 	EmitSwim bool `json:"emit_swim"`
@@ -375,7 +376,7 @@ type GameEventMovementTrackingConfig struct {
 
 // DefaultGameEventMovementTracking is the assumed default.
 func DefaultGameEventMovementTracking() GameEventMovementTrackingConfig {
-	return GameEventMovementTrackingConfig{EmitMove: true, EmitSwim: true, EmitFlap: true}
+	return GameEventMovementTrackingConfig{EmitMove: true, EmitSwim: true}
 }
 
 // Passthrough are the components entity hands to the engine as written:
