@@ -144,6 +144,11 @@ type World interface {
 	PlayerInVillage(p path.Pos, dist int32) bool
 }
 
+// ShulkerMob is a Mob that can tell whether another shulker shares its block.
+type ShulkerMob interface {
+	ShulkerBlocked() bool
+}
+
 // Mob is a mob the spawner made and may add to the world.
 type Mob interface {
 	// Box returns the mob's collision box where it stands.

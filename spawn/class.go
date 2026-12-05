@@ -40,6 +40,8 @@ const (
 	classZeroWalkDark
 	// classAxolotl is an Animal whose walk target is 0.
 	classAxolotl
+	// classShulker only needs its block free of other shulkers.
+	classShulker
 )
 
 // classOf maps identifiers to their class, from BDS's ActorFactory. Mobs
@@ -93,6 +95,8 @@ func classOf(id string) class {
 		return classAnimal
 	case "minecraft:axolotl":
 		return classAxolotl
+	case "minecraft:shulker":
+		return classShulker
 	case "minecraft:dolphin", "minecraft:salmon", "minecraft:pufferfish", "minecraft:cod",
 		"minecraft:tropicalfish", "minecraft:tadpole", "minecraft:squid", "minecraft:glow_squid",
 		"minecraft:nautilus", "minecraft:zombie_nautilus":
@@ -121,6 +125,9 @@ func checkSpawn(w World, lv *Level, r Rand, typ string, m Mob) bool {
 	switch c {
 	case classAlways:
 		return true
+	case classShulker:
+		s, ok := m.(ShulkerMob)
+		return !ok || !s.ShulkerBlocked()
 	case classWater:
 		return waterCheck(w, r, m)
 	case classGuardian:
