@@ -1,6 +1,10 @@
 package behavior
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/helix-bedrock/entity/definition"
+)
 
 // BlockCarrier is the part of the mob take_block and place_block need on
 // top of ItemHolder.
@@ -182,7 +186,14 @@ func (g *PlaceBlock) Tick() {
 		placed = b
 	}
 	w.SetBlock(p, placed, m.ID())
+	// The events run with the placed block as their block subject, so one of them can
+	// aim a trigger at it (a copper golem's statue takes the golem in that way).
+	r, runs := m.(TriggerRunner)
 	for _, e := range g.cfg.OnPlace {
+		if runs {
+			r.RunGoalTrigger(&definition.Trigger{Event: e, Target: definition.SubjectSelf}, p)
+			continue
+		}
 		m.Event(e, m.Target())
 	}
 }
