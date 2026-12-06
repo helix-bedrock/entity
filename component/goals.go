@@ -1,6 +1,8 @@
 package component
 
 import (
+	"encoding/json"
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -752,6 +754,7 @@ func vanillaGoals() map[string]GoalFactory {
 			cfg.PlaceableCarriedBlocks = c.BlockDescriptors(j, "placeable_carried_blocks")
 			cfg.CanPlace = c.Filter(j, "can_place")
 			cfg.OnPlace = c.Triggers(j, "on_place")
+			cfg.RandomlyPlaceableBlocks = c.weightedBlocks(j["randomly_placeable_blocks"])
 		}, behavior.NewPlaceBlock),
 		"jump_to_block": configured(behavior.DefaultJumpToBlock, func(c *Context, j Object, cfg *behavior.JumpToBlockConfig) {
 			cfg.Cooldown = c.Range(j, "cooldown_range", cfg.Cooldown)
@@ -853,4 +856,39 @@ func vanillaGoals() map[string]GoalFactory {
 		}, behavior.NewTakeFlower),
 		"skeleton_horse_trap": configured(behavior.DefaultSkeletonHorseTrap, nil, behavior.NewSkeletonHorseTrap),
 	}
+}
+
+// weightedBlocks reads randomly_placeable_blocks: each entry has a block (a name, or a
+// name with states), an optional filter and an optional weight.
+func (c *Context) weightedBlocks(raw json.RawMessage) []behavior.WeightedBlock {
+	var out []behavior.WeightedBlock
+	for _, entry := range rawList(raw) {
+		o, err := ParseObject(entry)
+		if err != nil {
+			c.Warn(fmt.Errorf("randomly_placeable_blocks: %w", err))
+			continue
+		}
+		wb := behavior.WeightedBlock{Filter: c.BlockFilter(o, "filter"), Weight: c.Int(o, "weight", behavior.DefaultWeightedBlockWeight)}
+		var name string
+		if json.Unmarshal(o["block"], &name) != nil {
+			var b struct {
+				Name   string
+				States json.RawMessage
+			}
+			if err := json.Unmarshal(o["block"], &b); err != nil {
+				c.Warn(fmt.Errorf("randomly_placeable_blocks: block: %w", err))
+				continue
+			}
+			name, wb.Block.States = b.Name, string(b.States)
+		}
+		if name == "" {
+			continue
+		}
+		if !strings.Contains(name, ":") {
+			name = "minecraft:" + name
+		}
+		wb.Block.Name = name
+		out = append(out, wb)
+	}
+	return out
 }

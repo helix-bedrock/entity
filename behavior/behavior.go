@@ -346,6 +346,9 @@ type PlacedBlock struct {
 	// State is the state to set, "" for the block's default state.
 	State string
 	Value int32
+	// States are the states to set by name, as the JSON object an entity file writes
+	// ("" for none); when set they take the place of State and Value.
+	States string
 	// Data is the engine's own handle for the exact state to set (a carried
 	// block's), as Block.Data gives it; entity never reads it. When set, the
 	// engine places it in place of Name, State and Value.
