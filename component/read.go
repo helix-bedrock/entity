@@ -321,6 +321,10 @@ func (c *Context) BlockDescriptors(j Object, k string) []string {
 		if d != "" && !strings.ContainsRune(d, ':') && d[0] != '{' {
 			list[i] = "minecraft:" + d
 		}
+		// BDS's block aliases: the files still call the grass block "grass".
+		if list[i] == "minecraft:grass" {
+			list[i] = "minecraft:grass_block"
+		}
 	}
 	return list
 }
