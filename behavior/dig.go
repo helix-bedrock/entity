@@ -29,8 +29,8 @@ const (
 // GroundDigger is the part of the mob random_search_and_dig needs on top of Mob.
 type GroundDigger interface {
 	Mob
-	// Rotation is the pitch and yaw of ActorRotationComponent.
-	Rotation() (pitch, yaw float32)
+	// ActorRotation is the pitch and yaw of ActorRotationComponent.
+	ActorRotation() (pitch, yaw float32)
 	// SpawnLoot rolls the loot table with the mob and spawns each item at
 	// p; false when the table is missing or gave nothing.
 	SpawnLoot(table string, p Vec3) bool
@@ -162,7 +162,7 @@ func (g *RandomSearchAndDig) CanUse() bool {
 
 // forward is the unit look direction of the mob's rotation.
 func (g *RandomSearchAndDig) forward() Vec3 {
-	pitch, yaw := g.m.Rotation()
+	pitch, yaw := g.m.ActorRotation()
 	a := (yaw*-radPerDeg - math.Pi) * sinScale
 	b := pitch * -radPerDeg * sinScale
 	cb := tableSin(uint16(int32(b + sinQuarter)))
