@@ -202,9 +202,11 @@ type RandomLookConfig struct {
 	Probability float32 `json:"probability"`
 }
 
-// DefaultRandomLook returns the goal's BDS defaults.
+// DefaultRandomLook returns the goal's BDS defaults. The angle range is ±30
+// around the body: a live BDS 1.26.60 capture of mobs with no angles in their
+// JSON never turned the head more than 30° away from the body this way.
 func DefaultRandomLook() RandomLookConfig {
-	return RandomLookConfig{LookTime: Range[int32]{20, 40}, Angle: Range[float32]{-180, 180}, Probability: 0.02}
+	return RandomLookConfig{LookTime: Range[int32]{20, 40}, Angle: Range[float32]{-30, 30}, Probability: 0.02}
 }
 
 // RandomLook is RandomLookAroundGoal: the mob turns its head to a random
