@@ -127,8 +127,8 @@ const (
 const EffectLevitation = 24
 
 // NoSound is the "undefined" level sound event; a goal with it plays nothing.
-// 1.26.60 added ice_ball.break as 614 and moved undefined to 615.
-const NoSound = 615
+// 1.26.70 replaced ice_ball.break (614) with six new events and moved undefined to 620.
+const NoSound = 620
 
 // maxRideDepth is how far BDS follows a stack of riders.
 const maxRideDepth = 1023
