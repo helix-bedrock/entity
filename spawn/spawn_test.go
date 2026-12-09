@@ -114,6 +114,10 @@ func TestLoadVanilla(t *testing.T) {
 	if p := rules.Pool("minecraft:cow"); p != PoolAnimal {
 		t.Errorf("cow pool %d, want animal", p)
 	}
+	// The frostbite is built on BDS's zombie class, so it spawns as a monster.
+	if p := rules.Pool("minecraft:frostbite"); p != PoolMonster || classOf("minecraft:frostbite") != classMonster {
+		t.Errorf("frostbite pool %d class %d, want a monster", p, classOf("minecraft:frostbite"))
+	}
 }
 
 func TestFindFloor(t *testing.T) {

@@ -53,7 +53,7 @@ func classOf(id string) class {
 		"minecraft:wither_skeleton", "minecraft:bogged", "minecraft:parched", "minecraft:spider",
 		"minecraft:cave_spider", "minecraft:creeper", "minecraft:enderman", "minecraft:witch",
 		"minecraft:breeze", "minecraft:zoglin", "minecraft:evocation_illager", "minecraft:vex",
-		"minecraft:ravager", "minecraft:wither", "minecraft:ender_dragon":
+		"minecraft:ravager", "minecraft:wither", "minecraft:ender_dragon", "minecraft:frostbite":
 		return classMonster
 	case "minecraft:vindicator":
 		return classZeroWalkMonster
