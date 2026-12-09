@@ -32,6 +32,7 @@ const (
 	SlowdownImmunityName     = "minecraft:block_movement_slowdown_immunity"
 	BlockClimberName         = "minecraft:block_climber"
 	CanStandOnPowderSnowName = "minecraft:can_stand_on_powder_snow"
+	CanStandOnBrittleIceName = "minecraft:can_stand_on_brittle_ice"
 	InputGroundControlName   = "minecraft:input_ground_controlled"
 )
 
@@ -309,6 +310,7 @@ func (c *Context) readPhysics(s, prev *state.Set, read func(string) (Object, boo
 	}
 	_, s.BlockClimber = read(BlockClimberName)
 	_, s.CanStandOnPowderSnow = read(CanStandOnPowderSnowName)
+	_, s.CanStandOnBrittleIce = read(CanStandOnBrittleIceName)
 	_, s.InputGroundControl = read(InputGroundControlName)
 }
 

@@ -53,6 +53,9 @@ type Set struct {
 	SlowdownImmunity     *SlowdownImmunityConfig
 	BlockClimber         bool
 	CanStandOnPowderSnow bool
+	// CanStandOnBrittleIce is minecraft:can_stand_on_brittle_ice: the mob
+	// does not crack brittle ice it stands on (frostbite, stray).
+	CanStandOnBrittleIce bool
 	InputGroundControl   bool
 
 	// The data, family and marker components. Marker flag components are

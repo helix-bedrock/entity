@@ -232,6 +232,7 @@ func TestPhysicsReaders(t *testing.T) {
 		SlowdownImmunityName:     json.RawMessage(`{"blocks":["minecraft:web"]}`),
 		"minecraft:can_climb":    json.RawMessage(`{}`),
 		CanStandOnPowderSnowName: json.RawMessage(`{}`),
+		CanStandOnBrittleIceName: json.RawMessage(`{}`),
 	}
 	m := &stateMob{flags: map[int]bool{state.FlagHasGravity: true}}
 	env := &state.Env{World: sensorWorld{}, Self: m}
@@ -267,7 +268,7 @@ func TestPhysicsReaders(t *testing.T) {
 	if s.JumpStatic.JumpPower != 0.6 || s.JumpDynamic != nil {
 		t.Errorf("jump.static %+v", *s.JumpStatic)
 	}
-	if len(s.SlowdownImmunity.Blocks) != 1 || !s.CanStandOnPowderSnow || s.BlockClimber {
+	if len(s.SlowdownImmunity.Blocks) != 1 || !s.CanStandOnPowderSnow || !s.CanStandOnBrittleIce || s.BlockClimber {
 		t.Errorf("markers %+v", s)
 	}
 
