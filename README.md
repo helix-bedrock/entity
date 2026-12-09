@@ -7,7 +7,7 @@
   Goals, pathfinding, movement, spawning and the entity packets
 </p>
 
-[![Minecraft](https://img.shields.io/badge/minecraft-v1.26.60_(Bedrock)-black)](https://feedback.minecraft.net/hc/en-us/sections/360001186971-Release-Changelogs)
+[![Minecraft](https://img.shields.io/badge/minecraft-v1.26.70_(Bedrock)-black)](https://feedback.minecraft.net/hc/en-us/sections/360001186971-Release-Changelogs)
 [![Go](https://img.shields.io/badge/go-1.26-00ADD8?logo=go&logoColor=white)](https://go.dev/)
 [![License](https://img.shields.io/badge/license-noncommercial-orange)](LICENSE)
 [![Status](https://img.shields.io/badge/status-in_progress-orange)](STATUS.md)
@@ -30,7 +30,7 @@ system.
 ## How it is checked
 
 Everything comes from the decompiled Bedrock Dedicated Server (BDS) 1.26.52, and goals added or
-changed since come from 1.26.60: the same rules, numbers and random draws in the same order, quirks
+changed since come from 1.26.60 and 1.26.70: the same rules, numbers and random draws in the same order, quirks
 included. Each goal names the BDS version it was read from. The decompiled code is **not** in
 this repo; it was only used to read how the game works.
 
