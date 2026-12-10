@@ -270,6 +270,8 @@ func (c *Context) AgeableConfig(j Object) state.AgeableConfig {
 	a.TransformToItem = c.String(j, "transform_to_item", "")
 	a.PauseGrowthItems = c.Descriptors(j, "pause_growth_items")
 	a.ResetGrowthItems = c.Descriptors(j, "reset_growth_items")
+	a.OnPauseGrowth = c.FullTrigger(j, "on_pause_growth")
+	a.OnResetGrowth = c.FullTrigger(j, "on_reset_growth")
 	return a
 }
 

@@ -165,6 +165,38 @@ func newEnv(m *mob, w *world) (*Env, *events) {
 	}, ev
 }
 
+// TestAgeablePause: an item in both pause and reset lists toggles, each time restarting the
+// time as a baby; a paused baby does not age but feeding still moves its age (BDS 1.26.60).
+func TestAgeablePause(t *testing.T) {
+	m := newMob(1)
+	env, ev := newEnv(m, &world{})
+	c := DefaultAgeable()
+	c.Duration = 1
+	c.FeedItems = []FeedItem{{Item: Item{Item: "snowball"}, Growth: 0.5}}
+	c.PauseGrowthItems, c.ResetGrowthItems = []string{"golden_dandelion"}, []string{"golden_dandelion"}
+	c.OnPauseGrowth, c.OnResetGrowth = trig("paused"), trig("resumed")
+	a := NewAgeable(c, m)
+	for range 5 {
+		a.Tick(env)
+	}
+	if u, _ := a.Feed(env, nil, hand("golden_dandelion")); u != GrowthPause || !a.Paused() || a.Age() != -20 {
+		t.Fatalf("pause: paused %v age %d", a.Paused(), a.Age())
+	}
+	a.Tick(env)
+	if a.Age() != -20 {
+		t.Fatalf("paused baby aged to %d", a.Age())
+	}
+	if u, _ := a.Feed(env, nil, hand("snowball")); u != GrowthFed || a.Age() != -10 {
+		t.Fatalf("paused feed: age %d", a.Age())
+	}
+	if u, _ := a.Feed(env, nil, hand("golden_dandelion")); u != GrowthReset || a.Paused() || a.Age() != -20 {
+		t.Fatalf("reset: paused %v age %d", a.Paused(), a.Age())
+	}
+	if len(ev.fired) != 2 || ev.fired[0] != "paused" || ev.fired[1] != "resumed" {
+		t.Fatalf("events %v", ev.fired)
+	}
+}
+
 func TestAgeable(t *testing.T) {
 	m := newMob(1)
 	env, ev := newEnv(m, &world{})
@@ -177,11 +209,14 @@ func TestAgeable(t *testing.T) {
 	if a.Age() != -20 || !m.flags[behavior.FlagBaby] {
 		t.Fatalf("start age %d baby %v", a.Age(), m.flags[behavior.FlagBaby])
 	}
-	if a.Feed(env, nil, hand("carrot")) != -1 || a.Feed(env, nil, hand("wheat")) != 0 || a.Age() != -10 {
+	if u, _ := a.Feed(env, nil, hand("carrot")); u != GrowthNone {
+		t.Fatal("carrot taken")
+	}
+	if u, i := a.Feed(env, nil, hand("wheat")); u != GrowthFed || i != 0 || a.Age() != -10 {
 		t.Fatalf("feed: age %d", a.Age())
 	}
 	m.flags[behavior.FlagAngry] = true
-	if a.Feed(env, nil, hand("wheat")) != -1 {
+	if u, _ := a.Feed(env, nil, hand("wheat")); u != GrowthNone {
 		t.Error("an angry mob was fed")
 	}
 	for range 9 {
