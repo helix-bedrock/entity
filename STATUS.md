@@ -1,12 +1,15 @@
 # What entity does
 
-Status as of 2026-12-07: **the AI core runs, all 178 vanilla goals are built** (BDS lists 7 more names it no longer runs),
+Status as of 2026-12-10: **the AI core runs, all 178 vanilla goals are built** (BDS lists 7 more names it no longer runs),
 entity definitions load and run their events, a mob's goals are built from its definition, its sensors and timers fire
 its events, and its own state (age, breeding, taming, anger, healing, despawning, interactions, riding, transforming,
 breathing, burning, leashing, attack cooldowns, floating, pushing and rail sensing, timers, teleporting, trails, area
 attacks, genetics, the warden's anger and the rest, plus the attribute, equipment, physics, item and trading settings it
 hands the engine) runs, ported from BDS 1.26.52 and 1.26.60. Every component in Mojang's vanilla entity files is read.
 `netsync` sends a mob's packets the way BDS 1.26.60 does, with the engine deciding who sees what.
+
+2026-12-10: `minecraft:vertical_movement_action` raises actor flag 125 (can use vertical movement action), as BDS
+does, so a harnessed happy ghast's rider can fly it up.
 
 2026-12-07: `random_look_around` now picks a head direction within ±30° of the body by default, as BDS does,
 instead of any direction, so mobs standing still no longer snap their heads 75° in one tick.

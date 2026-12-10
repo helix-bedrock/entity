@@ -25,6 +25,7 @@ const (
 	FlagCollidable                    = 121
 	FlagWASDFreeCameraControlled      = 122
 	FlagBodyRotationAlwaysFollowsHead = 124
+	FlagCanUseVerticalMovementAction  = 125
 	FlagRotationLockedToVehicle       = 126
 	FlagUsesLegacyFriction            = 127
 	FlagUsesUniformAirDrag            = 128
@@ -49,7 +50,10 @@ func PhysicsFlagComponents() map[string]int {
 		"minecraft:dash_action": FlagCanDash,
 		// minecraft:free_camera_controlled: flag 122, which BDS 1.26.60 names the free camera
 		// control flag. The rider's client steers the mob by its camera only with it.
-		"minecraft:free_camera_controlled":            FlagWASDFreeCameraControlled,
+		"minecraft:free_camera_controlled": FlagWASDFreeCameraControlled,
+		// minecraft:vertical_movement_action: flag 125, which BDS 1.26.60 names the
+		// vertical movement action flag. The rider's client sends jump as up input only with it.
+		"minecraft:vertical_movement_action":          FlagCanUseVerticalMovementAction,
 		"minecraft:is_collidable":                     FlagCollidable,
 		"minecraft:body_rotation_blocked":             FlagBodyRotationBlocked,
 		"minecraft:rotation_axis_aligned":             FlagBodyRotationAxisAligned,
