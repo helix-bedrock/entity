@@ -8,6 +8,9 @@ attacks, genetics, the warden's anger and the rest, plus the attribute, equipmen
 hands the engine) runs, ported from BDS 1.26.52 and 1.26.60. Every component in Mojang's vanilla entity files is read.
 `netsync` sends a mob's packets the way BDS 1.26.60 does, with the engine deciding who sees what.
 
+2026-12-10: `minecraft:shooter` without a `sound` plays the shoot level sound event when it fires, as BDS
+1.26.60's default.
+
 2026-12-10: `minecraft:ageable` pauses and resumes growth as BDS 1.26.60: a growing baby tries
 `pause_growth_items` before its feed items, a paused one `reset_growth_items`; both restart its time as a baby and
 fire `on_pause_growth` / `on_reset_growth`, a paused baby does not age, and feeding still moves its age.

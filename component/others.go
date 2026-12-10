@@ -640,9 +640,11 @@ func (c *Context) readEngine(s *state.Set, read func(string) (Object, bool)) {
 		s.Boss = &b
 	}
 	if j, ok := read(ShooterName); ok {
+		// sound defaults to the shoot level sound event, as BDS 1.26.60's shooter does: a
+		// ghast's fireball is heard leaving it.
 		sh := state.ShooterConfig{
 			Def: c.String(j, "def", ""), AuxVal: c.Int(j, alias(j, "aux_val", "auxVal"), -1),
-			Power: c.Float(j, "power", 0), Magic: c.Bool(j, "magic", false), Sound: c.Sound(j, "sound", 0),
+			Power: c.Float(j, "power", 0), Magic: c.Bool(j, "magic", false), Sound: c.Sound(j, "sound", c.Resolver.Sound("shoot")),
 		}
 		for _, o := range objects(j["projectiles"]) {
 			sh.Projectiles = append(sh.Projectiles, state.ShooterProjectile{
