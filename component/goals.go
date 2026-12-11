@@ -8,6 +8,7 @@ import (
 
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/goal"
+	"github.com/helix-bedrock/entity/jsonkey"
 	"github.com/helix-bedrock/entity/path"
 )
 
@@ -59,13 +60,13 @@ func speedOnly[M any, G goal.Goal](def float32, mk func(behavior.World, M, float
 		if err != nil {
 			return nil, err
 		}
-		return mk(c.World, m, c.Float(j, "speed_multiplier", def)), nil
+		return mk(c.World, m, c.Float(j, jsonkey.SpeedMultiplier, def)), nil
 	}
 }
 
 // soundInterval reads sound_interval in seconds.
 func soundInterval(c *Context, j Object, r *behavior.Range[float32]) {
-	*r = c.Range(j, "sound_interval", *r)
+	*r = c.Range(j, jsonkey.SoundInterval, *r)
 }
 
 // particleColor reads a "#RRGGBB" or "#AARRGGBB" colour as ARGB; six digits
@@ -87,7 +88,7 @@ func particleColor(c *Context, j Object, k string, def int32) int32 {
 }
 
 func readMelee(c *Context, j Object, cfg *behavior.MeleeConfig) {
-	cfg.Cooldown = c.Ticks(j, "cooldown_time", cfg.Cooldown)
+	cfg.Cooldown = c.Ticks(j, jsonkey.CooldownTime, cfg.Cooldown)
 	cfg.AttackTypes = behavior.ActorCategories(c.String(j, "attack_types", ""))
 	cfg.CanSpreadOnFire = c.Bool(j, "can_spread_on_fire", cfg.CanSpreadOnFire)
 	cfg.OnAttack = c.Trigger(j, "on_attack")
@@ -99,7 +100,7 @@ func readMelee(c *Context, j Object, cfg *behavior.MeleeConfig) {
 }
 
 func readNearest(c *Context, j Object, cfg *behavior.NearestAttackableConfig) {
-	cfg.EntityTypes = c.EntityTypes(j, "entity_types")
+	cfg.EntityTypes = c.EntityTypes(j, jsonkey.EntityTypes)
 	cfg.ScanInterval = c.Int(j, "scan_interval", cfg.ScanInterval)
 	if lo, hi, ok := rangeOf(j["attack_interval"]); ok && j.Has("attack_interval") {
 		// A number or a {"min", "max"} range in seconds; BDS keeps it in
@@ -108,7 +109,7 @@ func readNearest(c *Context, j Object, cfg *behavior.NearestAttackableConfig) {
 	}
 	cfg.Probability = c.Float(j, "target_acquisition_probability", cfg.Probability)
 	cfg.PersistTime = c.Ticks(j, "persist_time", cfg.PersistTime)
-	cfg.MustSeeForget = c.Ticks(j, "must_see_forget_duration", cfg.MustSeeForget)
+	cfg.MustSeeForget = c.Ticks(j, jsonkey.MustSeeForgetDuration, cfg.MustSeeForget)
 	cfg.SneakMultiplier = c.Float(j, "target_sneak_visibility_multiplier", cfg.SneakMultiplier)
 	cfg.InvisibleMultiplier = c.Float(j, "target_invisible_multiplier", cfg.InvisibleMultiplier)
 }
@@ -116,8 +117,8 @@ func readNearest(c *Context, j Object, cfg *behavior.NearestAttackableConfig) {
 func readLookAt(c *Context, j Object, cfg *behavior.LookAtConfig) {
 	cfg.AngleVertical = c.Int(j, "angle_of_view_vertical", cfg.AngleVertical)
 	cfg.AngleHorizontal = c.Int(j, "angle_of_view_horizontal", cfg.AngleHorizontal)
-	cfg.LookTime = c.RangeTicks(j, "look_time", cfg.LookTime)
-	if f := c.Filter(j, "filters"); f != nil {
+	cfg.LookTime = c.RangeTicks(j, jsonkey.LookTime, cfg.LookTime)
+	if f := c.Filter(j, jsonkey.Filters); f != nil {
 		cfg.Filters = f
 	}
 }
@@ -127,7 +128,7 @@ func readRandomLook(c *Context, j Object, cfg *behavior.RandomLookConfig) {
 		Min: c.Int(j, "min_look_time", cfg.LookTime.Min),
 		Max: c.Int(j, "max_look_time", cfg.LookTime.Max),
 	}
-	cfg.LookTime = c.RangeTicks(j, "look_time", cfg.LookTime)
+	cfg.LookTime = c.RangeTicks(j, jsonkey.LookTime, cfg.LookTime)
 	cfg.Angle = behavior.Range[float32]{
 		Min: c.Float(j, "min_angle_of_view_horizontal", cfg.Angle.Min),
 		Max: c.Float(j, "max_angle_of_view_horizontal", cfg.Angle.Max),
@@ -135,8 +136,8 @@ func readRandomLook(c *Context, j Object, cfg *behavior.RandomLookConfig) {
 }
 
 func readMoveToBlock(c *Context, j Object, cfg *behavior.MoveToBlockConfig) {
-	if j.Has("target_selection_method") {
-		m, ok := behavior.ParseSelection(c.String(j, "target_selection_method", ""))
+	if j.Has(jsonkey.TargetSelectionMethod) {
+		m, ok := behavior.ParseSelection(c.String(j, jsonkey.TargetSelectionMethod, ""))
 		if !ok {
 			c.Warn(errUnknown("target_selection_method"))
 		}
@@ -145,12 +146,12 @@ func readMoveToBlock(c *Context, j Object, cfg *behavior.MoveToBlockConfig) {
 	cfg.TargetOffset = c.Vec3(j, "target_offset", cfg.TargetOffset)
 	cfg.OnReach = c.TriggerList(j, "on_reach")
 	cfg.OnStayCompleted = c.TriggerList(j, "on_stay_completed")
-	cfg.TargetBlocks = c.BlockDescriptors(j, "target_blocks")
+	cfg.TargetBlocks = c.BlockDescriptors(j, jsonkey.TargetBlocks)
 	cfg.BlockFilters = c.BlockFilter(j, "target_block_filters")
 }
 
 func readTempt(c *Context, j Object, cfg *behavior.TemptConfig) {
-	items := c.Descriptors(j, "items")
+	items := c.Descriptors(j, jsonkey.Items)
 	r := c.Resolver
 	cfg.Tempts = func(p behavior.Actor) bool { return r.HoldsItem(p, items) }
 	cfg.Sound = c.Sound(j, "tempt_sound", cfg.Sound)
@@ -177,9 +178,9 @@ func readGiveItems(c *Context, j Object, cfg *behavior.GiveItemsConfig) {
 func timer(flag int) GoalFactory {
 	return func(c *Context, j Object) (goal.Goal, error) {
 		cfg := behavior.TimerFlagConfig{}
-		cfg.Cooldown = c.RangeTicks(j, "cooldown_range", cfg.Cooldown)
+		cfg.Cooldown = c.RangeTicks(j, jsonkey.CooldownRange, cfg.Cooldown)
 		cfg.Duration = c.RangeTicks(j, "duration_range", cfg.Duration)
-		cfg.OnStart = c.Trigger(j, "on_start")
+		cfg.OnStart = c.Trigger(j, jsonkey.OnStart)
 		cfg.OnEnd = c.Trigger(j, "on_end")
 		return behavior.NewTimerFlag(c.World, c.Mob, flag, cfg), nil
 	}
@@ -197,18 +198,18 @@ func eventChoices(c *Context, j Object) []behavior.SendEventChoice {
 		ch := behavior.DefaultSendEventChoice()
 		ch.MinActivationRange = c.Float(e, "min_activation_range", ch.MinActivationRange)
 		ch.MaxActivationRange = c.Float(e, "max_activation_range", ch.MaxActivationRange)
-		ch.CooldownTime = c.Ticks(e, "cooldown_time", ch.CooldownTime)
-		ch.Weight = c.Float(e, "weight", ch.Weight)
+		ch.CooldownTime = c.Ticks(e, jsonkey.CooldownTime, ch.CooldownTime)
+		ch.Weight = c.Float(e, jsonkey.Weight, ch.Weight)
 		ch.LookAtTarget = c.Bool(e, "look_at_target", ch.LookAtTarget)
 		ch.DoCasting = c.Bool(e, "do_casting", ch.DoCasting)
 		ch.ParticleColor = particleColor(c, e, "particle_color", ch.ParticleColor)
 		ch.StartSoundEvent = c.Sound(e, "start_sound_event", ch.StartSoundEvent)
-		ch.Filters = c.Filter(e, "filters")
-		for _, s := range objects(e["sequence"]) {
+		ch.Filters = c.Filter(e, jsonkey.Filters)
+		for _, s := range objects(e[jsonkey.Sequence]) {
 			ch.Sequence = append(ch.Sequence, behavior.SendEventStage{
 				BaseDelay:  c.Ticks(s, "base_delay", 0),
-				Event:      c.String(s, "event", ""),
-				SoundEvent: c.Sound(s, "sound_event", behavior.NoSound),
+				Event:      c.String(s, jsonkey.Event, ""),
+				SoundEvent: c.Sound(s, jsonkey.SoundEvent, behavior.NoSound),
 			})
 		}
 		ch.CastDuration = c.Ticks(e, "cast_duration", 0)
@@ -228,18 +229,18 @@ func summonChoices(c *Context, j Object) []behavior.SummonChoice {
 		ch := behavior.DefaultSummonChoice()
 		ch.MinActivationRange = c.Float(e, "min_activation_range", ch.MinActivationRange)
 		ch.MaxActivationRange = c.Float(e, "max_activation_range", ch.MaxActivationRange)
-		ch.CooldownTime = c.Ticks(e, "cooldown_time", ch.CooldownTime)
-		ch.Weight = c.Float(e, "weight", ch.Weight)
+		ch.CooldownTime = c.Ticks(e, jsonkey.CooldownTime, ch.CooldownTime)
+		ch.Weight = c.Float(e, jsonkey.Weight, ch.Weight)
 		ch.DoCasting = c.Bool(e, "do_casting", ch.DoCasting)
 		ch.ParticleColor = particleColor(c, e, "particle_color", ch.ParticleColor)
 		ch.StartSoundEvent = c.Sound(e, "start_sound_event", ch.StartSoundEvent)
-		ch.Filters = c.Filter(e, "filters")
-		for _, s := range objects(e["sequence"]) {
+		ch.Filters = c.Filter(e, jsonkey.Filters)
+		for _, s := range objects(e[jsonkey.Sequence]) {
 			q := behavior.DefaultSummonSequence()
 			if c.String(s, "shape", "") == "circle" {
 				q.Shape = behavior.SummonCircle
 			}
-			if c.String(s, "target", "") == "target" {
+			if c.String(s, jsonkey.Target, "") == "target" {
 				q.Target = behavior.SummonAtTarget
 			}
 			q.Size = c.Float(s, "size", q.Size)
@@ -247,14 +248,14 @@ func summonChoices(c *Context, j Object) []behavior.SummonChoice {
 			q.DelayPerSummon = c.Ticks(s, "delay_per_summon", q.DelayPerSummon)
 			q.SummonCap = c.Int(s, "summon_cap", q.SummonCap)
 			q.SummonCapRadius = c.Float(s, "summon_cap_radius", q.SummonCapRadius)
-			q.EntityType = c.String(s, "entity_type", q.EntityType)
+			q.EntityType = c.String(s, jsonkey.EntityType, q.EntityType)
 			if s.Has("entity_lifespan") {
 				if l := c.Float(s, "entity_lifespan", -1); l >= 0 {
 					q.EntityLifespan = int32(l * ticksPerSecond)
 				}
 			}
 			q.NumEntitiesSpawned = c.Int(s, "num_entities_spawned", q.NumEntitiesSpawned)
-			q.SoundEvent = c.Sound(s, "sound_event", q.SoundEvent)
+			q.SoundEvent = c.Sound(s, jsonkey.SoundEvent, q.SoundEvent)
 			q.SummonEvent = c.String(s, "summon_event", q.SummonEvent)
 			ch.Sequence = append(ch.Sequence, q)
 		}
@@ -295,7 +296,7 @@ func vanillaGoals() map[string]GoalFactory {
 		"random_swim":   configured(behavior.DefaultRandomSwim, nil, behavior.NewRandomSwim),
 		"random_fly":    configured(behavior.DefaultRandomFly, nil, behavior.NewRandomFly),
 		"random_breach": configured(behavior.DefaultRandomBreach, func(c *Context, j Object, cfg *behavior.RandomBreachConfig) {
-			cfg.Cooldown = c.Ticks(j, "cooldown_time", cfg.Cooldown)
+			cfg.Cooldown = c.Ticks(j, jsonkey.CooldownTime, cfg.Cooldown)
 		}, behavior.NewRandomBreach),
 		"random_hover": configured(behavior.DefaultRandomHover, func(c *Context, j Object, cfg *behavior.RandomHoverConfig) {
 			cfg.HoverHeight = c.RangeInt(j, "hover_height", cfg.HoverHeight)
@@ -343,28 +344,28 @@ func vanillaGoals() map[string]GoalFactory {
 		"flee_sun":             configured(behavior.DefaultFleeSun, nil, behavior.NewFleeSun),
 		"restrict_sun":         simple(behavior.NewRestrictSun),
 		"find_cover": configured(behavior.DefaultFindCover, func(c *Context, j Object, cfg *behavior.FindCoverConfig) {
-			cfg.Cooldown = c.Ticks(j, "cooldown", cfg.Cooldown)
+			cfg.Cooldown = c.Ticks(j, jsonkey.Cooldown, cfg.Cooldown)
 		}, behavior.NewFindCover),
 		"move_around_target": configured(behavior.DefaultMoveAroundTarget, func(c *Context, j Object, cfg *behavior.MoveAroundTargetConfig) {
-			cfg.Filters = c.Filter(j, "filters")
+			cfg.Filters = c.Filter(j, jsonkey.Filters)
 			cfg.Range = c.Range(j, "destination_position_range", cfg.Range)
 		}, behavior.NewMoveAroundTarget),
 		"avoid_block": configured(behavior.DefaultAvoidBlock, func(c *Context, j Object, cfg *behavior.AvoidBlockConfig) {
-			if j.Has("target_selection_method") {
-				cfg.Method, _ = behavior.ParseSelection(c.String(j, "target_selection_method", ""))
+			if j.Has(jsonkey.TargetSelectionMethod) {
+				cfg.Method, _ = behavior.ParseSelection(c.String(j, jsonkey.TargetSelectionMethod, ""))
 			}
-			cfg.TargetBlocks = c.BlockDescriptors(j, "target_blocks")
+			cfg.TargetBlocks = c.BlockDescriptors(j, jsonkey.TargetBlocks)
 			cfg.OnEscape = c.Triggers(j, "on_escape")
 			cfg.Sound = c.Sound(j, "avoid_block_sound", cfg.Sound)
 			soundInterval(c, j, &cfg.SoundInterval)
 		}, behavior.NewAvoidBlock),
 		"avoid_mob_type": configured(behavior.DefaultAvoid, func(c *Context, j Object, cfg *behavior.AvoidConfig) {
 			cfg.Types = nil
-			if j.Has("entity_types") {
-				for _, e := range objects(j["entity_types"]) {
+			if j.Has(jsonkey.EntityTypes) {
+				for _, e := range objects(j[jsonkey.EntityTypes]) {
 					t := behavior.DefaultAvoidType()
 					c.Into(e, &t)
-					t.Filters = c.Filter(e, "filters")
+					t.Filters = c.Filter(e, jsonkey.Filters)
 					cfg.Types = append(cfg.Types, t)
 				}
 			}
@@ -373,8 +374,8 @@ func vanillaGoals() map[string]GoalFactory {
 			cfg.OnEscape = c.Trigger(j, "on_escape_event")
 		}, behavior.NewAvoid),
 		"panic": configured(behavior.DefaultPanic, func(c *Context, j Object, cfg *behavior.PanicConfig) {
-			if j.Has("damage_sources") {
-				cfg.DamageSources = c.DamageSources(j, "damage_sources")
+			if j.Has(jsonkey.DamageSources) {
+				cfg.DamageSources = c.DamageSources(j, jsonkey.DamageSources)
 			}
 			cfg.Sound = c.Sound(j, "panic_sound", cfg.Sound)
 			soundInterval(c, j, &cfg.SoundInterval)
@@ -385,16 +386,16 @@ func vanillaGoals() map[string]GoalFactory {
 		"random_sitting":     configured(behavior.DefaultRandomSit, nil, behavior.NewRandomSit),
 		"stay_while_sitting": simple(behavior.NewSit),
 		"lay_down": configured(behavior.DefaultLayDown, func(c *Context, j Object, cfg *behavior.LayDownConfig) {
-			cfg.Interval = c.Int(j, "interval", cfg.Interval)
+			cfg.Interval = c.Int(j, jsonkey.Interval, cfg.Interval)
 			cfg.RandomStopInterval = c.Int(j, "random_stop_interval", cfg.RandomStopInterval)
 		}, behavior.NewLayDown),
 		"scared": configured(behavior.DefaultScared, func(c *Context, j Object, cfg *behavior.ScaredConfig) {
-			cfg.SoundInterval = c.Int(j, "sound_interval", cfg.SoundInterval)
+			cfg.SoundInterval = c.Int(j, jsonkey.SoundInterval, cfg.SoundInterval)
 		}, behavior.NewScared),
 		"croak": configured(behavior.DefaultCroak, func(c *Context, j Object, cfg *behavior.CroakConfig) {
-			cfg.Interval = c.Range(j, "interval", cfg.Interval)
-			cfg.Duration = c.Range(j, "duration", cfg.Duration)
-			cfg.Filters = c.Filter(j, "filters")
+			cfg.Interval = c.Range(j, jsonkey.Interval, cfg.Interval)
+			cfg.Duration = c.Range(j, jsonkey.Duration, cfg.Duration)
+			cfg.Filters = c.Filter(j, jsonkey.Filters)
 		}, behavior.NewCroak),
 		"nap": configured(behavior.DefaultNap, func(c *Context, j Object, cfg *behavior.NapConfig) {
 			cfg.CooldownMin = c.Ticks(j, "cooldown_min", cfg.CooldownMin)
@@ -413,21 +414,21 @@ func vanillaGoals() map[string]GoalFactory {
 		"receive_love":  simple(behavior.NewReceiveLove),
 		"follow_owner":  configured(behavior.DefaultFollowOwner, nil, behavior.NewFollowOwner),
 		"teleport_to_owner": configured(behavior.DefaultTeleportToOwner, func(c *Context, j Object, cfg *behavior.TeleportToOwnerConfig) {
-			cfg.Filters = c.Filter(j, "filters")
-			cfg.Cooldown = c.Ticks(j, "cooldown", cfg.Cooldown)
+			cfg.Filters = c.Filter(j, jsonkey.Filters)
+			cfg.Cooldown = c.Ticks(j, jsonkey.Cooldown, cfg.Cooldown)
 		}, behavior.NewTeleportToOwner),
 		"follow_mob": configured(behavior.DefaultFollowMob, func(c *Context, j Object, cfg *behavior.FollowMobConfig) {
-			if f := c.Filter(j, "filters"); f != nil {
+			if f := c.Filter(j, jsonkey.Filters); f != nil {
 				cfg.Filters = f
 			}
 		}, behavior.NewFollowMob),
 		"follow_caravan": configured(behavior.DefaultFollowCaravan, func(c *Context, j Object, cfg *behavior.FollowCaravanConfig) {
-			cfg.SpeedMultiplier = c.Float(j, "speed_multiplier", cfg.SpeedMultiplier)
+			cfg.SpeedMultiplier = c.Float(j, jsonkey.SpeedMultiplier, cfg.SpeedMultiplier)
 			cfg.EntityCount = c.Int(j, "entity_count", cfg.EntityCount)
-			cfg.EntityTypes = c.FilterList(j, "entity_types")
+			cfg.EntityTypes = c.FilterList(j, jsonkey.EntityTypes)
 		}, behavior.NewFollowCaravan),
 		"follow_target_captain": configured(behavior.DefaultFollowTargetLeader, func(c *Context, j Object, cfg *behavior.FollowTargetLeaderConfig) {
-			cfg.SpeedMultiplier = c.Float(j, "speed_multiplier", cfg.SpeedMultiplier)
+			cfg.SpeedMultiplier = c.Float(j, jsonkey.SpeedMultiplier, cfg.SpeedMultiplier)
 			cfg.WithinRadius = c.Float(j, "within_radius", cfg.WithinRadius)
 			cfg.FollowDistance = c.Float(j, "follow_distance", cfg.FollowDistance)
 			cfg.AlwaysLookForLeader = c.Bool(j, "always_look_for_leader", cfg.AlwaysLookForLeader)
@@ -441,11 +442,11 @@ func vanillaGoals() map[string]GoalFactory {
 		"find_mount":           configured(behavior.DefaultFindMount, nil, behavior.NewFindMount),
 		"pet_sleep_with_owner": configured(behavior.DefaultPetSleepWithOwner, nil, behavior.NewPetSleepWithOwner),
 		"beg": configured(behavior.DefaultBeg, func(c *Context, j Object, cfg *behavior.BegConfig) {
-			cfg.Items = c.Descriptors(j, "items")
-			cfg.LookTime = c.RangeTicks(j, "look_time", cfg.LookTime)
+			cfg.Items = c.Descriptors(j, jsonkey.Items)
+			cfg.LookTime = c.RangeTicks(j, jsonkey.LookTime, cfg.LookTime)
 		}, behavior.NewBeg),
 		"play": configured(behavior.DefaultPlay, func(c *Context, j Object, cfg *behavior.PlayConfig) {
-			cfg.SpeedMultiplier = c.Float(j, "speed_multiplier", cfg.SpeedMultiplier)
+			cfg.SpeedMultiplier = c.Float(j, jsonkey.SpeedMultiplier, cfg.SpeedMultiplier)
 			cfg.MaxPlayDuration = c.Ticks(j, "max_play_duration_seconds", cfg.MaxPlayDuration)
 			cfg.ChanceToStart = c.Float(j, "chance_to_start", cfg.ChanceToStart)
 			cfg.FollowDistance = c.Int(j, "follow_distance", cfg.FollowDistance)
@@ -457,23 +458,23 @@ func vanillaGoals() map[string]GoalFactory {
 			cfg.RandomPosSearchHeight = c.Int(j, "random_pos_search_height", cfg.RandomPosSearchHeight)
 		}, behavior.NewPlay),
 		"play_dead": configured(behavior.DefaultPlayDead, func(c *Context, j Object, cfg *behavior.PlayDeadConfig) {
-			cfg.Duration = c.Ticks(j, "duration", cfg.Duration)
+			cfg.Duration = c.Ticks(j, jsonkey.Duration, cfg.Duration)
 			cfg.RandomDamageRange = c.RangeInt(j, "random_damage_range", cfg.RandomDamageRange)
-			if j.Has("damage_sources") {
-				cfg.DamageSources = c.DamageSources(j, "damage_sources")
+			if j.Has(jsonkey.DamageSources) {
+				cfg.DamageSources = c.DamageSources(j, jsonkey.DamageSources)
 			}
-			cfg.Filters = c.Filter(j, "filters")
+			cfg.Filters = c.Filter(j, jsonkey.Filters)
 		}, behavior.NewPlayDead),
 		"swim_with_entity": configured(behavior.DefaultSwimWithEntity, func(c *Context, j Object, cfg *behavior.SwimWithEntityConfig) {
-			cfg.EntityTypes = c.FilterList(j, "entity_types")
+			cfg.EntityTypes = c.FilterList(j, jsonkey.EntityTypes)
 		}, behavior.NewSwimWithEntity),
 
 		// Targets.
 		"hurt_by_target": configured(behavior.DefaultHurtBy, func(c *Context, j Object, cfg *behavior.HurtByConfig) {
-			cfg.EntityTypes = c.EntityTypes(j, "entity_types")
+			cfg.EntityTypes = c.EntityTypes(j, jsonkey.EntityTypes)
 			cfg.MustReach = c.Bool(j, "must_reach", cfg.MustReach)
-			cfg.MustSee = c.Bool(j, "must_see", cfg.MustSee)
-			cfg.MustSeeForget = c.Ticks(j, "must_see_forget_duration", cfg.MustSeeForget)
+			cfg.MustSee = c.Bool(j, jsonkey.MustSee, cfg.MustSee)
+			cfg.MustSeeForget = c.Ticks(j, jsonkey.MustSeeForgetDuration, cfg.MustSeeForget)
 			cfg.PersistTime = c.Ticks(j, "persist_time", cfg.PersistTime)
 		}, behavior.NewHurtBy),
 		"owner_hurt_by_target":                  simple(behavior.NewOwnerHurtBy),
@@ -488,13 +489,13 @@ func vanillaGoals() map[string]GoalFactory {
 			readNearest(c, j, &cfg.NearestAttackableConfig)
 		}, behavior.NewDefendVillage),
 		"target_when_pushed": configured(func() behavior.TargetWhenPushedConfig { return behavior.TargetWhenPushedConfig{} }, func(c *Context, j Object, cfg *behavior.TargetWhenPushedConfig) {
-			cfg.EntityTypes = c.EntityTypes(j, "entity_types")
+			cfg.EntityTypes = c.EntityTypes(j, jsonkey.EntityTypes)
 		}, behavior.NewTargetWhenPushed),
 		"hold_ground": configured(behavior.DefaultHoldGround, func(c *Context, j Object, cfg *behavior.HoldGroundConfig) {
 			cfg.WithinRadiusEvent = c.Trigger(j, "within_radius_event")
 		}, behavior.NewHoldGround),
 		"wither_target_highest_damage": configured(behavior.DefaultWitherTargetHighestDamage, func(c *Context, j Object, cfg *behavior.WitherTargetHighestDamageConfig) {
-			cfg.MustSeeForget = c.Ticks(j, "must_see_forget_duration", cfg.MustSeeForget)
+			cfg.MustSeeForget = c.Ticks(j, jsonkey.MustSeeForgetDuration, cfg.MustSeeForget)
 		}, behavior.NewWitherTargetHighestDamage),
 		"vex_copy_owner_target": simple(behavior.NewVexCopyOwnerTarget),
 
@@ -507,7 +508,7 @@ func vanillaGoals() map[string]GoalFactory {
 			if j.Has("attack_duration") || j.Has("hit_delay_pct") {
 				cfg.HitDelay = int32(float32(cfg.AttackDuration) * c.Float(j, "hit_delay_pct", 0.5))
 			}
-			cfg.Sound = c.Sound(j, "sound_event", cfg.Sound)
+			cfg.Sound = c.Sound(j, jsonkey.SoundEvent, cfg.Sound)
 		}, behavior.NewDelayedAttack),
 		"stomp_attack": configured(behavior.DefaultStompAttack, func(c *Context, j Object, cfg *behavior.StompAttackConfig) {
 			readMelee(c, j, &cfg.MeleeConfig)
@@ -520,18 +521,18 @@ func vanillaGoals() map[string]GoalFactory {
 		"ranged_attack":  configured(behavior.DefaultRangedAttack, nil, behavior.NewRangedAttack),
 		"leap_at_target": configured(behavior.DefaultLeap, nil, behavior.NewLeap),
 		"ocelotattack": configured(behavior.DefaultOcelotAttack, func(c *Context, j Object, cfg *behavior.OcelotAttackConfig) {
-			cfg.Cooldown = c.Ticks(j, "cooldown_time", cfg.Cooldown)
+			cfg.Cooldown = c.Ticks(j, jsonkey.CooldownTime, cfg.Cooldown)
 		}, behavior.NewOcelotAttack),
 		"swell": configured(behavior.DefaultSwell, nil, behavior.NewSwell),
 		"charge_attack": configured(behavior.DefaultChargeAttack, func(c *Context, j Object, cfg *behavior.ChargeAttackConfig) {
-			cfg.SoundEvent = c.Sound(j, "sound_event", cfg.SoundEvent)
+			cfg.SoundEvent = c.Sound(j, jsonkey.SoundEvent, cfg.SoundEvent)
 		}, behavior.NewChargeAttack),
 		"slime_attack":           configured(behavior.DefaultSlimeAttack, nil, behavior.NewSlimeAttack),
 		"slime_float":            configured(behavior.DefaultSlimeFloat, nil, behavior.NewSlimeFloat),
 		"slime_keep_on_jumping":  configured(behavior.DefaultSlimeKeepOnJumping, nil, behavior.NewSlimeKeepOnJumping),
 		"slime_random_direction": configured(behavior.DefaultSlimeRandomDirection, nil, behavior.NewSlimeRandomDirection),
 		"fire_at_target": configured(behavior.DefaultFireAtTarget, func(c *Context, j Object, cfg *behavior.FireAtTargetConfig) {
-			cfg.Filters = c.Filter(j, "filters")
+			cfg.Filters = c.Filter(j, jsonkey.Filters)
 			cfg.AttackRange = c.Range(j, "attack_range", cfg.AttackRange)
 			cfg.AttackCooldown = c.Ticks(j, "attack_cooldown", cfg.AttackCooldown)
 			cfg.PreShootDelay = c.Ticks(j, "pre_shoot_delay", cfg.PreShootDelay)
@@ -540,7 +541,7 @@ func vanillaGoals() map[string]GoalFactory {
 			cfg.TargetOffset = c.Vec3(j, "target_offset", cfg.TargetOffset)
 		}, behavior.NewFireAtTarget),
 		"jump_around_target": configured(behavior.DefaultJumpAroundTarget, func(c *Context, j Object, cfg *behavior.JumpAroundTargetConfig) {
-			cfg.Filters = c.Filter(j, "filters")
+			cfg.Filters = c.Filter(j, jsonkey.Filters)
 			cfg.JumpCooldown = c.Ticks(j, "jump_cooldown_duration", cfg.JumpCooldown)
 			cfg.JumpCooldownHurt = c.Ticks(j, "jump_cooldown_when_hurt_duration", cfg.JumpCooldownHurt)
 			cfg.LastHurtDuration = c.Ticks(j, "last_hurt_duration", cfg.LastHurtDuration)
@@ -561,8 +562,8 @@ func vanillaGoals() map[string]GoalFactory {
 		"ram_attack": configured(behavior.DefaultRamAttack, func(c *Context, j Object, cfg *behavior.RamAttackConfig) {
 			cfg.PreRamSound = c.Sound(j, "pre_ram_sound", cfg.PreRamSound)
 			cfg.RamImpactSound = c.Sound(j, "ram_impact_sound", cfg.RamImpactSound)
-			cfg.Cooldown = c.Range(j, "cooldown_range", cfg.Cooldown)
-			cfg.OnStart = c.Trigger(j, "on_start")
+			cfg.Cooldown = c.Range(j, jsonkey.CooldownRange, cfg.Cooldown)
+			cfg.OnStart = c.Trigger(j, jsonkey.OnStart)
 		}, behavior.NewRamAttack),
 		"stalk_and_pounce_on_target": configured(behavior.DefaultStalkAndPounce, func(c *Context, j Object, cfg *behavior.StalkAndPounceConfig) {
 			sq := func(k string, def float32) float32 {
@@ -580,9 +581,9 @@ func vanillaGoals() map[string]GoalFactory {
 			cfg.StuckBlocks = c.BlockFilter(j, "stuck_blocks")
 		}, behavior.NewStalkAndPounce),
 		"knockback_roar": configured(behavior.DefaultKnockbackRoar, func(c *Context, j Object, cfg *behavior.KnockbackRoarConfig) {
-			cfg.Duration = c.Ticks(j, "duration", cfg.Duration)
+			cfg.Duration = c.Ticks(j, jsonkey.Duration, cfg.Duration)
 			cfg.AttackTime = c.Ticks(j, "attack_time", cfg.AttackTime)
-			cfg.Cooldown = c.Ticks(j, "cooldown_time", cfg.Cooldown)
+			cfg.Cooldown = c.Ticks(j, jsonkey.CooldownTime, cfg.Cooldown)
 			if f := c.RoarFilter(j, "knockback_filters"); f != nil {
 				cfg.KnockbackFilters = f
 			}
@@ -615,25 +616,25 @@ func vanillaGoals() map[string]GoalFactory {
 
 		// Warden.
 		"emerge": configured(behavior.DefaultEmerge, func(c *Context, j Object, cfg *behavior.EmergeConfig) {
-			cfg.Duration = c.Ticks(j, "duration", cfg.Duration)
-			cfg.Cooldown = c.Ticks(j, "cooldown_time", cfg.Cooldown)
+			cfg.Duration = c.Ticks(j, jsonkey.Duration, cfg.Duration)
+			cfg.Cooldown = c.Ticks(j, jsonkey.CooldownTime, cfg.Cooldown)
 			cfg.OnDone = c.Trigger(j, "on_done")
 		}, behavior.NewEmerge),
 		"dig": configured(behavior.DefaultDig, func(c *Context, j Object, cfg *behavior.DigConfig) {
-			cfg.Duration = c.Ticks(j, "duration", cfg.Duration)
+			cfg.Duration = c.Ticks(j, jsonkey.Duration, cfg.Duration)
 			cfg.IdleTime = c.Ticks(j, "idle_time", cfg.IdleTime)
-			cfg.OnStart = c.Trigger(j, "on_start")
+			cfg.OnStart = c.Trigger(j, jsonkey.OnStart)
 		}, behavior.NewDig),
 		"roar": configured(behavior.DefaultRoar, func(c *Context, j Object, cfg *behavior.RoarConfig) {
-			cfg.Duration = c.Ticks(j, "duration", cfg.Duration)
+			cfg.Duration = c.Ticks(j, jsonkey.Duration, cfg.Duration)
 		}, behavior.NewRoar),
 		"sniff": configured(behavior.DefaultSniff, func(c *Context, j Object, cfg *behavior.SniffConfig) {
-			cfg.Duration = c.Ticks(j, "duration", cfg.Duration)
-			cfg.Cooldown = c.Range(j, "cooldown_range", cfg.Cooldown)
+			cfg.Duration = c.Ticks(j, jsonkey.Duration, cfg.Duration)
+			cfg.Cooldown = c.Range(j, jsonkey.CooldownRange, cfg.Cooldown)
 		}, behavior.NewSniff),
 		"investigate_suspicious_location": configured(behavior.DefaultInvestigate, nil, behavior.NewInvestigate),
 		"sonic_boom": configured(behavior.DefaultSonicBoom, func(c *Context, j Object, cfg *behavior.SonicBoomConfig) {
-			cfg.Duration = c.Ticks(j, "duration", cfg.Duration)
+			cfg.Duration = c.Ticks(j, jsonkey.Duration, cfg.Duration)
 			cfg.AttackCooldown = c.Ticks(j, "attack_cooldown", cfg.AttackCooldown)
 			cfg.DurationUntilAttackSound = c.Ticks(j, "duration_until_attack_sound", cfg.DurationUntilAttackSound)
 			cfg.AttackSound = c.Sound(j, "attack_sound", cfg.AttackSound)
@@ -655,28 +656,28 @@ func vanillaGoals() map[string]GoalFactory {
 			cfg.OnEnd = c.Trigger(j, "on_pickup_item_end")
 		}, behavior.NewPickupItems),
 		"share_items": configured(behavior.DefaultShareItems, func(c *Context, j Object, cfg *behavior.ShareItemsConfig) {
-			cfg.EntityTypes = c.FilterList(j, "entity_types")
+			cfg.EntityTypes = c.FilterList(j, jsonkey.EntityTypes)
 		}, behavior.NewShareItems),
 		"charge_held_item": configured(func() behavior.ChargeHeldItemConfig { return behavior.ChargeHeldItemConfig{} }, func(c *Context, j Object, cfg *behavior.ChargeHeldItemConfig) {
-			cfg.Items = c.Descriptors(j, "items")
+			cfg.Items = c.Descriptors(j, jsonkey.Items)
 		}, behavior.NewChargeHeldItem),
 		"snacking": configured(behavior.DefaultSnacking, func(c *Context, j Object, cfg *behavior.SnackingConfig) {
-			cfg.Items = c.Descriptors(j, "items")
+			cfg.Items = c.Descriptors(j, jsonkey.Items)
 		}, behavior.NewSnacking),
 		"eat_carried_item": configured(func() behavior.EatCarriedItemConfig { return behavior.EatCarriedItemConfig{} }, func(c *Context, j Object, cfg *behavior.EatCarriedItemConfig) {
 			cfg.DelayBeforeEating = uint64(c.Float(j, "delay_before_eating", 0))
 		}, behavior.NewEatCarriedItem),
 		"drink_milk": configured(func() behavior.DrinkMilkConfig { return behavior.DrinkMilkConfig{} }, func(c *Context, j Object, cfg *behavior.DrinkMilkConfig) {
 			cfg.Cooldown = c.Ticks(j, "cooldown_seconds", cfg.Cooldown)
-			cfg.Filters = c.Filter(j, "filters")
+			cfg.Filters = c.Filter(j, jsonkey.Filters)
 		}, behavior.NewDrinkMilk),
 		"drink_potion": configured(func() behavior.DrinkPotionConfig { return behavior.DrinkPotionConfig{} }, func(c *Context, j Object, cfg *behavior.DrinkPotionConfig) {
 			cfg.Potions = nil
 			for _, p := range objects(j["potions"]) {
 				cfg.Potions = append(cfg.Potions, behavior.Potion{
 					ID:      int16(c.Int(p, "id", -1)),
-					Chance:  c.Float(p, "chance", 1),
-					Filters: c.Filter(p, "filters"),
+					Chance:  c.Float(p, jsonkey.Chance, 1),
+					Filters: c.Filter(p, jsonkey.Filters),
 				})
 			}
 		}, behavior.NewDrinkPotion),
@@ -685,7 +686,7 @@ func vanillaGoals() map[string]GoalFactory {
 			cfg.TeleportOffset = c.Vec3(j, "teleport_offset", cfg.TeleportOffset)
 			cfg.TimeOfDayRange = c.Range(j, "time_of_day_range", cfg.TimeOfDayRange)
 			cfg.OnDropAttempt = c.Trigger(j, "on_drop_attempt")
-			cfg.EntityTypes = c.FilterList(j, "entity_types")
+			cfg.EntityTypes = c.FilterList(j, jsonkey.EntityTypes)
 		}, behavior.NewDropItemFor),
 		"go_and_give_items_to_owner": configured(behavior.DefaultGiveToOwner, func(c *Context, j Object, cfg *behavior.GiveToOwnerConfig) {
 			readGiveItems(c, j, &cfg.GiveItemsConfig)
@@ -719,10 +720,10 @@ func vanillaGoals() map[string]GoalFactory {
 
 		// Blocks.
 		"eat_block": configured(behavior.DefaultEatBlock, func(c *Context, j Object, cfg *behavior.EatBlockConfig) {
-			if j.Has("success_chance") {
-				if f, ok := number(j["success_chance"]); ok {
+			if j.Has(jsonkey.SuccessChance) {
+				if f, ok := number(j[jsonkey.SuccessChance]); ok {
 					cfg.SuccessChance, cfg.SuccessChanceValue = nil, float32(f)
-				} else if eval, ok := c.Resolver.Molang(c.String(j, "success_chance", "")); ok {
+				} else if eval, ok := c.Resolver.Molang(c.String(j, jsonkey.SuccessChance, "")); ok {
 					cfg.SuccessChance = eval
 				} else {
 					c.Warn(errUnknown("success_chance"))
@@ -736,8 +737,8 @@ func vanillaGoals() map[string]GoalFactory {
 			}
 		}, behavior.NewEatMob),
 		"lay_egg": configured(behavior.DefaultLayEgg, func(c *Context, j Object, cfg *behavior.LayEggConfig) {
-			if j.Has("target_blocks") {
-				cfg.TargetBlocks = c.BlockDescriptors(j, "target_blocks")
+			if j.Has(jsonkey.TargetBlocks) {
+				cfg.TargetBlocks = c.BlockDescriptors(j, jsonkey.TargetBlocks)
 			}
 			cfg.MaterialsAbove = materials(c, j, "target_materials_above_block", cfg.MaterialsAbove)
 			if j.Has("lay_egg_sound") {
@@ -746,7 +747,7 @@ func vanillaGoals() map[string]GoalFactory {
 			cfg.OnLay = c.Triggers(j, "on_lay")
 		}, behavior.NewLayEgg),
 		"take_block": configured(behavior.DefaultTakeBlock, func(c *Context, j Object, cfg *behavior.TakeBlockConfig) {
-			cfg.Blocks = c.BlockDescriptors(j, "blocks")
+			cfg.Blocks = c.BlockDescriptors(j, jsonkey.Blocks)
 			cfg.CanTake = c.Filter(j, "can_take")
 			cfg.OnTake = c.Triggers(j, "on_take")
 		}, behavior.NewTakeBlock),
@@ -757,13 +758,13 @@ func vanillaGoals() map[string]GoalFactory {
 			cfg.RandomlyPlaceableBlocks = c.weightedBlocks(j["randomly_placeable_blocks"])
 		}, behavior.NewPlaceBlock),
 		"jump_to_block": configured(behavior.DefaultJumpToBlock, func(c *Context, j Object, cfg *behavior.JumpToBlockConfig) {
-			cfg.Cooldown = c.Range(j, "cooldown_range", cfg.Cooldown)
+			cfg.Cooldown = c.Range(j, jsonkey.CooldownRange, cfg.Cooldown)
 			cfg.PreferredBlocks = c.Descriptors(j, "preferred_blocks")
 			cfg.ForbiddenBlocks = c.Descriptors(j, "forbidden_blocks")
 		}, behavior.NewJumpToBlock),
 		"random_search_and_dig": configured(behavior.DefaultRandomSearchAndDig, func(c *Context, j Object, cfg *behavior.RandomSearchAndDigConfig) {
-			if j.Has("target_blocks") {
-				cfg.TargetBlocks = c.BlockDescriptors(j, "target_blocks")
+			if j.Has(jsonkey.TargetBlocks) {
+				cfg.TargetBlocks = c.BlockDescriptors(j, jsonkey.TargetBlocks)
 			}
 			cfg.OnSearchingStart = c.Triggers(j, "on_searching_start")
 			cfg.OnFailDuringSearching = c.Triggers(j, "on_fail_during_searching")
@@ -777,10 +778,10 @@ func vanillaGoals() map[string]GoalFactory {
 		"ocelot_sit_on_block":         configured(behavior.DefaultMoveTo, nil, behavior.NewOcelotSitOnBlock),
 		"roll":                        configured(behavior.DefaultRoll, nil, behavior.NewRoll),
 		"sneeze": configured(behavior.DefaultSneeze, func(c *Context, j Object, cfg *behavior.SneezeConfig) {
-			cfg.Cooldown = c.Ticks(j, "cooldown_time", cfg.Cooldown)
-			cfg.Sound = c.Sound(j, "sound", cfg.Sound)
+			cfg.Cooldown = c.Ticks(j, jsonkey.CooldownTime, cfg.Cooldown)
+			cfg.Sound = c.Sound(j, jsonkey.Sound, cfg.Sound)
 			cfg.PrepareSound = c.Sound(j, "prepare_sound", cfg.PrepareSound)
-			cfg.EntityTypes = c.FilterList(j, "entity_types")
+			cfg.EntityTypes = c.FilterList(j, jsonkey.EntityTypes)
 		}, behavior.NewSneeze),
 		"find_underwater_treasure": configured(behavior.DefaultFindUnderwaterTreasure, nil, behavior.NewFindUnderwaterTreasure),
 
@@ -823,8 +824,8 @@ func vanillaGoals() map[string]GoalFactory {
 		"harvest_farm_block":     configured(behavior.DefaultHarvestFarmBlock, nil, behavior.NewHarvestFarmBlock),
 		"fertilize_farm_block":   configured(behavior.DefaultFertilizeFarmBlock, nil, behavior.NewFertilizeFarmBlock),
 		"raid_garden": configured(behavior.DefaultRaidGarden, func(c *Context, j Object, cfg *behavior.RaidGardenConfig) {
-			if j.Has("blocks") {
-				cfg.Blocks = c.BlockDescriptors(j, "blocks")
+			if j.Has(jsonkey.Blocks) {
+				cfg.Blocks = c.BlockDescriptors(j, jsonkey.Blocks)
 			}
 		}, behavior.NewRaidGarden),
 		"inspect_bookshelf": configured(behavior.DefaultInspectBookshelf, nil, behavior.NewInspectBookshelf),
@@ -836,7 +837,7 @@ func vanillaGoals() map[string]GoalFactory {
 		}, behavior.NewWorkComposter),
 		"trade_interest": configured(behavior.DefaultTradeInterest, nil, behavior.NewTradeInterest),
 		"trade_with_player": configured(behavior.DefaultTradeWithPlayer, func(c *Context, j Object, cfg *behavior.TradeWithPlayerConfig) {
-			if f := c.Filter(j, "filters"); f != nil {
+			if f := c.Filter(j, jsonkey.Filters); f != nil {
 				cfg.Filters = f
 			}
 		}, behavior.NewTradeWithPlayer),
@@ -849,7 +850,7 @@ func vanillaGoals() map[string]GoalFactory {
 		}, behavior.NewCelebrateSurvive),
 		"offer_flower": configured(behavior.DefaultOfferFlower, nil, behavior.NewOfferFlower),
 		"take_flower": configured(behavior.DefaultTakeFlower, func(c *Context, j Object, cfg *behavior.TakeFlowerConfig) {
-			if f := c.Filter(j, "filters"); f != nil {
+			if f := c.Filter(j, jsonkey.Filters); f != nil {
 				cfg.Filters = f
 			}
 			cfg.OnTakeFlower = c.Triggers(j, "on_take_flower")
@@ -868,14 +869,14 @@ func (c *Context) weightedBlocks(raw json.RawMessage) []behavior.WeightedBlock {
 			c.Warn(fmt.Errorf("randomly_placeable_blocks: %w", err))
 			continue
 		}
-		wb := behavior.WeightedBlock{Filter: c.BlockFilter(o, "filter"), Weight: c.Int(o, "weight", behavior.DefaultWeightedBlockWeight)}
+		wb := behavior.WeightedBlock{Filter: c.BlockFilter(o, jsonkey.Filter), Weight: c.Int(o, jsonkey.Weight, behavior.DefaultWeightedBlockWeight)}
 		var name string
-		if json.Unmarshal(o["block"], &name) != nil {
+		if json.Unmarshal(o[jsonkey.Block], &name) != nil {
 			var b struct {
 				Name   string
 				States json.RawMessage
 			}
-			if err := json.Unmarshal(o["block"], &b); err != nil {
+			if err := json.Unmarshal(o[jsonkey.Block], &b); err != nil {
 				c.Warn(fmt.Errorf("randomly_placeable_blocks: block: %w", err))
 				continue
 			}

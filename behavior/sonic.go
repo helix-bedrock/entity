@@ -1,11 +1,13 @@
 package behavior
 
+import "github.com/helix-bedrock/helix-data/entityname"
+
 // The sonic_boom goal's fixed numbers.
 const (
 	sonicExplosionEvent = 2039 // LevelEvent ParticleSonicExplosion
 	sonicKnockScale     = 0.4  // both strengths are scaled by this
 	sonicExtraSteps     = 6    // particles past the target's distance
-	wardenType          = "minecraft:warden"
+	wardenType          = entityname.Warden
 )
 
 // SonicBoomer is the part of the mob sonic_boom needs on top of Targeter.

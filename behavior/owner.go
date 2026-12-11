@@ -1,10 +1,12 @@
 package behavior
 
+import "github.com/helix-bedrock/helix-data/entityname"
+
 // The owner goals' fixed numbers.
 const (
 	teleportOwnerRing     = 1  // teleport_to_owner looks 1 to 2 blocks out
 	teleportOwnerCooldown = 20 // the default cooldown, in ticks
-	creeperType           = "minecraft:creeper"
+	creeperType           = entityname.Creeper
 )
 
 // OwnerHurtBy is OwnerHurtByTargetGoal: a tamed pet targets the mob that

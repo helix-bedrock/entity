@@ -6,6 +6,7 @@ import (
 
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/definition"
+	"github.com/helix-bedrock/entity/jsonkey"
 	"github.com/helix-bedrock/entity/state"
 )
 
@@ -49,7 +50,7 @@ func (c *Context) PhysicsConfig(j Object) state.PhysicsConfig {
 func (c *Context) CollisionBoxConfig(j Object) state.CollisionBoxConfig {
 	b := state.DefaultCollisionBox()
 	b.Width = c.Float(j, "width", b.Width)
-	b.Height = c.Float(j, "height", b.Height)
+	b.Height = c.Float(j, jsonkey.Height, b.Height)
 	return b
 }
 
@@ -58,7 +59,7 @@ func (c *Context) CustomHitTestConfig(j Object) state.CustomHitTestConfig {
 	var h state.CustomHitTestConfig
 	for _, o := range objects(j["hitboxes"]) {
 		h.HitBoxes = append(h.HitBoxes, state.HitBox{
-			Width: c.Float(o, "width", 1), Height: c.Float(o, "height", 1),
+			Width: c.Float(o, "width", 1), Height: c.Float(o, jsonkey.Height, 1),
 			Pivot: c.Vec3(o, "pivot", behavior.Vec3{}),
 		})
 	}
@@ -68,7 +69,7 @@ func (c *Context) CustomHitTestConfig(j Object) state.CustomHitTestConfig {
 // PushableByEntityConfig reads minecraft:pushable_by_entity.
 func (c *Context) PushableByEntityConfig(j Object) state.PushableByEntityConfig {
 	p := state.DefaultPushableByEntity()
-	for _, o := range objects(j["presets"]) {
+	for _, o := range objects(j[jsonkey.Presets]) {
 		p.Presets = append(p.Presets, c.pushPreset(o))
 	}
 	return p
@@ -76,11 +77,11 @@ func (c *Context) PushableByEntityConfig(j Object) state.PushableByEntityConfig 
 
 func (c *Context) pushPreset(o Object) state.PushPreset {
 	p := state.DefaultPushPreset()
-	p.Filter = c.filter(o, "filters")
+	p.Filter = c.filter(o, jsonkey.Filters)
 	p.Mode = state.PushMode(c.enum(o, "push_mode", state.PushModeNames(), int(p.Mode)))
 	p.Strength = c.Float(o, "strength_multiplier", p.Strength)
 	p.MinDistance = c.Float(o, "min_distance", p.MinDistance)
-	p.MaxDistance = c.Float(o, "max_distance", p.MaxDistance)
+	p.MaxDistance = c.Float(o, jsonkey.MaxDistance, p.MaxDistance)
 	p.RequireCollisionOverlap = c.Bool(o, "require_collision_overlap", p.RequireCollisionOverlap)
 	p.ScaleSelf = c.Float(o, "push_scale_self", p.ScaleSelf)
 	p.ScaleOther = c.Float(o, "push_scale_other", p.ScaleOther)
@@ -201,7 +202,7 @@ func (c *Context) jumpInfo(j Object, k string, def state.JumpInfo) state.JumpInf
 		return def
 	}
 	def.DistanceScale = c.Float(o, "distance_scale", def.DistanceScale)
-	def.Height = c.Float(o, "height", def.Height)
+	def.Height = c.Float(o, jsonkey.Height, def.Height)
 	def.JumpDelay = c.Int(o, "jump_delay", def.JumpDelay)
 	def.AnimationDuration = c.Int(o, "animation_duration", def.AnimationDuration)
 	return def
@@ -209,7 +210,7 @@ func (c *Context) jumpInfo(j Object, k string, def state.JumpInfo) state.JumpInf
 
 // SlowdownImmunityConfig reads minecraft:block_movement_slowdown_immunity.
 func (c *Context) SlowdownImmunityConfig(j Object) state.SlowdownImmunityConfig {
-	return state.SlowdownImmunityConfig{Blocks: c.Descriptors(j, "blocks")}
+	return state.SlowdownImmunityConfig{Blocks: c.Descriptors(j, jsonkey.Blocks)}
 }
 
 // enum reads a string member as its index in names, warning on a name not

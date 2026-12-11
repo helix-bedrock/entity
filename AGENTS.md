@@ -52,6 +52,7 @@ go test -run=^$ -bench=. -benchmem ./...   # benchmarks
 | `state` | A mob's own state: age, breeding, taming, anger, healing, despawning, flags, interactions, riding, transforming, breathing, leashing, attributes, equipment, attack cooldown, physics-style components (buoyancy, pushing, rail sensor, body settings), timers, teleporting, trails, area attacks, genetics, anger, and the settings of the components the engine runs |
 | `spawn` | The natural spawner (moving to Helix) |
 | `netsync` | The entity packets: BDS's network rules, packet builders and the optional `Sync` |
+| `jsonkey` | Public names of the behaviour-pack JSON fields read by name in more than one place (`filters`, `duration`, ...); imports nothing |
 
 ## Invariants: do not break these
 

@@ -5,6 +5,7 @@ import (
 
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/definition"
+	"github.com/helix-bedrock/entity/jsonkey"
 	"github.com/helix-bedrock/entity/state"
 )
 
@@ -31,10 +32,10 @@ func (c *Context) LeashableConfig(j Object) state.LeashableConfig {
 	l.OnUnleashInteractOnly = c.Bool(j, "on_unleash_interact_only", l.OnUnleashInteractOnly)
 	l.OnLeash = c.FullTrigger(j, "on_leash")
 	l.OnUnleash = c.FullTrigger(j, "on_unleash")
-	for _, o := range objects(j["presets"]) {
+	for _, o := range objects(j[jsonkey.Presets]) {
 		l.Presets = append(l.Presets, c.leashPreset(o))
 	}
-	if j.Has("soft_distance") || j.Has("hard_distance") || j.Has("max_distance") {
+	if j.Has(jsonkey.SoftDistance) || j.Has("hard_distance") || j.Has(jsonkey.MaxDistance) {
 		l.Presets = append(l.Presets, c.leashPreset(j))
 	}
 	return l
@@ -42,10 +43,10 @@ func (c *Context) LeashableConfig(j Object) state.LeashableConfig {
 
 func (c *Context) leashPreset(o Object) state.LeashPreset {
 	p := state.DefaultLeashPreset()
-	p.Filter = c.filter(o, "filter")
-	p.SoftDistance = c.Float(o, "soft_distance", p.SoftDistance)
+	p.Filter = c.filter(o, jsonkey.Filter)
+	p.SoftDistance = c.Float(o, jsonkey.SoftDistance, p.SoftDistance)
 	p.HardDistance = c.Float(o, "hard_distance", p.HardDistance)
-	p.MaxDistance = c.Float(o, "max_distance", p.MaxDistance)
+	p.MaxDistance = c.Float(o, jsonkey.MaxDistance, p.MaxDistance)
 	p.SpringType = c.String(o, "spring_type", p.SpringType)
 	p.RotationAdjustment = c.Float(o, "rotation_adjustment", p.RotationAdjustment)
 	return p
@@ -64,7 +65,7 @@ func (c *Context) LeashableToConfig(j Object) state.LeashableToConfig {
 func (c *Context) AttributeConfig(j Object) state.AttributeConfig {
 	return state.AttributeConfig{
 		Value: c.Range(j, "value", behavior.Range[float32]{}),
-		Max:   c.Float(j, "max", 0),
+		Max:   c.Float(j, jsonkey.Max, 0),
 	}
 }
 
@@ -95,9 +96,9 @@ func (c *Context) EquippableConfig(j Object) state.EquippableConfig {
 	for _, o := range objects(j["slots"]) {
 		e.Slots = append(e.Slots, state.EquipSlot{
 			Slot:          c.Int(o, "slot", 0),
-			Item:          first(c.Descriptors(o, "item")),
+			Item:          first(c.Descriptors(o, jsonkey.Item)),
 			AcceptedItems: c.Descriptors(o, "accepted_items"),
-			InteractText:  c.String(o, "interact_text", ""),
+			InteractText:  c.String(o, jsonkey.InteractText, ""),
 			OnEquip:       c.FullTrigger(o, "on_equip"),
 			OnUnequip:     c.FullTrigger(o, "on_unequip"),
 		})

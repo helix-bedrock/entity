@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/helix-bedrock/entity/behavior"
+	"github.com/helix-bedrock/entity/jsonkey"
 	"github.com/helix-bedrock/entity/state"
 )
 
@@ -32,12 +33,12 @@ func (c *Context) InteractConfig(j Object) state.InteractConfig {
 			continue
 		}
 		cfg.Interactions = append(cfg.Interactions, state.Interaction{
-			Cooldown:              int32(c.Float(o, "cooldown", 0) * ticksPerSecond),
+			Cooldown:              int32(c.Float(o, jsonkey.Cooldown, 0) * ticksPerSecond),
 			CooldownAfterAttacked: int32(c.Float(o, "cooldown_after_being_attacked", 0) * ticksPerSecond),
 			OnInteract:            c.FullTrigger(o, "on_interact"),
 			GiveItem:              c.Bool(o, "give_item", false),
 			TakeItem:              c.Bool(o, "take_item", false),
-			InteractText:          c.String(o, "interact_text", ""),
+			InteractText:          c.String(o, jsonkey.InteractText, ""),
 			Raw:                   raw,
 		})
 	}
@@ -48,9 +49,9 @@ func (c *Context) InteractConfig(j Object) state.InteractConfig {
 // list.
 func (c *Context) GiveableConfig(j Object) state.GiveableConfig {
 	var cfg state.GiveableConfig
-	for _, o := range objects(j["triggers"]) {
+	for _, o := range objects(j[jsonkey.Triggers]) {
 		cfg.Triggers = append(cfg.Triggers, state.GiveTrigger{
-			Items: c.Descriptors(o, "items"), Cooldown: c.Float(o, "cooldown", 0), OnGive: c.FullTrigger(o, "on_give"),
+			Items: c.Descriptors(o, jsonkey.Items), Cooldown: c.Float(o, jsonkey.Cooldown, 0), OnGive: c.FullTrigger(o, "on_give"),
 		})
 	}
 	return cfg
@@ -80,7 +81,7 @@ func (c *Context) RideableConfig(j Object) state.RideableConfig {
 	r.RiderCanInteract = c.Bool(j, "rider_can_interact", r.RiderCanInteract)
 	r.FamilyTypes = c.Descriptors(j, "family_types")
 	r.PassengerMaxWidth = c.Float(j, "passenger_max_width", r.PassengerMaxWidth)
-	r.InteractText = c.String(j, "interact_text", "")
+	r.InteractText = c.String(j, jsonkey.InteractText, "")
 	r.OnRiderEnter = c.FullTrigger(j, "on_rider_enter_event")
 	r.OnRiderExit = c.FullTrigger(j, "on_rider_exit_event")
 	r.DismountMode = c.String(j, "dismount_mode", "")
@@ -100,11 +101,11 @@ func (c *Context) RideableConfig(j Object) state.RideableConfig {
 // entity_type and spawn_event members.
 func (c *Context) AddRiderConfig(j Object) state.AddRiderConfig {
 	var a state.AddRiderConfig
-	if !j.Has("riders") && j.Has("entity_type") {
-		return state.AddRiderConfig{Riders: []state.Rider{{EntityType: c.String(j, "entity_type", ""), SpawnEvent: c.String(j, "spawn_event", "")}}}
+	if !j.Has("riders") && j.Has(jsonkey.EntityType) {
+		return state.AddRiderConfig{Riders: []state.Rider{{EntityType: c.String(j, jsonkey.EntityType, ""), SpawnEvent: c.String(j, jsonkey.SpawnEvent, "")}}}
 	}
 	for _, o := range objects(j["riders"]) {
-		a.Riders = append(a.Riders, state.Rider{EntityType: c.String(o, "entity_type", ""), SpawnEvent: c.String(o, "spawn_event", "")})
+		a.Riders = append(a.Riders, state.Rider{EntityType: c.String(o, jsonkey.EntityType, ""), SpawnEvent: c.String(o, jsonkey.SpawnEvent, "")})
 	}
 	return a
 }
@@ -123,25 +124,25 @@ func (c *Context) TransformationConfig(j Object) state.TransformationConfig {
 		BeginTransformSound: c.Descriptors(j, "begin_transform_sound"),
 		TransformationSound: c.Descriptors(j, "transformation_sound"),
 	}
-	if add, err := ParseObject(j["add"]); err == nil {
-		t.Add = c.Descriptors(add, "component_groups")
+	if add, err := ParseObject(j[jsonkey.Add]); err == nil {
+		t.Add = c.Descriptors(add, jsonkey.ComponentGroups)
 	}
-	if !j.Has("delay") {
+	if !j.Has(jsonkey.Delay) {
 		return t
 	}
 	var secs float32
-	if json.Unmarshal(j["delay"], &secs) == nil {
+	if json.Unmarshal(j[jsonkey.Delay], &secs) == nil {
 		t.Delay = int32(secs * ticksPerSecond)
 		return t
 	}
-	d, err := ParseObject(j["delay"])
+	d, err := ParseObject(j[jsonkey.Delay])
 	if err != nil {
 		c.Warn(fmt.Errorf("delay: %w", err))
 		return t
 	}
 	t.Delay = int32(c.Float(d, "value", 0) * ticksPerSecond)
 	t.RangeMin = int32(c.Float(d, "range_min", 0) * ticksPerSecond)
-	t.RangeMax = int32(c.Float(d, "range_max", 0) * ticksPerSecond)
+	t.RangeMax = int32(c.Float(d, jsonkey.RangeMax, 0) * ticksPerSecond)
 	t.BlockAssistChance = c.Float(d, "block_assist_chance", 0)
 	t.BlockRadius = c.Int(d, "block_radius", 0)
 	t.BlockMax = c.Int(d, "block_max", 0)
@@ -155,9 +156,9 @@ func (c *Context) HurtOnConditionConfig(j Object) state.HurtOnConditionConfig {
 	h := state.DefaultHurtOnCondition()
 	for _, o := range objects(j["damage_conditions"]) {
 		d := state.DefaultDamageCondition()
-		d.Filters = c.filter(o, "filters")
+		d.Filters = c.filter(o, jsonkey.Filters)
 		d.DamagePerTick = c.Int(o, "damage_per_tick", d.DamagePerTick)
-		if cause := c.String(o, "cause", ""); cause != "" {
+		if cause := c.String(o, jsonkey.Cause, ""); cause != "" {
 			if n, ok := c.Resolver.DamageCause(cause); ok {
 				d.Cause = n
 			} else {

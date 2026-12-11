@@ -6,6 +6,8 @@ import (
 	"math"
 	"slices"
 	"strings"
+
+	"github.com/helix-bedrock/helix-data/entityname"
 )
 
 // Pool is a population_control pool; each has its own mob cap.
@@ -265,7 +267,7 @@ func blockNames(raw json.RawMessage) ([]string, error) {
 
 func parseCondition(id string, pool Pool, c map[string]json.RawMessage) (Rule, error) {
 	r := defaultRule(id, pool)
-	r.slime = id == "minecraft:slime"
+	r.slime = id == entityname.Slime
 	if v, ok := c["minecraft:weight"]; ok {
 		var w struct {
 			Default *json.RawMessage `json:"default"`

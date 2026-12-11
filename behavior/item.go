@@ -1,6 +1,12 @@
 package behavior
 
-import "github.com/helix-bedrock/entity/goal"
+import (
+	"github.com/helix-bedrock/entity/goal"
+
+	"github.com/helix-bedrock/helix-data/blockname"
+
+	"github.com/helix-bedrock/helix-data/itemname"
+)
 
 // The actor flags the item goals raise, by BDS's actor flag number.
 const (
@@ -11,10 +17,10 @@ const (
 
 // The items the goals know by name.
 const (
-	itemAir        = "minecraft:air"
-	itemMilkBucket = "minecraft:milk_bucket"
-	itemPotion     = "minecraft:potion"
-	itemShield     = "minecraft:shield"
+	itemAir        = blockname.Air
+	itemMilkBucket = itemname.MilkBucket
+	itemPotion     = itemname.Potion
+	itemShield     = itemname.Shield
 )
 
 // The actor events the item goals broadcast (ActorEvent packet IDs).

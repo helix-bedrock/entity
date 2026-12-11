@@ -5,6 +5,8 @@ import (
 
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/definition"
+
+	"github.com/helix-bedrock/helix-data/entityname"
 )
 
 // The components below do their work on the engine's side: items and
@@ -384,7 +386,7 @@ func DefaultGameEventMovementTracking() GameEventMovementTrackingConfig {
 // values and exhaustion. None of them belongs to a mob's AI.
 func Passthrough() []string {
 	return []string{
-		"minecraft:projectile", "minecraft:npc", "minecraft:conditional_bandwidth_optimization",
+		"minecraft:projectile", entityname.Npc, "minecraft:conditional_bandwidth_optimization",
 		"minecraft:player.exhaustion", "minecraft:player.experience", "minecraft:player.level",
 		"minecraft:player.saturation", "minecraft:exhaustion_values",
 	}

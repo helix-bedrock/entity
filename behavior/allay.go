@@ -1,5 +1,7 @@
 package behavior
 
+import "github.com/helix-bedrock/helix-data/blockname"
+
 // NoteblockListener is a mob that remembers the last note block it heard
 // (VibrationDataComponent).
 type NoteblockListener interface {
@@ -25,7 +27,7 @@ type ItemGiver interface {
 }
 
 // noteblockDescriptors is the block BDS compares the heard spot with.
-func noteblockDescriptors() []string { return []string{"minecraft:noteblock"} }
+func noteblockDescriptors() []string { return []string{blockname.Noteblock} }
 
 // heardNoteblock is the listen check the noteblock goals share:
 // a memory younger than listenSeconds whose block is still a

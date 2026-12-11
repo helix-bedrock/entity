@@ -5,6 +5,8 @@ import (
 	"slices"
 
 	"github.com/helix-bedrock/entity/path"
+
+	"github.com/helix-bedrock/helix-data/blockname"
 )
 
 // The jump_to_block numbers.
@@ -21,7 +23,7 @@ const (
 	jumpBlockWidthMax = 15
 	jumpBlockWidth    = 8 // a search_width outside 1..15 is replaced by this
 	jumpBlockHeight   = 10
-	honeyBlockName    = "minecraft:honey_block"
+	honeyBlockName    = blockname.HoneyBlock
 )
 
 // The elevation angles jump_to_block tries, in order.

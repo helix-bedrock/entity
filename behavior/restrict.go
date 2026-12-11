@@ -1,5 +1,7 @@
 package behavior
 
+import "github.com/helix-bedrock/helix-data/entityname"
+
 // The restriction goals' search box.
 const (
 	towardsXZ    = 16
@@ -9,7 +11,7 @@ const (
 
 // villagerTypes are the mobs with the actor category bit 0x1000, which
 // dwelling restriction checks (taken to be the villagers).
-var villagerTypes = [...]string{"minecraft:villager", "minecraft:villager_v2"}
+var villagerTypes = [...]string{entityname.Villager, entityname.VillagerV2}
 
 // towards is MoveTowardsRestrictionGoal (BDS 1.26.60 canContinueToUse,
 // start): the mob walks back toward its restriction

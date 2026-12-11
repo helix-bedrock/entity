@@ -1,6 +1,10 @@
 package behavior
 
-import "github.com/helix-bedrock/entity/path"
+import (
+	"github.com/helix-bedrock/entity/path"
+
+	"github.com/helix-bedrock/helix-data/blockname"
+)
 
 // The farm goal numbers that are pure maths.
 const (
@@ -84,7 +88,7 @@ type HarvestFarmBlockConfig struct {
 func DefaultHarvestFarmBlock() HarvestFarmBlockConfig {
 	return HarvestFarmBlockConfig{MoveToConfig: MoveToConfig{SpeedMultiplier: 0.5, GoalRadius: 1.5, SearchHeight: 1, SearchRange: 16},
 		MaxSecondsBeforeSearch: 1, SearchCooldownMaxSeconds: 8, SecondsUntilNewTask: 0.5,
-		Farmland: []string{"minecraft:farmland"}}
+		Farmland: []string{blockname.Farmland}}
 }
 
 // HarvestFarmBlock is HarvestFarmBlockGoal: a farmer harvests grown crops
@@ -195,7 +199,7 @@ type FertilizeFarmBlockConfig struct {
 // DefaultFertilizeFarmBlock returns the goal's BDS defaults (TypeSchema).
 func DefaultFertilizeFarmBlock() FertilizeFarmBlockConfig {
 	return FertilizeFarmBlockConfig{MoveToConfig: MoveToConfig{SpeedMultiplier: 0.5, GoalRadius: 1.5, SearchCount: 9,
-		SearchHeight: 1, SearchRange: 1}, SearchCooldownMaxSeconds: 8, Farmland: []string{"minecraft:farmland"}}
+		SearchHeight: 1, SearchRange: 1}, SearchCooldownMaxSeconds: 8, Farmland: []string{blockname.Farmland}}
 }
 
 // FertilizeFarmBlock is FertilizeFarmBlockGoal: a farmer uses bone meal on
@@ -392,7 +396,7 @@ type InspectBookshelfConfig struct {
 
 // DefaultInspectBookshelf returns the goal's BDS defaults (TypeSchema).
 func DefaultInspectBookshelf() InspectBookshelfConfig {
-	return InspectBookshelfConfig{MoveToConfig: MoveToConfig{SpeedMultiplier: 1}, Bookshelf: []string{"minecraft:bookshelf"}}
+	return InspectBookshelfConfig{MoveToConfig: MoveToConfig{SpeedMultiplier: 1}, Bookshelf: []string{blockname.Bookshelf}}
 }
 
 // InspectBookshelf is InspectBookshelfGoal: a librarian stands by a

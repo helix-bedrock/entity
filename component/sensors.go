@@ -7,6 +7,7 @@ import (
 
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/definition"
+	"github.com/helix-bedrock/entity/jsonkey"
 	"github.com/helix-bedrock/entity/sensor"
 )
 
@@ -69,7 +70,7 @@ func Sensors(c Context, env *sensor.Env, prev *sensor.Set, prevComps, comps defi
 		}
 	}
 	if j, ok := read(EnvironmentSensorName); ok {
-		s.Environment = sensor.NewEnvironmentSensor(sensor.EnvironmentSensorConfig{Triggers: c.FullTriggers(j, "triggers")})
+		s.Environment = sensor.NewEnvironmentSensor(sensor.EnvironmentSensorConfig{Triggers: c.FullTriggers(j, jsonkey.Triggers)})
 	}
 	if j, ok := read(EntitySensorName); ok {
 		if s.Entity = prev.Entity; s.Entity == nil || !same(EntitySensorName) {
@@ -153,7 +154,7 @@ func (c *Context) TimerConfig(j Object) sensor.TimerConfig {
 	t.RandomInterval = c.Bool(j, "randomInterval", t.RandomInterval)
 	t.Time = c.Range(j, "time", t.Time)
 	for _, o := range objects(j["random_time_choices"]) {
-		t.Choices = append(t.Choices, sensor.TimeChoice{Weight: c.Int(o, "weight", 0), Value: c.Float(o, "value", 0)})
+		t.Choices = append(t.Choices, sensor.TimeChoice{Weight: c.Int(o, jsonkey.Weight, 0), Value: c.Float(o, "value", 0)})
 	}
 	t.Event = c.FullTrigger(j, "time_down_event")
 	return t
@@ -182,7 +183,7 @@ func (c *Context) EntitySensorConfig(j Object) sensor.EntitySensorConfig {
 			}
 		}
 		if j.Has("sensor_range") {
-			legacy["range"] = j["sensor_range"]
+			legacy[jsonkey.Range] = j["sensor_range"]
 		}
 		e.Subsensors = []sensor.SubsensorConfig{c.subsensor(legacy)}
 		return e
@@ -195,16 +196,16 @@ func (c *Context) EntitySensorConfig(j Object) sensor.EntitySensorConfig {
 
 func (c *Context) subsensor(j Object) sensor.SubsensorConfig {
 	s := sensor.DefaultSubsensor()
-	r := c.Range(j, "range", behavior.Range[float32]{Min: s.Range[0], Max: s.Range[1]})
+	r := c.Range(j, jsonkey.Range, behavior.Range[float32]{Min: s.Range[0], Max: s.Range[1]})
 	s.Range = [2]float32{r.Min, r.Max}
 	s.YOffset = c.Float(j, "y_offset", s.YOffset)
 	s.RequireAll = c.Bool(j, "require_all", s.RequireAll)
 	s.MinCount = c.Int(j, "minimum_count", s.MinCount)
 	s.MaxCount = c.Int(j, "maximum_count", s.MaxCount)
-	s.Cooldown = c.Float(j, "cooldown", s.Cooldown)
-	s.Event = c.String(j, "event", s.Event)
-	if j.Has("event_filters") {
-		f, err := c.parser().ParseFilter(j["event_filters"])
+	s.Cooldown = c.Float(j, jsonkey.Cooldown, s.Cooldown)
+	s.Event = c.String(j, jsonkey.Event, s.Event)
+	if j.Has(jsonkey.EventFilters) {
+		f, err := c.parser().ParseFilter(j[jsonkey.EventFilters])
 		if err != nil {
 			c.Warn(fmt.Errorf("event_filters: %w", err))
 		}
@@ -218,7 +219,7 @@ func (c *Context) TargetNearbyConfig(j Object) sensor.TargetNearbyConfig {
 	t := sensor.DefaultTargetNearby()
 	t.InsideRange = c.Float(j, "inside_range", t.InsideRange)
 	t.OutsideRange = c.Float(j, "outside_range", t.OutsideRange)
-	t.MustSee = c.Bool(j, "must_see", t.MustSee)
+	t.MustSee = c.Bool(j, jsonkey.MustSee, t.MustSee)
 	t.OnInside = c.FullTrigger(j, "on_inside_range")
 	t.OnOutside = c.FullTrigger(j, "on_outside_range")
 	t.OnVisionLost = c.FullTrigger(j, "on_vision_lost_inside_range")
@@ -229,9 +230,9 @@ func (c *Context) TargetNearbyConfig(j Object) sensor.TargetNearbyConfig {
 // trigger or a list.
 func (c *Context) DamageSensorConfig(j Object) sensor.DamageSensorConfig {
 	d := sensor.DefaultDamageSensor()
-	list := objects(j["triggers"])
-	if len(list) == 0 && j.Has("triggers") {
-		if o, err := ParseObject(j["triggers"]); err == nil {
+	list := objects(j[jsonkey.Triggers])
+	if len(list) == 0 && j.Has(jsonkey.Triggers) {
+		if o, err := ParseObject(j[jsonkey.Triggers]); err == nil {
 			list = []Object{o}
 		}
 	}
@@ -243,7 +244,7 @@ func (c *Context) DamageSensorConfig(j Object) sensor.DamageSensorConfig {
 
 func (c *Context) damageTrigger(j Object) sensor.DamageTrigger {
 	t := sensor.DefaultDamageTrigger()
-	if cause := c.String(j, "cause", ""); cause == "all" {
+	if cause := c.String(j, jsonkey.Cause, ""); cause == "all" {
 		t.Cause = behavior.DamageAll
 	} else if cause != "" {
 		if n, ok := c.Resolver.DamageCause(cause); ok {
@@ -264,17 +265,17 @@ func (c *Context) damageTrigger(j Object) sensor.DamageTrigger {
 // "no_but_side_effects_apply" or "no_but_entity_effects_apply"; true and false from older files are read
 // as yes and no.
 func (c *Context) dealsDamage(j Object) sensor.DealsDamage {
-	if !j.Has("deals_damage") {
+	if !j.Has(jsonkey.DealsDamage) {
 		return sensor.DealsYes
 	}
 	var b bool
-	if json.Unmarshal(j["deals_damage"], &b) == nil {
+	if json.Unmarshal(j[jsonkey.DealsDamage], &b) == nil {
 		if b {
 			return sensor.DealsYes
 		}
 		return sensor.DealsNo
 	}
-	switch v := c.String(j, "deals_damage", "yes"); v {
+	switch v := c.String(j, jsonkey.DealsDamage, "yes"); v {
 	case "yes":
 		return sensor.DealsYes
 	case "no":

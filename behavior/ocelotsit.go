@@ -1,12 +1,16 @@
 package behavior
 
-import "github.com/helix-bedrock/entity/goal"
+import (
+	"github.com/helix-bedrock/entity/goal"
+
+	"github.com/helix-bedrock/helix-data/blockname"
+)
 
 // The blocks a cat sits on, and the bed state it checks.
 const (
-	blockChest       = "minecraft:chest"
-	blockLitFurnace  = "minecraft:lit_furnace"
-	blockBed         = "minecraft:bed"
+	blockChest       = blockname.Chest
+	blockLitFurnace  = blockname.LitFurnace
+	blockBed         = blockname.Bed
 	stateHeadPiece   = "head_piece_bit"
 	ocelotSitCentre  = 0.5 // the cat is put in the middle of the block
 	ocelotSitAboveBy = 1   // and on top of it

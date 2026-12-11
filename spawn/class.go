@@ -5,6 +5,8 @@ import (
 
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/path"
+
+	"github.com/helix-bedrock/helix-data/entityname"
 )
 
 // class is the BDS actor class a mob is made from, which decides its own
@@ -48,58 +50,58 @@ const (
 // not listed are plain Mobs.
 func classOf(id string) class {
 	switch id {
-	case "minecraft:zombie", "minecraft:husk", "minecraft:drowned", "minecraft:zombie_villager",
-		"minecraft:zombie_villager_v2", "minecraft:skeleton", "minecraft:stray",
-		"minecraft:wither_skeleton", "minecraft:bogged", "minecraft:parched", "minecraft:spider",
-		"minecraft:cave_spider", "minecraft:creeper", "minecraft:enderman", "minecraft:witch",
-		"minecraft:breeze", "minecraft:zoglin", "minecraft:evocation_illager", "minecraft:vex",
-		"minecraft:ravager", "minecraft:wither", "minecraft:ender_dragon", "minecraft:frostbite":
+	case entityname.Zombie, entityname.Husk, entityname.Drowned, entityname.ZombieVillager,
+		entityname.ZombieVillagerV2, entityname.Skeleton, entityname.Stray,
+		entityname.WitherSkeleton, entityname.Bogged, entityname.Parched, entityname.Spider,
+		entityname.CaveSpider, entityname.Creeper, entityname.Enderman, entityname.Witch,
+		entityname.Breeze, entityname.Zoglin, entityname.EvocationIllager, entityname.Vex,
+		entityname.Ravager, entityname.Wither, entityname.EnderDragon, entityname.Frostbite:
 		return classMonster
-	case "minecraft:vindicator":
+	case entityname.Vindicator:
 		return classZeroWalkMonster
-	case "minecraft:piglin", "minecraft:piglin_brute", "minecraft:blaze":
+	case entityname.Piglin, entityname.PiglinBrute, entityname.Blaze:
 		return classDarkMonster
-	case "minecraft:ghast", "minecraft:pillager":
+	case entityname.Ghast, entityname.Pillager:
 		return classZeroWalkDark
-	case "minecraft:guardian", "minecraft:elder_guardian":
+	case entityname.Guardian, entityname.ElderGuardian:
 		return classGuardian
-	case "minecraft:zombie_pigman":
+	case entityname.ZombiePigman:
 		return classPigZombie
-	case "minecraft:slime":
+	case entityname.Slime:
 		return classSlime
-	case "minecraft:magma_cube":
+	case entityname.MagmaCube:
 		return classMagmaCube
-	case "minecraft:silverfish":
+	case entityname.Silverfish:
 		return classSilverfish
-	case "minecraft:endermite":
+	case entityname.Endermite:
 		return classEndermite
-	case "minecraft:phantom":
+	case entityname.Phantom:
 		return classPhantom
-	case "minecraft:warden", "minecraft:creaking", "minecraft:sulfur_cube":
+	case entityname.Warden, entityname.Creaking, entityname.SulfurCube:
 		return classAlways
-	case "minecraft:mooshroom":
+	case entityname.Mooshroom:
 		return classMushroomCow
-	case "minecraft:strider":
+	case entityname.Strider:
 		return classStrider
-	case "minecraft:parrot":
+	case entityname.Parrot:
 		return classParrot
-	case "minecraft:turtle":
+	case entityname.Turtle:
 		return classTurtle
-	case "minecraft:cow", "minecraft:chicken", "minecraft:pig", "minecraft:sheep", "minecraft:wolf",
-		"minecraft:rabbit", "minecraft:ocelot", "minecraft:cat", "minecraft:llama",
-		"minecraft:trader_llama", "minecraft:polar_bear", "minecraft:panda", "minecraft:bee",
-		"minecraft:goat", "minecraft:camel", "minecraft:camel_husk", "minecraft:sniffer",
-		"minecraft:armadillo", "minecraft:horse", "minecraft:donkey", "minecraft:mule",
-		"minecraft:skeleton_horse", "minecraft:zombie_horse", "minecraft:fox", "minecraft:frog",
-		"minecraft:happy_ghast":
+	case entityname.Cow, entityname.Chicken, entityname.Pig, entityname.Sheep, entityname.Wolf,
+		entityname.Rabbit, entityname.Ocelot, entityname.Cat, entityname.Llama,
+		entityname.TraderLlama, entityname.PolarBear, entityname.Panda, entityname.Bee,
+		entityname.Goat, entityname.Camel, entityname.CamelHusk, entityname.Sniffer,
+		entityname.Armadillo, entityname.Horse, entityname.Donkey, entityname.Mule,
+		entityname.SkeletonHorse, entityname.ZombieHorse, entityname.Fox, entityname.Frog,
+		entityname.HappyGhast:
 		return classAnimal
-	case "minecraft:axolotl":
+	case entityname.Axolotl:
 		return classAxolotl
-	case "minecraft:shulker":
+	case entityname.Shulker:
 		return classShulker
-	case "minecraft:dolphin", "minecraft:salmon", "minecraft:pufferfish", "minecraft:cod",
-		"minecraft:tropicalfish", "minecraft:tadpole", "minecraft:squid", "minecraft:glow_squid",
-		"minecraft:nautilus", "minecraft:zombie_nautilus":
+	case entityname.Dolphin, entityname.Salmon, entityname.Pufferfish, entityname.Cod,
+		entityname.Tropicalfish, entityname.Tadpole, entityname.Squid, entityname.GlowSquid,
+		entityname.Nautilus, entityname.ZombieNautilus:
 		return classWater
 	}
 	return classMob

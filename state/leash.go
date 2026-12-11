@@ -6,6 +6,10 @@ import (
 
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/definition"
+
+	"github.com/helix-bedrock/helix-data/entityname"
+
+	"github.com/helix-bedrock/helix-data/itemname"
 )
 
 // ChunkState is how far the chunks around a box are loaded, as BDS answers
@@ -84,8 +88,8 @@ type LeashableConfig struct {
 func DefaultLeashable() LeashableConfig {
 	return LeashableConfig{
 		CanBeCut: true, CanBeStolen: true, UnleashOnRemoval: true,
-		LeadItem:           "minecraft:lead",
-		UnstealableHolders: []string{"minecraft:player", "minecraft:leash_knot"},
+		LeadItem:           itemname.Lead,
+		UnstealableHolders: []string{entityname.Player, "minecraft:leash_knot"},
 		LeashText:          "action.interact.leash", UnleashText: "action.interact.unleash",
 		InteractEvent: "minecraft:entity_interact",
 		PathSpeed:     1, PullFactor: 0.2, ChunkMargin: 16,

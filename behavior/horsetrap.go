@@ -1,6 +1,12 @@
 package behavior
 
-import "math"
+import (
+	"math"
+
+	"github.com/helix-bedrock/helix-data/entityname"
+
+	"github.com/helix-bedrock/helix-data/itemname"
+)
 
 // The skeleton_horse_trap numbers that are pure maths.
 const (
@@ -67,8 +73,8 @@ type SkeletonHorseTrapConfig struct {
 // DefaultSkeletonHorseTrap returns the goal's BDS defaults (TypeSchema;
 // spawns from the tick).
 func DefaultSkeletonHorseTrap() SkeletonHorseTrapConfig {
-	return SkeletonHorseTrapConfig{Duration: 1, Horses: 4, Horse: "minecraft:skeleton_horse",
-		Rider: "minecraft:skeleton", Event: "minecraft:spring_trap", Helmet: "minecraft:iron_helmet", InvulnerTime: 60}
+	return SkeletonHorseTrapConfig{Duration: 1, Horses: 4, Horse: entityname.SkeletonHorse,
+		Rider: entityname.Skeleton, Event: "minecraft:spring_trap", Helmet: itemname.IronHelmet, InvulnerTime: 60}
 }
 
 // SkeletonHorseTrap is SkeletonHorseTrapGoal: the trap horse waits for a

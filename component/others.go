@@ -6,6 +6,7 @@ import (
 
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/definition"
+	"github.com/helix-bedrock/entity/jsonkey"
 	"github.com/helix-bedrock/entity/state"
 )
 
@@ -147,7 +148,7 @@ func (c *Context) readTimers(env *state.Env, s, prev *state.Set, read func(strin
 		if c.Resolver != nil {
 			def = c.Resolver.Sound("heartbeat")
 		}
-		h := state.HeartbeatConfig{Interval: c.molang(j, "interval"), Sound: c.Sound(j, "sound_event", def)}
+		h := state.HeartbeatConfig{Interval: c.molang(j, jsonkey.Interval), Sound: c.Sound(j, jsonkey.SoundEvent, def)}
 		s.Heartbeat = &h
 	}
 	if j, ok := read(BribeableName); ok {
@@ -162,11 +163,11 @@ func (c *Context) readTimers(env *state.Env, s, prev *state.Set, read func(strin
 		if s.CelebrateHunt = prev.CelebrateHunt; s.CelebrateHunt == nil || !same(CelebrateHuntName) {
 			s.CelebrateHunt = state.NewCelebrateHunt(state.CelebrateHuntConfig{
 				Broadcast:     c.Bool(j, "broadcast", false),
-				Radius:        c.Float(j, "radius", 0),
-				Duration:      c.Ticks(j, "duration", 0),
+				Radius:        c.Float(j, jsonkey.Radius, 0),
+				Duration:      c.Ticks(j, jsonkey.Duration, 0),
 				Targets:       c.filter(j, "celebration_targets"),
 				Sound:         c.Sound(j, "celebrate_sound", 0),
-				SoundInterval: c.Range(j, "sound_interval", behavior.Range[float32]{}),
+				SoundInterval: c.Range(j, jsonkey.SoundInterval, behavior.Range[float32]{}),
 				SpecialOdds:   state.DefaultCelebrateSpecialOdds(),
 			})
 		}
@@ -190,7 +191,7 @@ func (c *Context) DamageOverTimeConfig(j Object) state.DamageOverTimeConfig {
 func (c *Context) AmbientSoundIntervalConfig(j Object) state.AmbientSoundIntervalConfig {
 	a := state.DefaultAmbientSoundInterval()
 	a.Value = c.Float(j, "value", a.Value)
-	a.Range = c.Float(j, "range", a.Range)
+	a.Range = c.Float(j, jsonkey.Range, a.Range)
 	a.Event = c.String(j, "event_name", a.Event)
 	for _, o := range objects(j["event_names"]) {
 		a.Events = append(a.Events, state.AmbientSound{Condition: c.molang(o, "condition"), Event: c.String(o, "event_name", "")})
@@ -248,8 +249,8 @@ func (c *Context) readWorld(s, prev *state.Set, read func(string) (Object, bool)
 	if j, ok := read(GroupSizeName); ok {
 		if s.GroupSize = prev.GroupSize; s.GroupSize == nil || !same(GroupSizeName) {
 			g := state.DefaultGroupSize()
-			g.Radius = c.Float(j, "radius", g.Radius)
-			g.Filter = c.filter(j, "filters")
+			g.Radius = c.Float(j, jsonkey.Radius, g.Radius)
+			g.Filter = c.filter(j, jsonkey.Filters)
 			s.GroupSize = state.NewGroupSize(g)
 		}
 	}
@@ -269,7 +270,7 @@ func (c *Context) readWorld(s, prev *state.Set, read func(string) (Object, bool)
 			var n state.InsideBlockNotifierConfig
 			for _, o := range objects(j["block_list"]) {
 				n.Blocks = append(n.Blocks, state.InsideBlock{
-					Block:   c.Descriptors(o, "block"),
+					Block:   c.Descriptors(o, jsonkey.Block),
 					Entered: c.FullTrigger(o, "entered_block_event"),
 					Exited:  c.FullTrigger(o, "exited_block_event"),
 				})
@@ -288,7 +289,7 @@ func (c *Context) readWorld(s, prev *state.Set, read func(string) (Object, bool)
 				Range:    c.Float(j, "effect_range", 0),
 				Effect:   c.String(j, "mob_effect", ""),
 				Duration: c.Ticks(j, "effect_time", 0),
-				Cooldown: c.Ticks(j, "cooldown_time", 0),
+				Cooldown: c.Ticks(j, jsonkey.CooldownTime, 0),
 				Ambient:  c.Bool(j, "ambient", false),
 				Filter:   c.filter(j, "entity_filter"),
 			})
@@ -321,7 +322,7 @@ func (c *Context) readWorld(s, prev *state.Set, read func(string) (Object, bool)
 		p.JumpCost = c.Float(j, "jump_cost", p.JumpCost)
 		p.MaxFallBlocks = c.Int(j, "max_fall_blocks", p.MaxFallBlocks)
 		for _, o := range objects(j["preferred_path_blocks"]) {
-			p.Costs = append(p.Costs, state.PathCost{Cost: c.Float(o, "cost", 0), Blocks: c.Descriptors(o, "blocks")})
+			p.Costs = append(p.Costs, state.PathCost{Cost: c.Float(o, "cost", 0), Blocks: c.Descriptors(o, jsonkey.Blocks)})
 		}
 		s.PreferredPath = &p
 	}
@@ -374,7 +375,7 @@ func (c *Context) LookedAtConfig(j Object) state.LookedAtConfig {
 	l.FieldOfView = c.Float(j, "field_of_view", l.FieldOfView)
 	l.ScaleFOVByDistance = c.Bool(j, "scale_fov_by_distance", l.ScaleFOVByDistance)
 	l.MinLookedAtDuration = c.Float(j, "min_looked_at_duration", l.MinLookedAtDuration)
-	l.Filters = c.filter(j, "filters")
+	l.Filters = c.filter(j, jsonkey.Filters)
 	l.LookedAt = c.FullTrigger(j, "looked_at_event")
 	l.NotLookedAt = c.FullTrigger(j, "not_looked_at_event")
 	if j.Has("look_at_locations") {
@@ -432,7 +433,7 @@ func (c *Context) AreaAttackConfig(j Object) state.AreaAttackConfig {
 	a := state.DefaultAreaAttack()
 	a.DamageRange = c.Float(j, "damage_range", a.DamageRange)
 	a.DamagePerTick = c.Int(j, "damage_per_tick", a.DamagePerTick)
-	if name := c.String(j, "cause", ""); name != "" && c.Resolver != nil {
+	if name := c.String(j, jsonkey.Cause, ""); name != "" && c.Resolver != nil {
 		if cause, ok := c.Resolver.DamageCause(name); ok {
 			a.Cause = cause
 		} else {
@@ -465,12 +466,12 @@ func (c *Context) SpawnEntityConfig(j Object) state.SpawnEntityConfig {
 		}
 		e.ItemEvent = c.FullTrigger(o, "spawn_item_event")
 		e.Entity = c.String(o, "spawn_entity", e.Entity)
-		e.Event = c.String(o, "spawn_event", e.Event)
+		e.Event = c.String(o, jsonkey.SpawnEvent, e.Event)
 		e.Method = c.String(o, "spawn_method", e.Method)
 		e.SingleUse = c.Bool(o, "single_use", e.SingleUse)
 		e.ShouldLeash = c.Bool(o, "should_leash", e.ShouldLeash)
 		e.Count = c.Int(o, "num_to_spawn", e.Count)
-		e.Filters = c.filter(o, "filters")
+		e.Filters = c.filter(o, jsonkey.Filters)
 		s.Entries = append(s.Entries, e)
 	}
 	return s
@@ -497,7 +498,7 @@ func (c *Context) readSocial(s, prev *state.Set, read func(string) (Object, bool
 	if j, ok := read(RavagerBlockedName); ok {
 		b := state.RavagerBlockedConfig{KnockbackStrength: c.Float(j, "knockback_strength", 3)}
 		for _, o := range objects(j["reaction_choices"]) {
-			b.Reactions = append(b.Reactions, state.WeightedTrigger{Weight: c.Int(o, "weight", 0), Trigger: c.FullTrigger(o, "value")})
+			b.Reactions = append(b.Reactions, state.WeightedTrigger{Weight: c.Int(o, jsonkey.Weight, 0), Trigger: c.FullTrigger(o, "value")})
 		}
 		s.RavagerBlocked = &b
 	}
@@ -506,7 +507,7 @@ func (c *Context) readSocial(s, prev *state.Set, read func(string) (Object, bool
 			var e state.SpellEffectsConfig
 			for _, o := range objects(j["add_effects"]) {
 				e.Add = append(e.Add, state.SpellEffect{
-					Effect: c.String(o, "effect", ""), Duration: c.Ticks(o, "duration", 0), Amplifier: c.Int(o, "amplifier", 0),
+					Effect: c.String(o, "effect", ""), Duration: c.Ticks(o, jsonkey.Duration, 0), Amplifier: c.Int(o, "amplifier", 0),
 					Ambient: c.Bool(o, "ambient", false), Visible: c.Bool(o, "visible", true),
 					ScreenAnimation: c.Bool(o, "display_on_screen_animation", false),
 				})
@@ -519,7 +520,7 @@ func (c *Context) readSocial(s, prev *state.Set, read func(string) (Object, bool
 		sh := behavior.DefaultShareables()
 		c.Into(j, &sh)
 		sh.Items = nil
-		for _, o := range objects(j["items"]) {
+		for _, o := range objects(j[jsonkey.Items]) {
 			it := behavior.DefaultShareableItem()
 			c.Into(o, &it)
 			sh.Items = append(sh.Items, it)
@@ -545,7 +546,7 @@ func (c *Context) GeneticsConfig(j Object) state.GeneticsConfig {
 	unset := state.AlleleRange{Min: -1, Max: -1}
 	for _, o := range objects(j["genes"]) {
 		gene := state.Gene{
-			Name:         c.String(o, "name", ""),
+			Name:         c.String(o, jsonkey.Name, ""),
 			Alleles:      c.allele(o, "allele_range", state.AlleleRange{}),
 			Simplified:   c.Bool(o, "use_simplified_breeding", false),
 			MutationRate: c.Float(o, "mutation_rate", -1),
@@ -583,7 +584,7 @@ func (c *Context) AngerLevelConfig(j Object) state.AngerLevelConfig {
 		Nuisance:                    c.filter(j, "nuisance_filter"),
 	}
 	for _, o := range objects(j["on_increase_sounds"]) {
-		a.Sounds = append(a.Sounds, state.AngerSound{Condition: c.molang(o, "condition"), Sound: c.Sound(o, "sound", 0)})
+		a.Sounds = append(a.Sounds, state.AngerSound{Condition: c.molang(o, "condition"), Sound: c.Sound(o, jsonkey.Sound, 0)})
 	}
 	return a
 }
@@ -644,27 +645,27 @@ func (c *Context) readEngine(s *state.Set, read func(string) (Object, bool)) {
 		// ghast's fireball is heard leaving it.
 		sh := state.ShooterConfig{
 			Def: c.String(j, "def", ""), AuxVal: c.Int(j, alias(j, "aux_val", "auxVal"), -1),
-			Power: c.Float(j, "power", 0), Magic: c.Bool(j, "magic", false), Sound: c.Sound(j, "sound", c.Resolver.Sound("shoot")),
+			Power: c.Float(j, "power", 0), Magic: c.Bool(j, "magic", false), Sound: c.Sound(j, jsonkey.Sound, c.Resolver.Sound("shoot")),
 		}
 		for _, o := range objects(j["projectiles"]) {
 			sh.Projectiles = append(sh.Projectiles, state.ShooterProjectile{
 				Def: c.String(o, "def", ""), AuxVal: c.Int(o, alias(o, "aux_val", "auxVal"), -1),
-				Filters: c.filter(o, "filters"), LoseTarget: c.Bool(o, "lose_target", false),
-				Chance: c.Float(o, "chance", 1),
+				Filters: c.filter(o, jsonkey.Filters), LoseTarget: c.Bool(o, "lose_target", false),
+				Chance: c.Float(o, jsonkey.Chance, 1),
 			})
 		}
 		s.Shooter = &sh
 	}
 	if j, ok := read(BalloonableName); ok {
 		b := state.DefaultBalloonable()
-		b.SoftDistance = c.Float(j, "soft_distance", b.SoftDistance)
-		b.MaxDistance = c.Float(j, "max_distance", b.MaxDistance)
+		b.SoftDistance = c.Float(j, jsonkey.SoftDistance, b.SoftDistance)
+		b.MaxDistance = c.Float(j, jsonkey.MaxDistance, b.MaxDistance)
 		b.Mass = c.Float(j, "mass", b.Mass)
 		b.OnBalloon, b.OnUnballoon = c.FullTrigger(j, "on_balloon"), c.FullTrigger(j, "on_unballoon")
 		s.Balloonable = &b
 	}
 	if j, ok := read(BoostableName); ok {
-		b := state.BoostableConfig{Duration: c.Ticks(j, "duration", 0), SpeedMultiplier: c.Float(j, "speed_multiplier", 0)}
+		b := state.BoostableConfig{Duration: c.Ticks(j, jsonkey.Duration, 0), SpeedMultiplier: c.Float(j, jsonkey.SpeedMultiplier, 0)}
 		for _, o := range objects(j["boost_items"]) {
 			var it state.BoostItem
 			c.Into(o, &it)
@@ -685,7 +686,7 @@ func (c *Context) readEngine(s *state.Set, read func(string) (Object, bool)) {
 	}
 	if j, ok := read(DashActionName); ok {
 		s.DashAction = &state.DashActionConfig{
-			Cooldown: c.Ticks(j, "cooldown_time", 0), HorizontalMomentum: c.Float(j, "horizontal_momentum", 0),
+			Cooldown: c.Ticks(j, jsonkey.CooldownTime, 0), HorizontalMomentum: c.Float(j, "horizontal_momentum", 0),
 			VerticalMomentum: c.Float(j, "vertical_momentum", 0), CanDashUnderwater: c.Bool(j, "can_dash_underwater", false),
 			Direction: c.String(j, "direction", ""),
 		}
@@ -709,10 +710,10 @@ func (c *Context) readEngine(s *state.Set, read func(string) (Object, bool)) {
 	}
 	if j, ok := read(KnockbackRulesName); ok {
 		var k state.KnockbackRulesConfig
-		for _, o := range objects(j["presets"]) {
+		for _, o := range objects(j[jsonkey.Presets]) {
 			d := state.DefaultKnockbackPreset()
 			k.Presets = append(k.Presets, state.KnockbackPreset{
-				Filter: c.filter(o, "filter"), HorizontalPower: c.Float(o, "horizontal_power", d.HorizontalPower),
+				Filter: c.filter(o, jsonkey.Filter), HorizontalPower: c.Float(o, "horizontal_power", d.HorizontalPower),
 				VerticalPower: c.Float(o, "vertical_power", d.VerticalPower), VerticalVelocityCap: c.Float(o, "vertical_velocity_cap", d.VerticalVelocityCap),
 				SlowdownScale:   c.Float(o, "slowdown_scale", d.SlowdownScale),
 				CheckImmersed:   c.Bool(o, "check_if_target_is_immersed_in_water", false),

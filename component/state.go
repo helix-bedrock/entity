@@ -8,6 +8,7 @@ import (
 
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/definition"
+	"github.com/helix-bedrock/entity/jsonkey"
 	"github.com/helix-bedrock/entity/state"
 )
 
@@ -242,10 +243,10 @@ func (c *Context) item(raw json.RawMessage) state.Item {
 		return state.Item{Item: s}
 	}
 	o, err := ParseObject(raw)
-	if err != nil || !o.Has("item") {
+	if err != nil || !o.Has(jsonkey.Item) {
 		return state.Item{Item: strings.TrimSpace(string(raw))}
 	}
-	it := state.Item{Item: first(c.Descriptors(o, "item"))}
+	it := state.Item{Item: first(c.Descriptors(o, jsonkey.Item))}
 	it.Result = first(c.Descriptors(o, "result_item"))
 	return it
 }
@@ -254,9 +255,9 @@ func (c *Context) item(raw json.RawMessage) state.Item {
 // an object with item, growth and result_item.
 func (c *Context) AgeableConfig(j Object) state.AgeableConfig {
 	a := state.DefaultAgeable()
-	a.Duration = c.Float(j, "duration", a.Duration)
-	if j.Has("feed_items") {
-		for _, raw := range rawList(j["feed_items"]) {
+	a.Duration = c.Float(j, jsonkey.Duration, a.Duration)
+	if j.Has(jsonkey.FeedItems) {
+		for _, raw := range rawList(j[jsonkey.FeedItems]) {
 			f := state.FeedItem{Item: c.item(raw), Growth: state.DefaultFeedGrowth()}
 			if o, err := ParseObject(raw); err == nil {
 				f.Growth = c.Float(o, "growth", f.Growth)
@@ -294,14 +295,14 @@ func (c *Context) BreedableConfig(j Object) state.BreedableConfig {
 	b.TransformToItem = c.String(j, "transform_to_item", "")
 	for _, o := range objects(j["environment_requirements"]) {
 		b.Environment = append(b.Environment, state.EnvironmentRequirement{
-			Blocks: c.Descriptors(o, "blocks"), Count: c.Int(o, "count", 0), Radius: c.Float(o, "radius", 0),
+			Blocks: c.Descriptors(o, jsonkey.Blocks), Count: c.Int(o, "count", 0), Radius: c.Float(o, jsonkey.Radius, 0),
 		})
 	}
-	if !j.Has("breeds_with") {
+	if !j.Has(jsonkey.BreedsWith) {
 		return b
 	}
 	var list []json.RawMessage
-	if json.Unmarshal(j["breeds_with"], &list) == nil {
+	if json.Unmarshal(j[jsonkey.BreedsWith], &list) == nil {
 		for _, raw := range list {
 			if o, err := ParseObject(raw); err == nil {
 				b.BreedsWith = append(b.BreedsWith, c.legacyBreedType(o))
@@ -309,7 +310,7 @@ func (c *Context) BreedableConfig(j Object) state.BreedableConfig {
 		}
 		return b
 	}
-	o, err := ParseObject(j["breeds_with"])
+	o, err := ParseObject(j[jsonkey.BreedsWith])
 	if err != nil {
 		c.Warn(fmt.Errorf("breeds_with: %w", err))
 		return b
@@ -389,7 +390,7 @@ func (c *Context) TamemountConfig(j Object) state.TamemountConfig {
 	t.MinTemper = c.Int(j, alias(j, "min_temper", "minTemper"), t.MinTemper)
 	t.MaxTemper = c.Int(j, alias(j, "max_temper", "maxTemper"), t.MaxTemper)
 	t.AttemptTemperMod = c.Int(j, alias(j, "attempt_temper_mod", "attemptTemperMod"), t.AttemptTemperMod)
-	for _, raw := range rawList(j["feed_items"]) {
+	for _, raw := range rawList(j[jsonkey.FeedItems]) {
 		f := state.TemperItem{Item: c.item(raw)}
 		if o, err := ParseObject(raw); err == nil {
 			f.TemperMod = c.Int(o, "temper_mod", 0)
@@ -408,7 +409,7 @@ func (c *Context) TamemountConfig(j Object) state.TamemountConfig {
 // AngryConfig reads minecraft:angry.
 func (c *Context) AngryConfig(j Object) state.AngryConfig {
 	a := state.DefaultAngry()
-	a.Duration = c.Int(j, "duration", a.Duration)
+	a.Duration = c.Int(j, jsonkey.Duration, a.Duration)
 	a.DurationDelta = c.Int(j, alias(j, "duration_delta", "durationDelta"), a.DurationDelta)
 	a.BroadcastAnger = c.Bool(j, alias(j, "broadcast_anger", "broadcastAnger"), a.BroadcastAnger)
 	a.OnAttack = c.Bool(j, "broadcast_anger_on_attack", a.OnAttack)
@@ -417,7 +418,7 @@ func (c *Context) AngryConfig(j Object) state.AngryConfig {
 	a.BroadcastRange = c.Int(j, alias(j, "broadcast_range", "broadcastRange"), a.BroadcastRange)
 	a.BroadcastTargets = c.Descriptors(j, alias(j, "broadcast_targets", "broadcastTargets"))
 	a.BroadcastFilters = c.filter(j, alias(j, "broadcast_filters", "broadcastFilters"))
-	a.Filters = c.filter(j, "filters")
+	a.Filters = c.filter(j, jsonkey.Filters)
 	a.CalmEvent = c.FullTrigger(j, "calm_event")
 	a.Sound = c.Sound(j, "angry_sound", a.Sound)
 	a.SoundInterval = c.Range(j, alias(j, "sound_interval", "soundInterval"), a.SoundInterval)
@@ -428,8 +429,8 @@ func (c *Context) AngryConfig(j Object) state.AngryConfig {
 func (c *Context) HealableConfig(j Object) state.HealableConfig {
 	h := state.DefaultHealable()
 	h.ForceUse = c.Bool(j, "force_use", h.ForceUse)
-	h.Filters = c.filter(j, "filters")
-	for _, raw := range rawList(j["items"]) {
+	h.Filters = c.filter(j, jsonkey.Filters)
+	for _, raw := range rawList(j[jsonkey.Items]) {
 		o, err := ParseObject(raw)
 		if err != nil {
 			c.Warn(fmt.Errorf("items: %w", err))
@@ -438,10 +439,10 @@ func (c *Context) HealableConfig(j Object) state.HealableConfig {
 		it := state.HealItem{Item: c.item(raw), HealAmount: c.Int(o, "heal_amount", 0)}
 		for _, e := range objects(o["effects"]) {
 			eff := state.DefaultHealEffect()
-			eff.Name = c.String(e, "name", "")
-			eff.Duration = c.Int(e, "duration", eff.Duration)
+			eff.Name = c.String(e, jsonkey.Name, "")
+			eff.Duration = c.Int(e, jsonkey.Duration, eff.Duration)
 			eff.Amplifier = c.Int(e, "amplifier", eff.Amplifier)
-			eff.Chance = c.Float(e, "chance", eff.Chance)
+			eff.Chance = c.Float(e, jsonkey.Chance, eff.Chance)
 			it.Effects = append(it.Effects, eff)
 		}
 		h.Items = append(h.Items, it)
@@ -452,13 +453,13 @@ func (c *Context) HealableConfig(j Object) state.HealableConfig {
 // DespawnConfig reads minecraft:despawn.
 func (c *Context) DespawnConfig(j Object) state.DespawnConfig {
 	d := state.DefaultDespawn()
-	d.Filters = c.filter(j, "filters")
+	d.Filters = c.filter(j, jsonkey.Filters)
 	d.RemoveChildEntities = c.Bool(j, "remove_child_entities", d.RemoveChildEntities)
 	if j.Has("despawn_from_distance") {
 		d.FromDistance = true
 		if o, err := ParseObject(j["despawn_from_distance"]); err == nil {
 			d.MinDistance = c.Float(o, "min_distance", d.MinDistance)
-			d.MaxDistance = c.Float(o, "max_distance", d.MaxDistance)
+			d.MaxDistance = c.Float(o, jsonkey.MaxDistance, d.MaxDistance)
 		}
 	}
 	d.FromInactivity = c.Bool(j, "despawn_from_inactivity", d.FromInactivity)

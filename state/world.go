@@ -6,6 +6,8 @@ import (
 
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/definition"
+
+	"github.com/helix-bedrock/helix-data/blockname"
 )
 
 // TeleportConfig is minecraft:teleport. Defaults are 1.21.3's, not re-read
@@ -145,7 +147,7 @@ type TrailConfig struct {
 }
 
 // DefaultTrail is the BDS default.
-func DefaultTrail() TrailConfig { return TrailConfig{Block: "minecraft:air", Spread: 0.25} }
+func DefaultTrail() TrailConfig { return TrailConfig{Block: blockname.Air, Spread: 0.25} }
 
 // ClampOffset is initFromDefinition's clamp.
 func ClampOffset(v behavior.Vec3) behavior.Vec3 {

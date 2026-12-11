@@ -8,7 +8,10 @@ import (
 
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/definition"
+	"github.com/helix-bedrock/entity/jsonkey"
 	"github.com/helix-bedrock/entity/path"
+
+	"github.com/helix-bedrock/helix-data/blockname"
 )
 
 // Object is a component's JSON object: member name to raw value.
@@ -307,7 +310,7 @@ func nameOnly(raw json.RawMessage) (string, bool) {
 		return "", false
 	}
 	var name string
-	if v, ok := o["name"]; !ok || json.Unmarshal(v, &name) != nil {
+	if v, ok := o[jsonkey.Name]; !ok || json.Unmarshal(v, &name) != nil {
 		return "", false
 	}
 	return name, true
@@ -323,7 +326,7 @@ func (c *Context) BlockDescriptors(j Object, k string) []string {
 		}
 		// BDS's block aliases: the files still call the grass block "grass".
 		if list[i] == "minecraft:grass" {
-			list[i] = "minecraft:grass_block"
+			list[i] = blockname.GrassBlock
 		}
 	}
 	return list
@@ -451,8 +454,8 @@ func (c *Context) FilterList(j Object, k string) []behavior.Filter {
 	}
 	var out []behavior.Filter
 	for _, e := range objects(j[k]) {
-		if e.Has("filters") {
-			out = append(out, c.filterOf(e["filters"]))
+		if e.Has(jsonkey.Filters) {
+			out = append(out, c.filterOf(e[jsonkey.Filters]))
 		} else {
 			out = append(out, func(behavior.Mob, behavior.Actor) bool { return true })
 		}
@@ -475,13 +478,13 @@ func (c *Context) EntityTypes(j Object, k string) []behavior.EntityType {
 			MaxHeight:     c.Float(e, "max_height", -1),
 			Reevaluate:    c.Bool(e, "reevaluate_description", false),
 			Priority:      c.Int(e, "priority", 0),
-			Cooldown:      c.Int(e, "cooldown", 0) * ticksPerSecond,
+			Cooldown:      c.Int(e, jsonkey.Cooldown, 0) * ticksPerSecond,
 			MustSeeForget: mustSeeForgetDefault,
-			Filters:       c.Filter(e, "filters"),
+			Filters:       c.Filter(e, jsonkey.Filters),
 		}
-		if e.Has("must_see") {
-			t.MustSee = c.Bool(e, "must_see", false)
-			t.MustSeeForget = c.Int(e, "must_see_forget_duration", mustSeeForgetDefault) * ticksPerSecond
+		if e.Has(jsonkey.MustSee) {
+			t.MustSee = c.Bool(e, jsonkey.MustSee, false)
+			t.MustSeeForget = c.Int(e, jsonkey.MustSeeForgetDuration, mustSeeForgetDefault) * ticksPerSecond
 		}
 		out = append(out, t)
 	}

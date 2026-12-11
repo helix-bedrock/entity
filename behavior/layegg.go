@@ -1,6 +1,10 @@
 package behavior
 
-import "github.com/helix-bedrock/entity/path"
+import (
+	"github.com/helix-bedrock/entity/path"
+
+	"github.com/helix-bedrock/helix-data/blockname"
+)
 
 // The actor flags lay_egg reads and writes.
 const (
@@ -65,7 +69,7 @@ type LayEggConfig struct {
 // DefaultLayEgg returns the goal's BDS defaults.
 func DefaultLayEgg() LayEggConfig {
 	return LayEggConfig{
-		MoveToConfig: DefaultMoveTo(), TargetBlocks: []string{"minecraft:sand"},
+		MoveToConfig: DefaultMoveTo(), TargetBlocks: []string{blockname.Sand},
 		MaterialsAbove: []path.Material{path.MaterialAir}, UseDefaultAnimation: true, LaySeconds: 10,
 		EggType: turtleEggName, LaySound: soundLayEgg,
 	}

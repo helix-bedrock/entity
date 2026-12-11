@@ -1,5 +1,7 @@
 package behavior
 
+import "github.com/helix-bedrock/helix-data/blockname"
+
 // The eat_block numbers.
 const (
 	actorEventEatGrass = 10 // the head-down eating animation
@@ -41,9 +43,9 @@ type EatBlockConfig struct {
 // "grass", which its block aliases turn into grass_block.
 func DefaultEatBlock() EatBlockConfig {
 	return EatBlockConfig{TimeUntilEat: 1.8, SuccessChanceValue: 0.02, Pairs: []EatAndReplace{
-		{Eat: "minecraft:grass_block", Replace: "minecraft:dirt"},
-		{Eat: "minecraft:short_grass", Replace: airName},
-		{Eat: "minecraft:fern", Replace: airName},
+		{Eat: blockname.GrassBlock, Replace: blockname.Dirt},
+		{Eat: blockname.ShortGrass, Replace: airName},
+		{Eat: blockname.Fern, Replace: airName},
 	}}
 }
 

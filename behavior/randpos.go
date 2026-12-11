@@ -4,6 +4,10 @@ import (
 	"slices"
 
 	"github.com/helix-bedrock/entity/path"
+
+	"github.com/helix-bedrock/helix-data/blockname"
+
+	"github.com/helix-bedrock/helix-data/entityname"
 )
 
 // scoreFloor is the starting best score of the position searches.
@@ -286,14 +290,14 @@ func DefaultWalkBlocks() WalkBlocks {
 		perch = append(perch, "minecraft:"+wood+"_wood", "minecraft:stripped_"+wood+"_wood")
 	}
 	return WalkBlocks{
-		Grass:    []string{"minecraft:grass_block"},
-		Magma:    []string{"minecraft:magma"},
-		Mycelium: []string{"minecraft:mycelium"},
-		Water:    []string{"minecraft:water", "minecraft:flowing_water"},
-		Air:      []string{"minecraft:air"},
+		Grass:    []string{blockname.GrassBlock},
+		Magma:    []string{blockname.Magma},
+		Mycelium: []string{blockname.Mycelium},
+		Water:    []string{blockname.Water, blockname.FlowingWater},
+		Air:      []string{blockname.Air},
 		Perch:    perch,
-		Hideout: []string{"minecraft:stone", "minecraft:granite", "minecraft:polished_granite", "minecraft:diorite",
-			"minecraft:polished_diorite", "minecraft:andesite", "minecraft:polished_andesite"},
+		Hideout: []string{blockname.Stone, blockname.Granite, blockname.PolishedGranite, blockname.Diorite,
+			blockname.PolishedDiorite, blockname.Andesite, blockname.PolishedAndesite},
 		Lava: path.MaterialLava, TurtleWater: path.MaterialWater,
 		TurtleBase: 3, TurtleTop: 9, Prefer: 10, Avoid: -0.5,
 	}
@@ -304,35 +308,35 @@ func DefaultWalkBlocks() WalkBlocks {
 // by the component oracle. Identifiers not listed are plain Mobs.
 func WalkKindOf(id string) WalkKind {
 	switch id {
-	case "minecraft:cow", "minecraft:chicken", "minecraft:pig", "minecraft:sheep", "minecraft:wolf",
-		"minecraft:rabbit", "minecraft:ocelot", "minecraft:cat", "minecraft:llama", "minecraft:trader_llama",
-		"minecraft:polar_bear", "minecraft:panda", "minecraft:bee", "minecraft:goat", "minecraft:camel",
-		"minecraft:sniffer", "minecraft:armadillo", "minecraft:horse", "minecraft:donkey", "minecraft:mule",
-		"minecraft:skeleton_horse", "minecraft:zombie_horse", "minecraft:fox", "minecraft:frog",
-		"minecraft:happy_ghast":
+	case entityname.Cow, entityname.Chicken, entityname.Pig, entityname.Sheep, entityname.Wolf,
+		entityname.Rabbit, entityname.Ocelot, entityname.Cat, entityname.Llama, entityname.TraderLlama,
+		entityname.PolarBear, entityname.Panda, entityname.Bee, entityname.Goat, entityname.Camel,
+		entityname.Sniffer, entityname.Armadillo, entityname.Horse, entityname.Donkey, entityname.Mule,
+		entityname.SkeletonHorse, entityname.ZombieHorse, entityname.Fox, entityname.Frog,
+		entityname.HappyGhast:
 		return WalkAnimal
-	case "minecraft:zombie", "minecraft:husk", "minecraft:drowned", "minecraft:zombie_villager",
-		"minecraft:zombie_villager_v2", "minecraft:skeleton", "minecraft:stray", "minecraft:wither_skeleton",
-		"minecraft:bogged", "minecraft:parched", "minecraft:spider", "minecraft:cave_spider", "minecraft:creeper",
-		"minecraft:enderman", "minecraft:endermite", "minecraft:witch", "minecraft:blaze", "minecraft:breeze",
-		"minecraft:creaking", "minecraft:zoglin", "minecraft:zombie_pigman", "minecraft:piglin",
-		"minecraft:piglin_brute", "minecraft:evocation_illager", "minecraft:vex", "minecraft:ravager",
-		"minecraft:guardian", "minecraft:elder_guardian", "minecraft:phantom", "minecraft:warden",
-		"minecraft:wither", "minecraft:ender_dragon", "minecraft:frostbite":
+	case entityname.Zombie, entityname.Husk, entityname.Drowned, entityname.ZombieVillager,
+		entityname.ZombieVillagerV2, entityname.Skeleton, entityname.Stray, entityname.WitherSkeleton,
+		entityname.Bogged, entityname.Parched, entityname.Spider, entityname.CaveSpider, entityname.Creeper,
+		entityname.Enderman, entityname.Endermite, entityname.Witch, entityname.Blaze, entityname.Breeze,
+		entityname.Creaking, entityname.Zoglin, entityname.ZombiePigman, entityname.Piglin,
+		entityname.PiglinBrute, entityname.EvocationIllager, entityname.Vex, entityname.Ravager,
+		entityname.Guardian, entityname.ElderGuardian, entityname.Phantom, entityname.Warden,
+		entityname.Wither, entityname.EnderDragon, entityname.Frostbite:
 		return WalkMonster
-	case "minecraft:silverfish":
+	case entityname.Silverfish:
 		return WalkSilverfish
-	case "minecraft:slime", "minecraft:magma_cube", "minecraft:sulfur_cube":
+	case entityname.Slime, entityname.MagmaCube, entityname.SulfurCube:
 		return WalkSlime
-	case "minecraft:strider":
+	case entityname.Strider:
 		return WalkStrider
-	case "minecraft:turtle":
+	case entityname.Turtle:
 		return WalkTurtle
-	case "minecraft:dolphin":
+	case entityname.Dolphin:
 		return WalkDolphin
-	case "minecraft:mooshroom":
+	case entityname.Mooshroom:
 		return WalkMooshroom
-	case "minecraft:parrot":
+	case entityname.Parrot:
 		return WalkParrot
 	}
 	// The camel husk is a Camel, whose version scores 0 for it.
