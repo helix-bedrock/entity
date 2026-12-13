@@ -14,6 +14,7 @@ import (
 type flat struct {
 	player path.Vec3
 	mobs   []*fakeMob
+	areas  []Area
 }
 
 const ground = 64
@@ -33,6 +34,7 @@ func (f *flat) Loaded(path.Pos) bool                 { return true }
 func (f *flat) TickedRecently(int32, int32) bool     { return true }
 func (f *flat) InAncientCity(path.Pos) bool          { return false }
 func (f *flat) StructureSpawns(path.Pos) bool        { return false }
+func (f *flat) SpawnAreas(int32, int32) []Area       { return f.areas }
 func (f *flat) MobEvent(string) bool                 { return true }
 func (f *flat) PlayerInVillage(path.Pos, int32) bool { return false }
 func (f *flat) Light(p path.Pos) (uint8, uint8) {
@@ -204,5 +206,32 @@ func BenchmarkTickChunk(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		s.TickChunk(w, lv, r, 0, 0)
+	}
+}
+
+// TestOutpostAreaSpawns runs a chunk holding an outpost area in daylight: pillagers spawn at
+// the area's middle column, on the block corner, and stop at the cap of 7, as in BDS.
+func TestOutpostAreaSpawns(t *testing.T) {
+	rules, biomes := vanilla(t)
+	s := New(rules, biomes).NewState()
+	w := &flat{player: path.Vec3{X: 8, Y: ground + 1, Z: 40},
+		areas: []Area{{MinX: 0, MinY: ground - 2, MinZ: 0, MaxX: 15, MaxY: ground + 20, MaxZ: 15, Type: AreaOutpost}}}
+	lv := &Level{MobSpawning: true, TickRange: 4, Difficulty: 2, Time: 1000, DayTime: 6000}
+	r := pcg{rand.New(rand.NewPCG(3, 4))}
+	for range 100000 {
+		s.TickChunk(w, lv, r, 0, 0)
+	}
+	var pillagers int
+	for _, m := range w.mobs {
+		if m.id != "minecraft:pillager" {
+			continue
+		}
+		pillagers++
+		if m.pos != (path.Vec3{X: 8, Y: ground + 1, Z: 8}) {
+			t.Fatalf("pillager at %v, want the corner of block 8, %d, 8", m.pos, ground+1)
+		}
+	}
+	if pillagers == 0 || pillagers > 7 {
+		t.Fatalf("%d pillagers, want 1 to the cap of 7", pillagers)
 	}
 }

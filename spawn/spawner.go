@@ -11,6 +11,7 @@ package spawn
 import (
 	"math"
 	"sync"
+	"sync/atomic"
 
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/path"
@@ -52,6 +53,9 @@ type Spawner struct {
 	// identifier may not spawn again. BDS keeps them per level, so every
 	// State shares them.
 	delays *delays
+	// areas is the structure spawn areas' spawning (SetAreaSpawns), DefaultAreaSpawns
+	// to begin with.
+	areas atomic.Pointer[AreaSpawns]
 }
 
 // delays are the delay_filter timers, guarded because States that tick in
@@ -88,6 +92,7 @@ func New(rules *Rules, biomes []BiomeInfo) *Spawner {
 		byBiome: make([][]int32, len(biomes)),
 		delays:  &delays{at: map[string]int64{}},
 	}
+	s.SetAreaSpawns(DefaultAreaSpawns())
 	for id := range biomes {
 		for i := range rules.All {
 			if rules.All[i].biome.test(&biomes[id]) {
@@ -149,6 +154,10 @@ func (s *State) TickChunk(w World, lv *Level, r Rand, cx, cz int32) {
 	c.lava = m1 == MaterialLava && m2 == MaterialLava
 	if !w.Loaded(p) {
 		return
+	}
+	// The structure areas spawn first, from the same column's conditions (BDS 1.21.3).
+	if found {
+		s.structureSpawn(w, lv, r, cx, cz, &c)
 	}
 	if found && !w.StructureSpawns(p) && !w.InAncientCity(p) {
 		s.cluster(w, lv, r, &c)

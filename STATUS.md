@@ -141,7 +141,9 @@ sets that flag is not yet found, so it stays off).
   Projectiles, NPCs, network bandwidth and the player's own values go to the engine as written.
 - **Spawning:** `spawn` is the BDS natural spawner: the per-chunk tick, floor search, population
   caps, spawn rules (biome filters, herds, permutes, delays, density) and each mob class's own
-  spawn check.
+  spawn check; structure spawn areas (fortress, swamp hut, monument, outpost: `areas.go`,
+  read from BDS 1.21.3, numbers not found in 1.26.70; the captain's cap counts every pillager,
+  unverified).
 - **Entity packets:** `netsync` has BDS 1.26.60's network rules as functions (rotation bytes,
   the significance check, the MoveActorDelta header, the distance throttle, the 57-chunk view
   area), builders for every entity packet, and an optional `Sync` that keeps what each player last
@@ -168,7 +170,7 @@ sets that flag is not yet found, so it stays off).
   values. Not yet checked against BDS packet by packet in a capture.
 - **Physics:** vehicles and gliding. The engine works out the push of a water current
   (`Body.UpdateLiquid` gives it the boxes to look in).
-- **Spawning:** structure spawn lists, phantoms, the zombie special case and the delay filter's
+- **Spawning:** phantoms, the zombie special case and the delay filter's
   first value. BDS's two random streams are one `Rand` here, and the Guardian sky check uses sky
   light.
 - **Small gaps in built goals:** the panic start component, the float rider component,

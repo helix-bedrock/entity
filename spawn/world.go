@@ -128,6 +128,9 @@ type World interface {
 	// own spawn list (witch huts, monuments, fortresses, outposts). The
 	// spawner skips those positions.
 	StructureSpawns(p path.Pos) bool
+	// SpawnAreas returns the structure spawn areas of chunk (cx, cz), clipped to it; the
+	// spawner only reads the slice, during the call that asked for it.
+	SpawnAreas(cx, cz int32) []Area
 	// Mobs calls f for every live mob in the chunks from (minX, minZ) to
 	// (maxX, maxZ) inclusive, with its identifier and whether it spawned
 	// on the surface.

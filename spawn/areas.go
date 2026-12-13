@@ -1,0 +1,244 @@
+package spawn
+
+import (
+	"math"
+
+	"github.com/helix-bedrock/entity/path"
+)
+
+// Structure spawn areas: boxes some structures leave in the chunks they cover, where the
+// spawner keeps spawning the structure's own mobs (BDS's hardcoded spawn areas). Killing
+// the mobs does not empty an area. Read from BDS 1.21.3; the numbers were not found in
+// 1.26.70's code, which saves the boxes no longer, so the engine rebuilds them from the
+// structure when a chunk loads (World.SpawnAreas).
+
+// AreaType is the structure a spawn area belongs to, numbered as BDS numbers it.
+type AreaType uint8
+
+// The area types BDS uses.
+const (
+	// AreaFortress is a nether fortress piece.
+	AreaFortress AreaType = 1
+	// AreaSwampHut is a swamp hut.
+	AreaSwampHut AreaType = 2
+	// AreaMonument is an ocean monument piece.
+	AreaMonument AreaType = 3
+	// AreaOutpost is a pillager outpost's watchtower.
+	AreaOutpost AreaType = 5
+)
+
+// Area is one structure spawn area of a chunk: a box in block coordinates, both corners
+// inside, clipped to the chunk.
+type Area struct {
+	// MinX, MinY, MinZ is the lowest corner.
+	MinX, MinY, MinZ int32
+	// MaxX, MaxY, MaxZ is the highest corner.
+	MaxX, MaxY, MaxZ int32
+	// Type is the structure the area belongs to.
+	Type AreaType
+}
+
+// AreaMob is one mob an area type may spawn.
+type AreaMob struct {
+	// Rule holds the mob's identifier, pool, herd size (one Herds entry, its Event run on
+	// every mob of the herd), whether it spawns under water, and the player distances
+	// the position check uses (BDS: 24 to 128, capped at 44 at a tick range of 4).
+	Rule Rule
+	// Weight is the mob's share of the area's weighted pick.
+	Weight int32
+	// Cap is the most mobs of this identifier, counted in the 9×9 chunks around the
+	// ticking chunk, for an area to add more; 0 is no cap of its own.
+	Cap int32
+	// WeatherBrightness, when on, refuses the spawn in a thunderstorm (rain times thunder
+	// above 0.9) unless the ground's brightness less WeatherDarken is within
+	// Rule.BrightnessMin..Rule.BrightnessMax. In any other weather the area spawn sees a
+	// brightness of 0, so the range always passes.
+	WeatherBrightness bool
+	// WeatherDarken is what a thunderstorm takes from the brightness. BDS: 10.
+	WeatherDarken int32
+}
+
+// AreaSpawn is how one area type spawns.
+type AreaSpawn struct {
+	// Mobs is the weighted list.
+	Mobs []AreaMob
+	// Drop is how far under the area's top the ground search starts. BDS: 3 for swamp
+	// huts and outposts, 0 otherwise.
+	Drop int32
+}
+
+// AreaSpawns is every area type's spawning, by type.
+type AreaSpawns map[AreaType]AreaSpawn
+
+// areaRule is a rule for an area mob with BDS's hardcoded settings.
+func areaRule(id string, pool Pool, herdMin, herdMax int32, event string, underwater bool) Rule {
+	r := defaultRule(id, pool)
+	r.Herds = []Herd{{Min: herdMin, Max: herdMax, Event: event}}
+	r.Underwater = underwater
+	r.BrightnessMax = 8
+	return r
+}
+
+// DefaultAreaSpawns is BDS 1.21.3's structure spawning: the fortress's blazes, zombified
+// piglins, magma cubes, skeletons and wither skeletons; the swamp hut's witches; the
+// monument's guardians; the outpost's pillagers and captains (half each), at most 7
+// pillagers and 1 captain around.
+func DefaultAreaSpawns() AreaSpawns {
+	fortress := func(id string, w, lo, hi int32) AreaMob {
+		r := areaRule(id, PoolMonster, lo, hi, "", false)
+		r.BrightnessMax = 15
+		return AreaMob{Rule: r, Weight: w}
+	}
+	return AreaSpawns{
+		AreaFortress: {Mobs: []AreaMob{
+			fortress("minecraft:blaze", 10, 1, 2),
+			fortress("minecraft:zombie_pigman", 5, 2, 3),
+			fortress("minecraft:magma_cube", 3, 2, 3),
+			fortress("minecraft:skeleton", 2, 2, 3),
+			fortress("minecraft:wither_skeleton", 8, 2, 3),
+		}},
+		AreaSwampHut: {Drop: 3, Mobs: []AreaMob{{
+			Rule: areaRule("minecraft:witch", PoolMonster, 1, 1, "", false), Weight: 1,
+			WeatherBrightness: true, WeatherDarken: 10,
+		}}},
+		AreaMonument: {Mobs: []AreaMob{{
+			Rule: areaRule("minecraft:guardian", PoolMonster, 2, 4, "", true), Weight: 1, Cap: 40,
+		}}},
+		AreaOutpost: {Drop: 3, Mobs: []AreaMob{
+			{Rule: areaRule("minecraft:pillager", PoolPillager, 1, 2, "", false), Weight: 1, Cap: 7},
+			{Rule: areaRule("minecraft:pillager", PoolPillager, 1, 1, "minecraft:spawn_as_illager_captain", false), Weight: 1, Cap: 1},
+		}},
+	}
+}
+
+// AreaSpawns returns the structure spawning in use.
+func (s *Spawner) AreaSpawns() AreaSpawns {
+	if a := s.areas.Load(); a != nil {
+		return *a
+	}
+	return nil
+}
+
+// SetAreaSpawns replaces the structure spawning; nil turns it off. Safe while spawning
+// runs: each tick reads the set in use when it starts.
+func (s *Spawner) SetAreaSpawns(a AreaSpawns) { s.areas.Store(&a) }
+
+// structureSpawn is the structure step of a chunk's tick, before its normal cluster: up to
+// half the chunk's areas (at least one), each picked at random, try to spawn at their
+// middle column. c is the tick's random column, whose conditions every area uses.
+func (s *State) structureSpawn(w World, lv *Level, r Rand, cx, cz int32, c *conditions) {
+	areas := w.SpawnAreas(cx, cz)
+	n := int32(len(areas))
+	if n == 0 {
+		return
+	}
+	spawns := s.AreaSpawns()
+	minY, _ := w.HeightRange()
+	for range max(1, n/2) {
+		a := &areas[r.Int(n)]
+		as, ok := spawns[a.Type]
+		if !ok {
+			continue
+		}
+		p := path.Pos{X: a.MinX + (a.MaxX-a.MinX+1)/2, Y: a.MaxY - as.Drop, Z: a.MinZ + (a.MaxZ-a.MinZ+1)/2}
+		if !areaGround(w, &p, c.water, minY) {
+			continue
+		}
+		s.areaSpawn(w, lv, r, a, &as, p, c)
+	}
+}
+
+// areaGround moves p down to the ground an area mob stands on: the first block a mob may
+// stand on, or, when the tick's column is under water, the block under the first two of
+// water (BDS's search as read; a guardian then spawns in the upper of them).
+func areaGround(w World, p *path.Pos, water bool, minY int32) bool {
+	if !water {
+		return findFloor(w, p, false, minY)
+	}
+	for ; p.Y > minY; p.Y-- {
+		if w.Block(*p).Material == MaterialWater && w.Block(path.Pos{X: p.X, Y: p.Y + 1, Z: p.Z}).Material == MaterialWater {
+			p.Y--
+			return true
+		}
+	}
+	return false
+}
+
+// areaSpawn spawns one herd of a's mobs standing on ground.
+func (s *State) areaSpawn(w World, lv *Level, r Rand, a *Area, as *AreaSpawn, ground path.Pos, c *conditions) {
+	if ground.Y < a.MinY || w.Block(ground).Material == MaterialAir || len(as.Mobs) == 0 {
+		return
+	}
+	var total int32
+	for i := range as.Mobs {
+		total += as.Mobs[i].Weight
+	}
+	var m *AreaMob
+	if total > 0 {
+		roll := r.Int(total)
+		for i := range as.Mobs {
+			if roll -= as.Mobs[i].Weight; roll < 0 {
+				m = &as.Mobs[i]
+				break
+			}
+		}
+	}
+	if m == nil {
+		return
+	}
+	rule := &m.Rule
+	herd := Herd{Min: 1, Max: 1}
+	if k := int32(len(rule.Herds)); k > 0 {
+		herd = rule.Herds[r.Int(k)]
+	}
+	f := r.Float()
+	n := herd.Min + int32(math.Round(float64(f*f*float32(herd.Max-herd.Min))))
+	if m.WeatherBrightness && stormy(lv) {
+		b := rawBrightness(w, ground, lv.SkyDarken) - m.WeatherDarken
+		if b < rule.BrightnessMin || b > rule.BrightnessMax {
+			return
+		}
+	}
+	up := path.Pos{X: ground.X, Y: ground.Y + 1, Z: ground.Z}
+	if n <= 0 || !s.placement(w, lv, rule, up) {
+		return
+	}
+	si := surfaceIndex(c.surface)
+	if m.Cap > 0 {
+		have := s.density[0][rule.Identifier] + s.density[1][rule.Identifier]
+		n = min(n, m.Cap-have)
+	}
+	if s.herdTotal+n >= maxHerdTotal+1 {
+		n = max(maxHerdTotal-s.herdTotal, 0)
+	}
+	// Every mob of the herd stands on the block's corner, as BDS builds the position from
+	// the block's coordinates.
+	pos := path.Vec3{X: float32(up.X), Y: float32(up.Y), Z: float32(up.Z)}
+	for ; n > 0; n-- {
+		if !s.areaCapOK(lv, rule, si) {
+			continue
+		}
+		mob := w.NewMob(rule.Identifier, pos, c.surface)
+		if mob == nil || !checkSpawn(w, lv, r, rule.Identifier, mob) {
+			continue
+		}
+		mob.Add()
+		if herd.Event != "" {
+			mob.Event(herd.Event)
+		}
+		if p := s.rules.Pool(rule.Identifier); p != PoolNone {
+			s.counts[si][p]++
+		}
+		s.density[si][rule.Identifier]++
+		s.herdTotal++
+	}
+}
+
+// areaCapOK is the pool cap as the area spawn applies it: one more than a cluster may
+// reach.
+func (s *State) areaCapOK(lv *Level, rule *Rule, si int) bool {
+	if rule.Pool == PoolNone || int(lv.Dimension) >= len(caps) {
+		return false
+	}
+	return s.counts[si][rule.Pool] < caps[lv.Dimension][si][rule.Pool]+1
+}
