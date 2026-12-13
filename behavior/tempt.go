@@ -7,6 +7,7 @@ const (
 	temptCooldown      = 100 // ticks before a mob can be tempted again
 	temptRadius        = 16  // within_radius when it is 0 or less
 	temptStop          = 1.5 // stop_distance when it is negative
+	temptPersistReach  = 1.5 // PersistReach's BDS default, in blocks
 	temptScareDist2    = 36  // the player is close enough to scare the mob
 	temptScareMove2    = 0.01
 	temptScareTurn     = 5
@@ -33,6 +34,9 @@ type TemptConfig struct {
 	SoundInterval Range[float32]
 	OnTemptStart  string
 	OnTemptEnd    string
+	// PersistReach is how far, past half the mob's and player's widths, a tempted mob
+	// must be from the player to become persistent (never despawn). BDS: 1.5 blocks.
+	PersistReach float32 `json:"-"`
 }
 
 // DefaultTempt returns BDS 1.26.60's tempt defaults (TemptBaseGoal
@@ -40,7 +44,7 @@ type TemptConfig struct {
 // and a 3 to 8 second sound interval. The interval matters without a sound
 // too: the goal still draws a random number each time it runs out.
 func DefaultTempt() TemptConfig {
-	return TemptConfig{SpeedMultiplier: 1, StopDistance: temptStop, Sound: NoSound,
+	return TemptConfig{SpeedMultiplier: 1, StopDistance: temptStop, Sound: NoSound, PersistReach: temptPersistReach,
 		SoundInterval: Range[float32]{Min: temptSoundMin, Max: temptSoundMax}}
 }
 
@@ -115,6 +119,13 @@ func (g *Tempt) CanUse() bool {
 		return false
 	}
 	g.player = found.ID()
+	// BDS makes a mob following its food persistent once it is farther than half their
+	// widths plus PersistReach from the player, so a led herd never despawns.
+	mb, pb := g.mob.Box(), found.Box()
+	reach := ((mb.Max.X-mb.Min.X)+(pb.Max.X-pb.Min.X))/2 + g.cfg.PersistReach
+	if best > reach*reach {
+		g.mob.SetPersistent()
+	}
 	return true
 }
 

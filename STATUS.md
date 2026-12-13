@@ -1,6 +1,6 @@
 # What entity does
 
-Status as of 2026-12-10: **the AI core runs, all 178 vanilla goals are built** (BDS lists 7 more names it no longer runs),
+Status as of 2026-12-13: **the AI core runs, all 178 vanilla goals are built** (BDS lists 7 more names it no longer runs),
 entity definitions load and run their events, a mob's goals are built from its definition, its sensors and timers fire
 its events, and its own state (age, breeding, taming, anger, healing, despawning, interactions, riding, transforming,
 breathing, burning, leashing, attack cooldowns, floating, pushing and rail sensing, timers, teleporting, trails, area
@@ -193,7 +193,7 @@ sets that flag is not yet found, so it stays off).
 | Navigation (all seven types) | ✅ done |
 | Move controls, physics | 🟡 done except vehicles and gliding |
 | Wandering: random_stroll, random_swim, random_fly, random_breach, random_hover, float_wander, swim_idle, swim_wander, random_look_around (and _and_sit), random_sitting | ✅ written from BDS |
-| Following: follow_owner, follow_parent, follow_mob, teleport_to_owner, tempt, mount_pathing | ✅ written from BDS |
+| Following: follow_owner, follow_parent, follow_mob, teleport_to_owner, tempt, mount_pathing | ✅ written from BDS (tempt makes a following mob persistent, as BDS) |
 | Looking: look_at_player, look_at_entity, look_at_target, look_at_trading_player | ✅ written from BDS |
 | Survival: panic, float, swim_up_for_breath, flee_sun, restrict_sun, avoid_mob_type, avoid_block, run_around_like_crazy | 🟡 written from BDS; panic and float miss one component each |
 | Moving to places: move_to_water, _lava, _liquid, _land, _block, _random_block, move_towards_target, move_towards_home/dwelling_restriction, stomp_turtle_egg | ✅ written from BDS |
