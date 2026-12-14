@@ -144,8 +144,8 @@ type rawFile struct {
 	} `json:"minecraft:spawn_rules"`
 }
 
-// Load reads helix-data's spawn_rules.json: an object of identifier to
-// spawn rules file. Files are taken in identifier order.
+// Load reads the spawn_rules table of helix-data's entities.json (see the
+// entitytable package): an object of identifier to spawn rules file. Files are taken in identifier order.
 func Load(data []byte) (*Rules, error) {
 	var files map[string]rawFile
 	if err := json.Unmarshal(data, &files); err != nil {

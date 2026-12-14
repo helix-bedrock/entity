@@ -1,11 +1,11 @@
 package spawn
 
 import (
-	"io/fs"
 	"math/rand/v2"
 	"testing"
 
 	files "github.com/helix-bedrock/helix-data/data/files"
+	"github.com/helix-bedrock/helix-data/entitytable"
 
 	"github.com/helix-bedrock/entity/path"
 )
@@ -86,7 +86,7 @@ func (p pcg) Float() float32    { return p.r.Float32() }
 
 func vanilla(t testing.TB) (*Rules, []BiomeInfo) {
 	t.Helper()
-	data, err := fs.ReadFile(files.Files(), "spawn_rules.json")
+	data, err := entitytable.Doc(entitytable.TableSpawnRules)
 	if err != nil {
 		t.Fatal(err)
 	}

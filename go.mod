@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/go-gl/mathgl v1.2.0
-	github.com/helix-bedrock/helix-data v0.0.0-20261214200131-eed095c12dac
+	github.com/helix-bedrock/helix-data v0.0.0-20261214202452-edfd48a87d11
 	github.com/helix-bedrock/protocol v0.0.0-20261209024142-643f1cc6d024
 )
 
