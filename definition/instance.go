@@ -73,7 +73,9 @@ type guardKey struct{ event, nameTag string }
 
 // StackEntry is one step of an actor's group stack, as BDS saves it.
 type StackEntry struct {
+	// Group is the component group's name, as the entity's file names it.
 	Group string
+	// Added is true when the step added the group, false when it removed it.
 	Added bool
 }
 
@@ -289,13 +291,22 @@ func (in *Instance) RemoveGroup(name string) {
 }
 
 // Stack returns the groups added and removed after the base components, in
-// order.
+// order, in a new slice.
 func (in *Instance) Stack() []StackEntry {
-	out := make([]StackEntry, 0, len(in.stack.entries))
-	for _, e := range in.stack.entries[1:] {
-		out = append(out, StackEntry{Group: e.name, Added: e.added})
+	return in.AppendStack(make([]StackEntry, 0, len(in.stack.entries)))
+}
+
+// AppendStack appends the groups added and removed after the base components,
+// in order, to dst and returns it: Stack for a caller that reuses its buffer,
+// so it allocates only when dst grows.
+func (in *Instance) AppendStack(dst []StackEntry) []StackEntry {
+	if len(in.stack.entries) < 2 {
+		return dst
 	}
-	return out
+	for _, e := range in.stack.entries[1:] {
+		dst = append(dst, StackEntry{Group: e.name, Added: e.added})
+	}
+	return dst
 }
 
 // SetStack replaces the groups after the base components, as loading a save
