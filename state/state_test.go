@@ -534,6 +534,7 @@ func TestSetFlags(t *testing.T) {
 
 func (m *mob) Hurt(cause int, _ float32)   { m.hurts = append(m.hurts, cause) }
 func (m *mob) SetOnFire(s int32)           { m.fire = s }
+func (m *mob) OnFire() bool                { return m.fire > 0 }
 func (m *mob) CanSeeDaylight() bool        { return m.day }
 func (m *mob) InWaterOrRain() bool         { return false }
 func (m *mob) InPowderSnow() bool          { return false }

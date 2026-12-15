@@ -77,6 +77,17 @@ func TestBurnsInDaylight(t *testing.T) {
 	if m.fire != 8 {
 		t.Errorf("fire %d", m.fire)
 	}
+	// A burning mob is not lit again, so the fire runs out first, as BDS.
+	m.fire = 3
+	b.Tick(env)
+	if m.fire != 3 {
+		t.Errorf("topped up a burning mob: fire %d", m.fire)
+	}
+	m.fire = 0
+	b.Tick(env)
+	if m.fire != 8 {
+		t.Errorf("not lit again once out: fire %d", m.fire)
+	}
 }
 
 func trigF(event string, f *definition.Filter) *definition.Trigger {

@@ -67,8 +67,8 @@ func (h *HurtOnCondition) fire(cause int) bool {
 	return false
 }
 
-// flagFireImmune is the actor flag of a fire-immune mob. BDS's test here
-// is a call (160) taken as this flag.
+// flagFireImmune is the actor flag of a fire-immune mob, which hurt_on_condition's fire
+// causes and burns_in_daylight skip, as BDS.
 const flagFireImmune = 50
 
 // BreathableConfig is minecraft:breathable.
@@ -307,13 +307,14 @@ func (b *BurnsInDaylight) Config() BurnsInDaylightConfig { return b.cfg }
 // SetConfig changes the settings.
 func (b *BurnsInDaylight) SetConfig(c BurnsInDaylightConfig) { b.cfg = c }
 
-// Tick sets the mob on fire in daylight: by day, alive, not fire immune,
-// not in water, rain or powder snow, nothing in the protection slot, and
-// seeing the sky. BDS also tests a call (408) whose meaning was not
-// read, and its day test (a level call, bit 0) is taken as World.IsDay.
+// Tick sets the mob on fire in daylight, matching BDS: by day, alive, not
+// fire immune, not already on fire (so the burn is not topped up each tick:
+// it runs out and is lit again while the mob stays in the sun), not in water,
+// rain or powder snow, nothing in the protection slot, and seeing daylight
+// (the engine's brightness and sky test).
 func (b *BurnsInDaylight) Tick(env *Env) {
 	m := env.Self
-	if !env.World.IsDay() || !m.Alive() || m.Flag(flagFireImmune) || m.InWaterOrRain() {
+	if !env.World.IsDay() || !m.Alive() || m.Flag(flagFireImmune) || m.OnFire() || m.InWaterOrRain() {
 		return
 	}
 	if !m.SlotEmpty(b.cfg.ProtectionSlot) || m.InPowderSnow() || !m.CanSeeDaylight() {
