@@ -135,14 +135,14 @@ type Breather interface {
 	Hurt(cause int, amount float32)
 	// SetAirSupply sets the air supply and the maximum (actor data 7 and 42).
 	SetAirSupply(air, maxAir int16)
+	// LevelEventData broadcasts a level event at p with data, to everyone near the entity.
+	LevelEventData(id int32, p behavior.Vec3, data int32)
 }
 
 // BreathWorld is what of the world the breathable component reads.
 type BreathWorld interface {
 	// Random is the level's random.
 	Random() behavior.Random
-	// LevelEvent sends a level event at p.
-	LevelEvent(id int32, p behavior.Vec3, block string)
 }
 
 // NewBreathable makes the component with a full air supply and sets the
@@ -225,9 +225,14 @@ func (b *Breathable) Tick(env *Env, invulnerable bool) {
 
 // TickFor updates the air supply as BDS 1.26.60's tick. An entity that breathes
 // refills its air, at once or over inhale_time. One that does not, in any medium it cannot
-// breathe, loses one air a tick (one in respiration + 1 ticks with Respiration armour), sends
-// bubbles with its head under water, and once its air is down to suffocate_time is hurt for 2,
-// drowning with its head under water and suffocating otherwise, and its air goes back to 0.
+// breathe, sends the bubbles every tick while its head is under water and generates_bubbles
+// is on (level event 2015 with data 8 at the head, for mobs and players alike: the client
+// draws the bubble cloud from it), then loses one air a tick (while it has air left, one in
+// respiration + 1 ticks with Respiration armour), and once its air is down to suffocate_time
+// is hurt for 2, drowning with its head under water and suffocating otherwise, and its air
+// goes back to 0. So a mob drowns, and bubbles, exactly when its breathable settings leave it
+// unable to breathe in water: a creeper (breathes_water off) does, a zombie (breathes_water
+// on) never does.
 // invulnerable is a player in creative or with the invulnerable ability, who always breathes.
 //
 // Not done: BDS keeps the air of an entity that is in a bubble column (a component read at
@@ -259,9 +264,9 @@ func (b *Breathable) TickFor(m Breather, w BreathWorld, invulnerable bool) {
 	} else {
 		n := m.Respiration() + 1
 		if under && b.cfg.GeneratesBubbles {
-			w.LevelEvent(b.cfg.BubbleEvent, m.AttachPos(AttachHead), "")
+			m.LevelEventData(b.cfg.BubbleEvent, m.AttachPos(AttachHead), b.cfg.BubbleData)
 		}
-		if w.Random().NextInt(n) == 0 {
+		if air <= 0 || w.Random().NextInt(n) == 0 {
 			air--
 		}
 		if int32(air) <= b.cfg.SuffocateTime*ticksPerSecond {

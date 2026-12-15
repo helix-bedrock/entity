@@ -114,6 +114,9 @@ type Mob interface {
 	// SetAirSupply sets the air supply and the maximum (actor data 7 and
 	// 42).
 	SetAirSupply(air, maxAir int16)
+	// LevelEventData broadcasts a level event at p with data (the breathable
+	// component's bubbles).
+	LevelEventData(id int32, p behavior.Vec3, data int32)
 	// LeashHolder is the entity holding the mob's leash, behavior.NoID
 	// when it is not leashed; SetLeashHolder ties the leash to one.
 	LeashHolder() behavior.ID

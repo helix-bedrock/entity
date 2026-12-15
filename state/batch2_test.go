@@ -43,11 +43,26 @@ func TestBreathable(t *testing.T) {
 	if b.Air() != 0 || !slices.Equal(m.hurts, []int{c.DrownCause}) || m.flags[flagBreathing] {
 		t.Fatalf("drowning: air %d hurts %v", b.Air(), m.hurts)
 	}
+	// Every drowning tick sends the bubbles, data 8 as BDS.
+	if len(m.bubbles) != 20 || m.bubbles[0] != c.BubbleData || c.BubbleData != 8 {
+		t.Fatalf("bubbles %v", m.bubbles)
+	}
 	m.medium, m.under = MediumAir, false
 	b.Tick(env, false)
 	if b.Air() != 20 || !m.flags[flagBreathing] {
 		t.Errorf("refill: air %d", b.Air())
 	}
+	// One that breathes water (a zombie) neither loses air nor bubbles under water.
+	m.bubbles = nil
+	c.BreathesWater = true
+	z := NewBreathable(c, m)
+	m.medium, m.under = MediumWater, true
+	z.Tick(env, false)
+	if z.Air() != 20 || len(m.bubbles) != 0 || !m.flags[flagBreathing] {
+		t.Errorf("breathes water: air %d bubbles %v", z.Air(), m.bubbles)
+	}
+	c.BreathesWater = false
+	m.medium, m.under = MediumAir, false
 	// Inhaling refills total_supply / inhale_time a tick.
 	c.TotalSupply, c.InhaleTime = 10, 2
 	b2 := NewBreathable(c, m)

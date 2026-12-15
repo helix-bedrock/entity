@@ -79,6 +79,7 @@ type mob struct {
 	medium     Medium
 	under      bool
 	air        int16
+	bubbles    []int32
 	day        bool
 	vehicle    behavior.ID
 }
@@ -542,9 +543,14 @@ func (m *mob) SlotEmpty(string) bool       { return true }
 func (m *mob) Breath(_, _ []string) Medium { return m.medium }
 func (m *mob) Respiration() int32          { return 0 }
 func (m *mob) SetAirSupply(air, _ int16)   { m.air = air }
-func (m *mob) HasEffect(int) bool          { return false }
-func (m *mob) UnderWater() bool            { return m.under }
-func (m *mob) Vehicle() behavior.ID        { return m.vehicle }
+
+// LevelEventData keeps the data of each level event the mob sends (the bubbles).
+func (m *mob) LevelEventData(_ int32, _ behavior.Vec3, data int32) {
+	m.bubbles = append(m.bubbles, data)
+}
+func (m *mob) HasEffect(int) bool   { return false }
+func (m *mob) UnderWater() bool     { return m.under }
+func (m *mob) Vehicle() behavior.ID { return m.vehicle }
 
 func (w *world) IsDay() bool                             { return true }
 func (w *world) LevelEvent(int32, behavior.Vec3, string) {}
