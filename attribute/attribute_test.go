@@ -61,3 +61,16 @@ func TestFreeValueAndMax(t *testing.T) {
 		t.Errorf("a saved max raised the maximum: max %v value %v", h.Max(), h.Value())
 	}
 }
+
+// A name UUID carries version 3 and the RFC variant in BDS's halves, and is the same for the
+// same name.
+func TestNameUUID(t *testing.T) {
+	u := NameUUID("knockback_modifier_3")
+	most, least := u.Halves()
+	if most>>12&0xF != 3 || uint64(least)>>62 != 2 {
+		t.Errorf("version or variant wrong: %v", u)
+	}
+	if NameUUID("knockback_modifier_3") != u || NameUUID("knockback_modifier_2") == u {
+		t.Error("name UUID not stable per name")
+	}
+}

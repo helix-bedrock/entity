@@ -196,11 +196,17 @@ func (s *State) areaSpawn(w World, lv *Level, r Rand, a *Area, as *AreaSpawn, gr
 	if m.WeatherBrightness && stormy(lv) {
 		b := rawBrightness(w, ground, lv.SkyDarken) - m.WeatherDarken
 		if b < rule.BrightnessMin || b > rule.BrightnessMax {
+			s.trackUp(ground, rule.Identifier, FailBright)
 			return
 		}
 	}
 	up := path.Pos{X: ground.X, Y: ground.Y + 1, Z: ground.Z}
-	if n <= 0 || !s.placement(w, lv, rule, up) {
+	if n <= 0 {
+		s.track(up, rule.Identifier, FailDensity)
+		return
+	}
+	if o := s.placement(w, lv, rule, up); o != Spawned {
+		s.track(up, rule.Identifier, o)
 		return
 	}
 	si := surfaceIndex(c.surface)
@@ -211,18 +217,28 @@ func (s *State) areaSpawn(w World, lv *Level, r Rand, a *Area, as *AreaSpawn, gr
 	if s.herdTotal+n >= maxHerdTotal+1 {
 		n = max(maxHerdTotal-s.herdTotal, 0)
 	}
+	if n <= 0 {
+		s.track(up, rule.Identifier, FailDensity)
+	}
 	// Every mob of the herd stands on the block's corner, as BDS builds the position from
 	// the block's coordinates.
 	pos := path.Vec3{X: float32(up.X), Y: float32(up.Y), Z: float32(up.Z)}
 	for ; n > 0; n-- {
 		if !s.areaCapOK(lv, rule, si) {
+			s.track(up, rule.Identifier, FailMobCap)
 			continue
 		}
 		mob := w.NewMob(rule.Identifier, pos, c.surface)
-		if mob == nil || !checkSpawn(w, lv, r, rule.Identifier, mob) {
+		if mob == nil {
+			s.track(up, rule.Identifier, FailNoMob)
+			continue
+		}
+		if o := checkWhy(w, lv, r, rule.Identifier, mob); o != Spawned {
+			s.track(up, rule.Identifier, o)
 			continue
 		}
 		mob.Add()
+		s.track(up, rule.Identifier, Spawned)
 		if herd.Event != "" {
 			mob.Event(herd.Event)
 		}

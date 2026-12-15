@@ -123,46 +123,69 @@ func CheckSpawnRules(w World, lv *Level, r Rand, typ string, m Mob) bool {
 
 // checkSpawn is the mob's own natural spawn check, run before it is added.
 func checkSpawn(w World, lv *Level, r Rand, typ string, m Mob) bool {
+	return checkWhy(w, lv, r, typ, m) == Spawned
+}
+
+// checkWhy is checkSpawn with the check that refused: Spawned when the mob may spawn, else
+// the failing check's outcome. It makes the same checks and random draws as BDS, in its
+// order.
+func checkWhy(w World, lv *Level, r Rand, typ string, m Mob) Outcome {
 	c := classOf(typ)
 	switch c {
 	case classAlways:
-		return true
+		return Spawned
 	case classShulker:
-		s, ok := m.(ShulkerMob)
-		return !ok || !s.ShulkerBlocked()
+		if s, ok := m.(ShulkerMob); ok && s.ShulkerBlocked() {
+			return FailNoSpace
+		}
+		return Spawned
 	case classWater:
-		return waterCheck(w, r, m)
+		return pass(waterCheck(w, r, m), FailLiquid)
 	case classGuardian:
 		if r.Int(20) == 0 {
-			return true
+			return Spawned
 		}
 		// BDS asks whether the position sees the sky.
 		sky, _ := w.Light(floorPos(m.Pos()))
-		return sky < 15
+		return pass(sky < 15, FailBright)
 	case classPigZombie:
-		return w.EntitiesIn(m.Box()) == 0
+		return pass(w.EntitiesIn(m.Box()) == 0, FailNoSpace)
 	case classMushroomCow:
 		p := feet(m)
-		return w.Block(below(p)).Flags&FlagMycelium != 0 && mobCheck(w, lv, typ, m)
+		if w.Block(below(p)).Flags&FlagMycelium == 0 {
+			return FailWrongBlock
+		}
+		return mobWhy(w, lv, typ, m)
 	case classPhantom:
 		// Phantoms come from insomnia, not from the natural spawner.
-		return false
+		return FailMobCheck
 	case classSilverfish:
 		if _, near := w.NearestPlayer(m.Pos(), 5); near {
-			return false
+			return FailTooClose
 		}
-		return mobCheck(w, lv, typ, m)
+		return mobWhy(w, lv, typ, m)
 	case classEndermite:
-		if !darkEnough(w, lv, c, m) || !mobCheck(w, lv, typ, m) {
-			return false
+		if !darkEnough(w, lv, c, m) {
+			return FailBright
+		}
+		if o := mobWhy(w, lv, typ, m); o != Spawned {
+			return o
 		}
 		_, near := w.NearestPlayer(m.Pos(), 5)
-		return !near
+		return pass(!near, FailTooClose)
 	}
 	if !darkEnough(w, lv, c, m) {
-		return false
+		return FailBright
 	}
-	return mobCheck(w, lv, typ, m)
+	return mobWhy(w, lv, typ, m)
+}
+
+// pass is Spawned when ok, else fail.
+func pass(ok bool, fail Outcome) Outcome {
+	if ok {
+		return Spawned
+	}
+	return fail
 }
 
 func isMonster(c class) bool {
@@ -200,18 +223,19 @@ func feet(m Mob) path.Pos {
 	return floorPos(v)
 }
 
-// mobCheck matches BDS.
-func mobCheck(w World, lv *Level, typ string, m Mob) bool {
+// mobWhy is BDS's Mob spawn check, with the check that refused: Spawned, FailNoSpace, FailWrongBlock or
+// FailMobCheck.
+func mobWhy(w World, lv *Level, typ string, m Mob) Outcome {
 	p := feet(m)
 	if solidIn(w, m.Box()) && w.EntitiesIn(m.Box()) > 0 {
-		return false
+		return FailNoSpace
 	}
 	if !m.FireImmune() {
 		if f := w.Block(below(p)).Flags; f&(FlagMagma|FlagCampfire) != 0 {
-			return false
+			return FailWrongBlock
 		}
 	}
-	return walkTarget(w, lv, typ, m, p) >= 0
+	return pass(walkTarget(w, lv, typ, m, p) >= 0, FailMobCheck)
 }
 
 // walkWorld is the spawner's world as the walk target scores read it.

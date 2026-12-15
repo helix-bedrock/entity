@@ -14,6 +14,8 @@
 package attribute
 
 import (
+	"crypto/md5" //nolint:gosec // BDS's name UUID is MD5 based; not used for security
+	"encoding/binary"
 	"encoding/hex"
 	"math"
 )
@@ -110,6 +112,18 @@ func (u UUID) Halves() (most, least int64) {
 		l = l<<8 | uint64(u[8+i])
 	}
 	return int64(m), int64(l) //nolint:gosec // the bits are the UUID's, not a quantity
+}
+
+// NameUUID is the UUID BDS makes from a name with its MD5 name hash (version 3), as the
+// armour knockback modifier "knockback_modifier_<slot>" gets one. BDS reads the digest's two
+// halves as little-endian longs, then sets the version (3) in bits 12 to 15 of the first and
+// the variant in the top two bits of the second; those longs are UUIDMost and UUIDLeast. So
+// it is not the RFC 4122 byte order of a version 3 UUID. Read in BDS 1.21.3.
+func NameUUID(name string) UUID {
+	d := md5.Sum([]byte(name)) //nolint:gosec // see above
+	most := binary.LittleEndian.Uint64(d[:8])&^0xF000 | 0x3000
+	least := binary.LittleEndian.Uint64(d[8:])&0x3FFFFFFFFFFFFFFF | 0x8000000000000000
+	return FromHalves(int64(most), int64(least)) //nolint:gosec // the bits are the UUID's, not a quantity
 }
 
 // FromHalves is the UUID BDS saved as UUIDMost and UUIDLeast.

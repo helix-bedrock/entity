@@ -11,6 +11,7 @@ hands the engine) runs, ported from BDS 1.26.52 and 1.26.60. Every component in 
 2026-12-14: new `attribute` package: an actor attribute as BDS keeps it (default range, base, live range, value,
 modifiers with UUIDs on the minimum, maximum or value, applied add, multiply base, multiply total then cap) and BDS's
 load rules for a saved one. Helix's mobs and players use it.
+`NameUUID` makes BDS's MD5 name UUID (version 3, its own half order), used for the armour knockback modifiers.
 
 2026-12-10: `minecraft:shooter` without a `sound` plays the shoot level sound event when it fires, as BDS
 1.26.60's default.

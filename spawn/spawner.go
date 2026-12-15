@@ -81,6 +81,11 @@ type State struct {
 	density   [2]map[string]int32
 	herdTotal int32
 	spawned   []Mob
+	// Tracker, when set, is told of every spawn attempt and how it ended (track.go); nil
+	// costs one check per attempt.
+	Tracker Tracker
+	// tally counts why the rules of one floor refused it, while a Tracker is set.
+	tally [NumOutcomes]int32
 }
 
 // New builds a Spawner. biomes is indexed by biome ID; an ID without an
@@ -161,6 +166,8 @@ func (s *State) TickChunk(w World, lv *Level, r Rand, cx, cz int32) {
 	}
 	if found && !w.StructureSpawns(p) && !w.InAncientCity(p) {
 		s.cluster(w, lv, r, &c)
+	} else if found {
+		s.trackUp(p, "", FailStructure)
 	}
 	if w.Block(p).Material != MaterialLeaves {
 		c.surface = false
@@ -169,6 +176,7 @@ func (s *State) TickChunk(w World, lv *Level, r Rand, cx, cz int32) {
 	c.delay = 0
 	for findFloor(w, &p, false, minY) {
 		if w.StructureSpawns(p) || w.InAncientCity(p) {
+			s.trackUp(p, "", FailStructure)
 			continue
 		}
 		s.count(w, cx, cz)
@@ -312,6 +320,9 @@ func (s *State) cluster(w World, lv *Level, r Rand, c *conditions) {
 	}
 	rule := s.pick(w, lv, r, &pick)
 	if rule == nil {
+		if s.Tracker != nil {
+			s.trackUp(c.pos, "", s.tallyTop())
+		}
 		return
 	}
 	herd := Herd{Min: 1, Max: 1}
@@ -322,16 +333,27 @@ func (s *State) cluster(w World, lv *Level, r Rand, c *conditions) {
 	if rule.DelayID != "" {
 		c.delay = s.delays.get(rule.DelayID)
 	}
-	if !s.passes(w, lv, r, rule, c) || rule.Rarity > 0 && r.Int(rule.Rarity) != 0 {
+	if o := s.why(w, lv, r, rule, c); o != Spawned {
+		s.track(up, rule.Identifier, o)
+		return
+	}
+	if rule.Rarity > 0 && r.Int(rule.Rarity) != 0 {
+		s.track(up, rule.Identifier, FailRarity)
 		return
 	}
 	f := r.Float()
 	n := herd.Min + int32(math.Round(float64(f*f*float32(herd.Max-herd.Min))))
-	if n <= 0 || !s.placement(w, lv, rule, up) {
+	if n <= 0 {
+		s.track(up, rule.Identifier, FailDensity)
+		return
+	}
+	if o := s.placement(w, lv, rule, up); o != Spawned {
+		s.track(up, rule.Identifier, o)
 		return
 	}
 	if c.delay != 0 && rule.DelayChance != 100 && r.Int(100) > rule.DelayChance {
 		s.setDelay(lv, r, rule)
+		s.track(up, rule.Identifier, FailRarity)
 		return
 	}
 	if s.herdTotal+n >= maxHerdTotal+1 {
@@ -342,6 +364,9 @@ func (s *State) cluster(w World, lv *Level, r Rand, c *conditions) {
 		if cur := s.density[si][rule.Identifier]; cur+n >= d {
 			n = d - cur
 		}
+	}
+	if n <= 0 {
+		s.track(up, rule.Identifier, FailDensity)
 	}
 	s.spawned = s.spawned[:0]
 	typ := rule.Identifier
@@ -355,12 +380,15 @@ func (s *State) cluster(w World, lv *Level, r Rand, c *conditions) {
 		for range tries {
 			if s.capOK(lv, rule, si) {
 				s.spawnOne(w, lv, r, typ, c)
+			} else {
+				s.track(up, typ, FailMobCap)
 			}
 		}
 		n -= tries
 	}
 	for ; n > 0; n-- {
 		if !s.capOK(lv, rule, si) {
+			s.track(up, typ, FailMobCap)
 			continue
 		}
 		var total int32
@@ -426,11 +454,18 @@ func (s *State) capOK(lv *Level, rule *Rule, si int) bool {
 // spawnOne is BDS's spawn of one mob of a cluster, standing on the floor.
 func (s *State) spawnOne(w World, lv *Level, r Rand, typ string, c *conditions) {
 	pos := path.Vec3{X: float32(c.pos.X) + 0.49, Y: float32(c.pos.Y + 1), Z: float32(c.pos.Z) + 0.49}
+	up := path.Pos{X: c.pos.X, Y: c.pos.Y + 1, Z: c.pos.Z}
 	m := w.NewMob(typ, pos, c.surface)
-	if m == nil || !checkSpawn(w, lv, r, typ, m) {
+	if m == nil {
+		s.track(up, typ, FailNoMob)
+		return
+	}
+	if o := checkWhy(w, lv, r, typ, m); o != Spawned {
+		s.track(up, typ, o)
 		return
 	}
 	m.Add()
+	s.track(up, typ, Spawned)
 	s.spawned = append(s.spawned, m)
 	si := surfaceIndex(c.surface)
 	if p := s.rules.Pool(typ); p != PoolNone {
@@ -448,10 +483,14 @@ func (s *State) pick(w World, lv *Level, r Rand, c *conditions) *Rule {
 	}
 	list := s.byBiome[id]
 	var total int32
+	s.tallyReset()
 	for _, i := range list {
-		if rule := &s.rules.All[i]; s.passes(w, lv, r, rule, c) {
+		rule := &s.rules.All[i]
+		o := s.why(w, lv, r, rule, c)
+		if o == Spawned {
 			total += rule.Weight
 		}
+		s.tallyAdd(o)
 	}
 	var roll int32
 	if total != 0 {
@@ -480,51 +519,61 @@ func moonPhase(t int64) int {
 
 // passes is BDS's canSpawnInConditions.
 func (s *State) passes(w World, lv *Level, r Rand, rule *Rule, c *conditions) bool {
+	return s.why(w, lv, r, rule, c) == Spawned
+}
+
+// why is passes with the check that refused: Spawned when every check passes, else the
+// first failing check's outcome, in BDS's order.
+func (s *State) why(w World, lv *Level, r Rand, rule *Rule, c *conditions) Outcome {
 	minY, maxY := w.HeightRange()
 	y := c.pos.Y
 	if y < minY || y >= maxY || y < rule.HeightMin || y > rule.HeightMax {
-		return false
+		return FailHeight
 	}
 	if c.water && !rule.Underwater || c.bubble && !rule.AllowBubble || c.lava && !rule.Lava ||
 		c.surface && !rule.Surface || c.underground && !rule.Underground {
-		return false
+		return FailPosition
 	}
 	if rule.slime && !s.slimeOK(w, lv, r, c) {
-		return false
+		return FailSlime
 	}
 	if lv.Difficulty < rule.DifficultyMin || lv.Difficulty > rule.DifficultyMax {
-		return false
+		return FailDifficulty
 	}
 	b := c.brightness
 	if rule.AdjustForWeather && stormy(lv) {
 		b = rawBrightness(w, c.pos, 10)
 	}
 	if b < rule.BrightnessMin || b > rule.BrightnessMax {
-		return false
+		return FailBright
 	}
 	if mb := moon[moonPhase(lv.DayTime)]; mb < rule.MoonMin || mb > rule.MoonMax {
-		return false
+		return FailMoon
 	}
 	// BDS compares the ages unsigned, so a max of −1 has no limit.
 	age := uint64(lv.Time / 20)
 	if age < uint64(rule.WorldAgeMin) || age > uint64(rule.WorldAgeMax) || age <= uint64(c.delay) {
-		return false
+		return FailWorldAge
 	}
 	if rule.MobEvent != "" && !w.MobEvent(rule.MobEvent) {
-		return false
+		return FailMobEvent
 	}
-	return rule.VillageDistance == 0 || !w.PlayerInVillage(c.pos, rule.VillageDistance)
+	if rule.VillageDistance != 0 && w.PlayerInVillage(c.pos, rule.VillageDistance) {
+		return FailVillage
+	}
+	return Spawned
 }
 
 // placement is BDS's spawn position check at p, the block above the floor.
 // With a tick range of 5 or more the 9 chunks around p
 // must have ticked within the last tick; at exactly 4 that check is skipped
 // and the player distance is capped at 44; below 4 nothing spawns.
-func (s *State) placement(w World, lv *Level, rule *Rule, p path.Pos) bool {
+// It returns Spawned when the spot passes, else the check that refused it.
+func (s *State) placement(w World, lv *Level, rule *Rule, p path.Pos) Outcome {
 	limit := rule.DistanceMax
 	if lv.TickRange < 5 || !ticked(w, p) {
 		if lv.TickRange != 4 {
-			return false
+			return FailTicking
 		}
 		limit = min(limit, edgeDistance)
 	}
@@ -535,30 +584,33 @@ func (s *State) placement(w World, lv *Level, rule *Rule, p path.Pos) bool {
 	pv := path.Vec3{X: float32(p.X), Y: float32(p.Y), Z: float32(p.Z)}
 	pl, ok := w.NearestPlayer(pv, maxDist)
 	if !ok {
-		return false
+		return FailNoPlayer
 	}
 	dx, dy, dz := pv.X-pl.X, pv.Y-pl.Y, pv.Z-pl.Z
 	if float32(rule.DistanceMin*rule.DistanceMin) > dx*dx+dy*dy+dz*dz {
-		return false
+		return FailTooClose
 	}
 	below := w.Block(path.Pos{X: p.X, Y: p.Y - 1, Z: p.Z})
 	if len(rule.OnBlocks) > 0 && !contains(rule.OnBlocks, below.Name) || contains(rule.NotOnBlocks, below.Name) {
-		return false
+		return FailWrongBlock
 	}
 	if len(rule.AboveBlocks) > 0 && !above(w, rule, p) {
-		return false
+		return FailWrongBlock
 	}
 	at := w.Block(p)
 	if w.Block(path.Pos{X: p.X, Y: p.Y + 1, Z: p.Z}).Flags&FlagSolidBlocking != 0 {
-		return false
+		return FailNoSpace
 	}
 	if rule.Underwater != (at.Material == MaterialWater) || rule.Lava != (at.Material == MaterialLava) {
-		return false
+		return FailLiquid
 	}
 	if below.Flags&FlagNoSpawnBelow != 0 {
-		return false
+		return FailWrongBlock
 	}
-	return at.Flags&FlagSolidBlocking == 0
+	if at.Flags&FlagSolidBlocking != 0 {
+		return FailNoSpace
+	}
+	return Spawned
 }
 
 // edgeDistance caps the player distance at a tick range of 4.
