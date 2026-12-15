@@ -99,7 +99,8 @@ sets that flag is not yet found, so it stays off).
   hover): following a path, shortcuts, doors, sun avoidance, the stuck checks and fly gravity.
 - **Movement:** `move` has the move controls (`minecraft:movement.*`); `physics` moves mobs like the
   BDS movement pipeline: travel types and speeds, swept box collision with depenetration and
-  auto-step, gravity, drag, friction, climbing, jumping, and swimming and floating.
+  auto-step, gravity, drag, friction, climbing, jumping, swimming and floating, and the
+  inside rules of honey and bubble columns (BDS 1.26.70 pushes, `physics.BubblePush`).
 - **Behaviours:** `behavior` has all 178 goals: strolling, swimming, flying and hovering, panic, tempt,
   following, looking, breeding, avoiding, every common target goal, melee, ranged and charge
   attacks, and the mob-specific ones (squid, slime, creeper, ravager, breeze, goat, fox, phantom,

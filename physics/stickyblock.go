@@ -24,10 +24,11 @@ const (
 	insideShrink = 0.001
 )
 
-// stickyBlocks runs the stand-on slowdown, then honey's inside rules.
+// stickyBlocks runs the stand-on slowdown, then the inside rules of honey and bubble columns.
 func (b *Body) stickyBlocks(w World) {
 	b.standOnSlow(w)
 	b.insideHoney(w)
+	b.insideBubbleColumn(w)
 }
 
 // standOnSlow is the stand-on speed altering system: slime's and honey's onStandOn.

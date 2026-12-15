@@ -83,6 +83,9 @@ type Block struct {
 	StandSlow bool
 	// Honey slows a mob inside its cell and lets it slide down its sides.
 	Honey bool
+	// BubbleColumn is a bubble column: it pushes a mob inside its cell up, or down when
+	// DragDown is set (the column over magma).
+	BubbleColumn, DragDown bool
 }
 
 // World answers physics' questions about the blocks around a mob. It is
