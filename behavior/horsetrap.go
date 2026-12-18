@@ -103,6 +103,7 @@ func (g *SkeletonHorseTrap) nearest() Actor {
 	best := float32(math.MaxFloat32)
 	var near Actor
 	g.players = g.world.Players(g.players[:0])
+	defer clear(g.players) // drop the entities so removed ones are not kept alive
 	p := g.m.Pos()
 	for _, a := range g.players {
 		if !a.Alive() {

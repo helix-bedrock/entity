@@ -212,6 +212,7 @@ func (g *Snacking) find() bool {
 		}
 	}
 	g.near = m.EntitiesOfType(g.near[:0], actorTypeItem, m.ID(), g.foodBox())
+	defer clear(g.near) // drop the entities so removed ones are not kept alive
 	for _, e := range g.near {
 		it, ok := m.ItemOf(e)
 		if !ok || !matchesAny(g.cfg.Items, it) {

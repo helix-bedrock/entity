@@ -439,6 +439,7 @@ func (g *RamAttack) knock() {
 		Max: Vec3{X: max(b.Max.X, ahead.X), Y: max(b.Max.Y, ahead.Y), Z: max(b.Max.Z, ahead.Z)},
 	}
 	g.near = g.world.Entities(g.near[:0], g.m.ID(), box)
+	defer clear(g.near) // drop the entities so removed ones are not kept alive
 	for _, e := range g.near {
 		if !e.IsMob() {
 			continue

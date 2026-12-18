@@ -92,6 +92,8 @@ func (f *suspectFinder) nearestOf(m Warden, actorType int, r float32) Actor {
 	b := m.Box()
 	box := sortedBox(sub(b.Min, Vec3{X: r, Y: r, Z: r}), add(b.Max, Vec3{X: r, Y: r, Z: r}))
 	f.near = m.EntitiesOfType(f.near[:0], actorType, m.ID(), box)
+	defer clear(f.near) // drop the entities so removed ones are not kept alive
+	defer func() { clear(f.found) }()
 	p := m.Pos()
 	f.found = f.found[:0]
 	for _, a := range f.near {

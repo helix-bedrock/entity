@@ -220,6 +220,7 @@ func (g *Mingle) scan(s MingleState) {
 	area := Box{Min: Vec3{X: c.X - r, Y: c.Y - r, Z: c.Z - r}, Max: Vec3{X: c.X + r, Y: c.Y + r, Z: c.Z + r}}
 	id := g.mob.ID()
 	g.near = g.world.Entities(g.near[:0], id, area)
+	defer clear(g.near) // drop the entities so removed ones are not kept alive
 	for _, a := range g.near {
 		if a.ID() == id || a.Type() != g.cfg.MinglePartnerType || a.Flag(FlagBaby) {
 			continue

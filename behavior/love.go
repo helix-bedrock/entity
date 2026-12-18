@@ -149,6 +149,7 @@ func (g *MakeLove) find() Actor {
 	area := Box{Min: Vec3{X: b.Min.X - loveSearchXZ, Y: b.Min.Y - loveSearchY, Z: b.Min.Z - loveSearchXZ},
 		Max: Vec3{X: b.Max.X + loveSearchXZ, Y: b.Max.Y + loveSearchY, Z: b.Max.Z + loveSearchXZ}}
 	g.near = m.EntitiesOfType(g.near[:0], actorTypeVillagerV2, m.ID(), area)
+	defer clear(g.near) // drop the entities so removed ones are not kept alive
 	n := m.Nav()
 	var best Actor
 	bestD := float32(math.MaxFloat32)
