@@ -344,7 +344,7 @@ func vanillaGoals() map[string]GoalFactory {
 		"flee_sun":             configured(behavior.DefaultFleeSun, nil, behavior.NewFleeSun),
 		"restrict_sun":         simple(behavior.NewRestrictSun),
 		"find_cover": configured(behavior.DefaultFindCover, func(c *Context, j Object, cfg *behavior.FindCoverConfig) {
-			cfg.Cooldown = c.Ticks(j, jsonkey.Cooldown, cfg.Cooldown)
+			cfg.Cooldown = c.Ticks(j, jsonkey.CooldownTime, cfg.Cooldown)
 		}, behavior.NewFindCover),
 		"move_around_target": configured(behavior.DefaultMoveAroundTarget, func(c *Context, j Object, cfg *behavior.MoveAroundTargetConfig) {
 			cfg.Filters = c.Filter(j, jsonkey.Filters)

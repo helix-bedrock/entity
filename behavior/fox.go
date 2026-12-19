@@ -140,8 +140,11 @@ func (g *Nap) Tick() {}
 // FindCoverConfig is the JSON of minecraft:behavior.find_cover. Cooldown
 // is cooldown_time in ticks (BDS truncates the seconds times 20).
 type FindCoverConfig struct {
+	// SpeedMultiplier scales the mob's speed on the way to cover; 1 by default.
 	SpeedMultiplier float32 `json:"speed_multiplier"`
-	Cooldown        int32
+	// Cooldown is cooldown_time in ticks: how long after the goal stops it
+	// may start again; 0 by default (the fox's day group sets 5 seconds).
+	Cooldown int32
 }
 
 // DefaultFindCover returns the goal's BDS defaults.
