@@ -8,6 +8,9 @@ attacks, genetics, the warden's anger and the rest, plus the attribute, equipmen
 hands the engine) runs, ported from BDS 1.26.52 and 1.26.60. Every component in Mojang's vanilla entity files is read.
 `netsync` sends a mob's packets the way BDS 1.26.60 does, with the engine deciding who sees what.
 
+2026-12-21: the `ball` push of `minecraft:pushable_by_entity` (the sulfur cube's kick) goes by how far the pusher moved
+in its last tick (`PushWorld.Moved`), as BDS 1.26.70, not by its velocity, which a server does not know for a player.
+
 2026-12-14: new `attribute` package: an actor attribute as BDS keeps it (default range, base, live range, value,
 modifiers with UUIDs on the minimum, maximum or value, applied add, multiply base, multiply total then cap) and BDS's
 load rules for a saved one. Helix's mobs and players use it.

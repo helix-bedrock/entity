@@ -152,9 +152,11 @@ type PushWorld interface {
 	IsMinecart(a behavior.Actor) bool
 	// OnGround reports that the actor stands on the ground.
 	OnGround(a behavior.Actor) bool
-	// Velocity and SetVelocity are an actor's motion. The ball mode reads
-	// the pusher's motion from a component that was not identified; the
-	// velocity stands in.
+	// Moved is how far the actor moved in its last tick: its position minus
+	// where it was before. The ball mode kicks by it, not by the velocity,
+	// which a server does not have for a player.
+	Moved(a behavior.Actor) behavior.Vec3
+	// Velocity and SetVelocity are an actor's motion.
 	Velocity(a behavior.Actor) behavior.Vec3
 	SetVelocity(a behavior.Actor, v behavior.Vec3)
 	// PushedBy gives a the PushedByComponent naming by, as BDS's push
@@ -349,11 +351,11 @@ func (p *PushableByEntity) minecarts(w PushWorld, a, b behavior.Actor, nx, nz, x
 	return behavior.Vec3{X: ax - x, Z: az - z}, behavior.Vec3{X: ax + x, Z: az + z}
 }
 
-// ball is the sulfur cube's kick: the pusher's speed sets the kick, which
+// ball is the sulfur cube's kick: how far the pusher moved in its last tick sets the kick, which
 // sends the mob straight away from the pusher, up too when it is on the
 // ground, and the pusher back. l is the distance between the two.
 func (p *PushableByEntity) ball(w PushWorld, pre PushPreset, a, b behavior.Actor, dx, dz, l float32) (va, vb behavior.Vec3) {
-	s := w.Velocity(b)
+	s := w.Moved(b)
 	speed := float32(math.Sqrt(float64(s.X*s.X+s.Y*s.Y+s.Z*s.Z))) * pre.KickSpeedScale
 	kick := min(max(speed, pre.MinKickSpeed), pre.MaxKickSpeed)
 	var nx, nz float32

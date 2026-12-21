@@ -12,8 +12,10 @@ import (
 
 type pushMob struct {
 	*leashMob
-	yaw  float32
-	half float32
+	// moved is how far the mob moved in its last tick.
+	moved behavior.Vec3
+	yaw   float32
+	half  float32
 }
 
 func (m *pushMob) BodyYaw() float32 { return m.yaw }
@@ -57,6 +59,7 @@ func (w *pushWorld) Controlled(a behavior.Actor) bool              { return a.ID
 func (w *pushWorld) IsMinecart(behavior.Actor) bool                { return w.minecarts }
 func (w *pushWorld) OnGround(behavior.Actor) bool                  { return w.ground }
 func (w *pushWorld) Velocity(a behavior.Actor) behavior.Vec3       { return a.(*pushMob).vel }
+func (w *pushWorld) Moved(a behavior.Actor) behavior.Vec3          { return a.(*pushMob).moved }
 func (w *pushWorld) SetVelocity(a behavior.Actor, v behavior.Vec3) { a.(*pushMob).vel = v }
 func (w *pushWorld) PullIn(a, b behavior.Actor) {
 	w.pulled = append(w.pulled, [2]behavior.ID{a.ID(), b.ID()})
@@ -167,7 +170,8 @@ func TestPushBall(t *testing.T) {
 	ball := DefaultPushPreset()
 	ball.Mode, ball.MinDistance, ball.MaxDistance, ball.ScaleSelf = PushBall, 0, 1, 3
 	env, pw, self, _ := pushSetup(0.5, preset(ball))
-	self.vel = behavior.Vec3{X: 0.1}
+	// Its velocity does not count, only how far it moved.
+	self.vel, self.moved = behavior.Vec3{X: 0.4}, behavior.Vec3{X: 0.1}
 	pw.ground = true
 	PushActors(env, pw.comps[1], pw, nil)
 	// kick = clamp(0.1 * 2, 0, 0.5) = 0.2: 0.6 away and 0.18 up, 0.2 back.
