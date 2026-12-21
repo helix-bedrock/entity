@@ -1,9 +1,8 @@
 package physics
 
 import (
-	"math"
-
 	"github.com/helix-bedrock/entity/path"
+	"github.com/helix-bedrock/helix-data/sinetable"
 )
 
 // The jump constants.
@@ -95,14 +94,9 @@ func (b *Body) jumpFromGround(w World) {
 	b.Vel.Y = max(factor*(power+b.jumpBoost()), b.Vel.Y)
 	if b.Flags.Has(FlagSprinting) {
 		a := b.Yaw * degToTable
-		b.Vel.X -= tableSin(a) * sprintJump
-		b.Vel.Z += tableSin(a+16384) * sprintJump
+		b.Vel.X -= sinetable.At(a) * sprintJump
+		b.Vel.Z += sinetable.At(a+16384) * sprintJump
 	}
-}
-
-// tableSin is the sine of BDS's 65536-entry table (mce::Math) at index a.
-func tableSin(a float32) float32 {
-	return float32(math.Sin(float64(uint16(int32(a))) * math.Pi * 2 / 65536))
 }
 
 // JumpMultiplier matches BDS: 0.6 on the

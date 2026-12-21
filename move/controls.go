@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/helix-bedrock/entity/path"
+	"github.com/helix-bedrock/helix-data/sinetable"
 )
 
 // Jump is the jump control (minecraft:jump.static or jump.dynamic).
@@ -342,12 +343,7 @@ func floorInt(v float32) int32 { return int32(math.Floor(float64(v))) }
 const sinScale = 10430.378
 
 // sinTable is BDS's 65536-entry sine table.
-var sinTable = func() (t [65536]float32) {
-	for i := range t {
-		t[i] = float32(math.Sin(float64(i) * math.Pi * 2 / 65536))
-	}
-	return t
-}()
+var sinTable = sinetable.Table()
 
 // tableSin is the table sine of x radians.
 func tableSin(x float32) float32 { return sinTable[uint16(int32(x*sinScale))] }

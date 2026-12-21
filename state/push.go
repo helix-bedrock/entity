@@ -5,6 +5,7 @@ import (
 
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/definition"
+	"github.com/helix-bedrock/helix-data/sinetable"
 )
 
 // PushMode is how a pushable_by_entity preset moves the mob (1.26.60
@@ -331,7 +332,7 @@ func (p *PushableByEntity) vectors(w PushWorld, pre PushPreset, a, b behavior.Ac
 func (p *PushableByEntity) minecarts(w PushWorld, a, b behavior.Actor, nx, nz, x, z float32) (va, vb behavior.Vec3) {
 	// BDS reads the heading from its sine table.
 	i := float32(float64(a.BodyYaw())*math.Pi/180) * 10430.378
-	cos, sin := tableSin(int32(i+16384)), tableSin(int32(i))
+	cos, sin := sinetable.At(i+sinetable.Quarter), sinetable.At(i)
 	if l := float32(math.Sqrt(float64(cos*cos + sin*sin))); l >= 1e-4 {
 		cos, sin = cos/l, sin/l
 	} else {
@@ -365,11 +366,6 @@ func (p *PushableByEntity) ball(w PushWorld, pre PushPreset, a, b behavior.Actor
 	}
 	ks, ko := kick*pre.ScaleSelf, kick*pre.ScaleOther
 	return behavior.Vec3{X: -nx * ks, Y: up * ks, Z: -nz * ks}, behavior.Vec3{X: nx * ko, Z: nz * ko}
-}
-
-// tableSin is mce::Math's sine table lookup: 65536 steps per turn.
-func tableSin(i int32) float32 {
-	return float32(math.Sin(float64(uint16(i)) * 2 * math.Pi / 65536))
 }
 
 // intersects matches BDS: the boxes overlap with some volume.

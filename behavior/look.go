@@ -3,6 +3,8 @@ package behavior
 import (
 	"math"
 	"slices"
+
+	"github.com/helix-bedrock/helix-data/sinetable"
 )
 
 // The look goals' fixed numbers.
@@ -255,7 +257,7 @@ func (g *RandomLook) Tick() {
 }
 
 // tableSin is entry i of BDS's 65536-entry sine table.
-func tableSin(i uint16) float32 { return float32(math.Sin(float64(i) * math.Pi * 2 / 65536)) }
+func tableSin(i uint16) float32 { return sinetable.Table()[i] }
 
 // TableCos is BDS's table cosine: the cosine of an angle in radians through
 // BDS's sine table.
