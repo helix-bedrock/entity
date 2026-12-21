@@ -202,3 +202,61 @@ func TestLavaHalvesFall(t *testing.T) {
 		t.Errorf("fall distance in lava %v (in water %v), want 4", b.FallDistance, b.WasInWater)
 	}
 }
+
+// honeyWorld is a floor at y 64 of honey blocks where x is at least 1 and air before it.
+type honeyWorld struct{ testWorld }
+
+func (honeyWorld) Block(p path.Pos) Block {
+	if p.Y < 64 && p.X >= 1 {
+		return Block{Material: 3, Friction: 0.8, StandSlow: true}
+	}
+	return Block{Air: true}
+}
+
+func (honeyWorld) CollisionBoxes(dst []Box, b Box) []Box {
+	for _, c := range (testWorld{}).CollisionBoxes(nil, b) {
+		if c.Min.X >= 1 {
+			dst = append(dst, c)
+		}
+	}
+	return dst
+}
+
+// TestStandSlowPastEdge: a mob whose middle is past the edge of a honey block, over air, still
+// stands on the block at its side and is slowed by it.
+func TestStandSlowPastEdge(t *testing.T) {
+	b := mob(0.9, 64, 0.5)
+	b.OnGround = true
+	b.Vel = Vec3{X: 0.1}
+	b.standOnSlow(honeyWorld{})
+	if !near(b.Vel.X, 0.04) {
+		t.Fatalf("speed %v over the edge of a honey block", b.Vel.X)
+	}
+}
+
+// TestStandingOn: of the blocks under the box the one that reaches highest is stood on, of
+// equally high ones the nearest.
+func TestStandingOn(t *testing.T) {
+	low := Box{Min: Vec3{X: 0, Y: 63, Z: 0}, Max: Vec3{X: 1, Y: 63.9, Z: 1}}
+	b := mob(0.9, 64, 0.5)
+	b.shapes = make([]Box, 0, 8)
+	w := testWorld{extra: []Box{low}}
+	if at := b.StandingOn(w); at != (path.Pos{X: 0, Y: 63, Z: 0}) {
+		t.Fatalf("stands on %v, nearest is 0 63 0", at)
+	}
+	var on World = onlyBoxes{boxes: []Box{low, {Min: Vec3{X: 1, Y: 63, Z: 0}, Max: Vec3{X: 2, Y: 64, Z: 1}}}}
+	if at := b.StandingOn(on); at != (path.Pos{X: 1, Y: 63, Z: 0}) {
+		t.Fatalf("stands on %v, highest is 1 63 0", at)
+	}
+	if n := testing.AllocsPerRun(20, func() { b.StandingOn(on) }); n != 0 {
+		t.Fatalf("%v allocations", n)
+	}
+}
+
+// onlyBoxes is a world of the given collision boxes.
+type onlyBoxes struct {
+	testWorld
+	boxes []Box
+}
+
+func (w onlyBoxes) CollisionBoxes(dst []Box, _ Box) []Box { return append(dst, w.boxes...) }

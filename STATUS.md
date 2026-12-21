@@ -8,6 +8,9 @@ attacks, genetics, the warden's anger and the rest, plus the attribute, equipmen
 hands the engine) runs, ported from BDS 1.26.52 and 1.26.60. Every component in Mojang's vanilla entity files is read.
 `netsync` sends a mob's packets the way BDS 1.26.60 does, with the engine deciding who sees what.
 
+2026-12-21: honey and slime slow a mob whose middle is past the block's edge too: the block stood on is the highest one
+under its whole box (`physics.Body.StandingOn`), as BDS 1.26.70, not the one under its middle.
+
 2026-12-21: the `ball` push of `minecraft:pushable_by_entity` (the sulfur cube's kick) goes by how far the pusher moved
 in its last tick (`PushWorld.Moved`), as BDS 1.26.70, not by its velocity, which a server does not know for a player.
 
