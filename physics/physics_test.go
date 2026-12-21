@@ -162,3 +162,24 @@ func TestJumpPower(t *testing.T) {
 		t.Error("variant not added")
 	}
 }
+
+// TestWaterJumpPower checks that a swimmer's jump in water takes its jump control's power,
+// a squid's its own, both with jump boost on top.
+func TestWaterJumpPower(t *testing.T) {
+	for _, c := range []struct {
+		name           string
+		control, squid bool
+		want           float32
+	}{
+		{"plain", false, false, 0.42},
+		{"control", true, false, 0.7},
+		{"squid", true, true, 0.2},
+	} {
+		b := Body{WasInWater: true, JumpControl: c.control, JumpPower: 0.7, Squid: c.squid, JumpBoost: 1}
+		b.Flags.Set(FlagCanSwim, true)
+		b.mobJump(testWorld{})
+		if want := c.want + float32(0.2); !near(b.Vel.Y, want) || b.Jump.NoJumpDelay != 0 {
+			t.Errorf("%s: jump %v, want %v (delay %d)", c.name, b.Vel.Y, want, b.Jump.NoJumpDelay)
+		}
+	}
+}

@@ -211,8 +211,8 @@ type Body struct {
 	// jump has its own rule.
 	LavaSlime bool
 	// JumpControl marks a mob with a jump control (jump.static or jump.dynamic): as BDS,
-	// its ground jump takes the control's JumpPower instead of 0.42 (a hop's height for
-	// a rabbit's dynamic control).
+	// its jumps off the ground and in water take the control's JumpPower instead of 0.42
+	// (a hop's height for a rabbit's dynamic control).
 	JumpControl bool
 	JumpPower   float32
 	Nav         Nav

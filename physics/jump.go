@@ -57,11 +57,7 @@ func (b *Body) mobJump(w World) {
 	}
 	if b.WasInWater && b.Jump.NoJumpDelay == 0 {
 		b.Jump.Start = b.Pos
-		v := float32(groundJump)
-		if b.Squid {
-			v = squidJump
-		}
-		b.Vel.Y = v + b.jumpBoost()
+		b.Vel.Y = b.basePower() + b.jumpBoost()
 		return
 	}
 	if !b.ImmuneToLavaDrag && b.touchesLava(w) {
@@ -89,19 +85,24 @@ func (b *Body) jumpFromGround(w World) {
 		b.Vel.Y = factor * (b.jumpBoost() + b.jumpPower())
 		return
 	}
-	power := float32(groundJump)
-	switch {
-	case b.Squid:
-		power = squidJump
-	case b.JumpControl:
-		power = b.JumpPower
-	}
-	b.Vel.Y = max(factor*(power+b.jumpBoost()), b.Vel.Y)
+	b.Vel.Y = max(factor*(b.basePower()+b.jumpBoost()), b.Vel.Y)
 	if b.Flags.Has(FlagSprinting) {
 		a := b.Yaw * degToTable
 		b.Vel.X -= sinetable.At(a) * sprintJump
 		b.Vel.Z += sinetable.At(a+16384) * sprintJump
 	}
+}
+
+// basePower is the jump speed before jump boost and the block under the mob, in water
+// and off the ground: a squid's own, else the jump control's, else 0.42.
+func (b *Body) basePower() float32 {
+	switch {
+	case b.Squid:
+		return squidJump
+	case b.JumpControl:
+		return b.JumpPower
+	}
+	return groundJump
 }
 
 // JumpMultiplier matches BDS: 0.6 on the
