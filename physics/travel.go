@@ -63,10 +63,18 @@ func (b *Body) touchesWater(w World) bool {
 // 0.1, 0.4, 0.1) before water (shrunk by 0.001, 0.401, 0.001), and the water state update
 // keeps the in-water flag only for water, and never for a mob riding a boat
 // (inBoat). The host calls it once Box is where the mob ended up. The current's push is the
-// host's, as it knows the blocks' flow: see [Body.LiquidBoxes].
+// host's, as it knows the blocks' flow: see [Body.LiquidBoxes]. Each tick in lava halves
+// the fall distance.
 func (b *Body) UpdateLiquid(w World, inBoat bool) {
-	b.WasInWater = !inBoat && !b.touchesLava(w) && b.touchesWater(w)
+	lava := b.touchesLava(w)
+	if lava {
+		b.FallDistance *= lavaFallKept
+	}
+	b.WasInWater = !inBoat && !lava && b.touchesWater(w)
 }
+
+// lavaFallKept is how much of its fall distance a mob keeps after a tick in lava.
+const lavaFallKept = 0.5
 
 // LiquidBoxes are the boxes LiquidPhysicsSystem looks in for lava and for water, the box
 // shrunk by 0.1, 0.4, 0.1 and by 0.001, 0.401, 0.001; a host pushes the mob along the

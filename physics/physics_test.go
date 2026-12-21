@@ -183,3 +183,22 @@ func TestWaterJumpPower(t *testing.T) {
 		}
 	}
 }
+
+// lavaWorld is lava everywhere.
+type lavaWorld struct{ testWorld }
+
+// ContainsMaterial finds lava in every box.
+func (lavaWorld) ContainsMaterial(_ Box, m path.Material) bool { return m == path.MaterialLava }
+
+// TestLavaHalvesFall checks that a tick in lava halves the fall distance and dry air keeps it.
+func TestLavaHalvesFall(t *testing.T) {
+	b := Body{FallDistance: 8}
+	b.UpdateLiquid(testWorld{}, false)
+	if b.FallDistance != 8 {
+		t.Errorf("dry fall distance %v, want 8", b.FallDistance)
+	}
+	b.UpdateLiquid(lavaWorld{}, false)
+	if b.FallDistance != 4 || b.WasInWater {
+		t.Errorf("fall distance in lava %v (in water %v), want 4", b.FallDistance, b.WasInWater)
+	}
+}
