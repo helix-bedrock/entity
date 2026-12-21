@@ -11,10 +11,11 @@ const (
 	pendingLiquidJump = 0.028
 	scaffoldJump      = 0.15
 	groundJump        = 0.42
-	squidJump         = 0.2
-	lowJumpFactor     = 0.6
-	variantJump       = 0.1
-	jumpDelay         = 10
+	// squidJump is a squid's jump speed, in water and off the ground.
+	squidJump     = 0.2
+	lowJumpFactor = 0.6
+	variantJump   = 0.1
+	jumpDelay     = 10
 	// sprintJump is the forward push of a sprinting mob's ground jump.
 	sprintJump = 0.2
 	// degToTable turns degrees into an index of BDS's 65536-entry sine table.
@@ -77,7 +78,8 @@ func (b *Body) mobJump(w World) {
 // jumpFromGround is the non-player jump of BDS 1.26.60's JumpFromGroundSystem: weaker off
 // a low-jump block at the feet or, when the feet are on a block boundary, just below.
 // A magma cube's jump sets the speed and grows with its size; every other
-// mob's keeps a faster rise and, while it sprints, pushes it 0.2 forward.
+// mob's keeps a faster rise and, while it sprints, pushes it 0.2 forward. A squid's
+// jump is weaker and ignores its jump control.
 func (b *Body) jumpFromGround(w World) {
 	var factor float32 = 1
 	if _, low := b.LowJumpBlock(w); low {
@@ -88,7 +90,10 @@ func (b *Body) jumpFromGround(w World) {
 		return
 	}
 	power := float32(groundJump)
-	if b.JumpControl {
+	switch {
+	case b.Squid:
+		power = squidJump
+	case b.JumpControl:
 		power = b.JumpPower
 	}
 	b.Vel.Y = max(factor*(power+b.jumpBoost()), b.Vel.Y)
