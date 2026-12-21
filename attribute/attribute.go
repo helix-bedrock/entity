@@ -166,9 +166,8 @@ type Instance struct {
 	// min, max and value are the range and value after modifiers: what the actor uses.
 	min, max, value float32
 	// free marks an attribute whose value changes by itself (health, absorption, hunger):
-	// with no modifier on its value, working out the modifiers keeps the value as it is
-	// instead of setting it to the base. Other attributes (movement) always follow their
-	// base and modifiers.
+	// without modifiers, working them out keeps the value as it is instead of setting it to
+	// the base. Other attributes (movement) go back to their base then.
 	free bool
 	// mods are the modifiers, in the order they were added; BDS applies multiply totals in
 	// this order.
@@ -237,14 +236,11 @@ func (a *Instance) SetValue(v float32) bool {
 	return true
 }
 
-// SetBase sets the base, as BDS's default value: a free attribute's value is set to it too,
-// any other follows it through its modifiers. It reports whether the value changed.
+// SetBase sets the base, as BDS's default value: the value is set to it too and then worked
+// out through the modifiers. It reports whether the value changed.
 func (a *Instance) SetBase(v float32) bool {
 	was := a.value
-	a.base = v
-	if a.free {
-		a.value = v
-	}
+	a.base, a.value = v, v
 	a.recompute()
 	return a.value != was
 }
@@ -399,30 +395,27 @@ func (a *Instance) clamp(v float32) float32 {
 func (a *Instance) recompute() {
 	// Accumulators per operand: min, max, value.
 	acc := [3]float32{a.defMin, a.defMax, a.base}
-	touched := [3]bool{}
 	for _, m := range a.mods {
 		if m.Operation == OperationAdd && m.Operand <= OperandValue {
 			acc[m.Operand] += m.Amount
-			touched[m.Operand] = true
 		}
 	}
 	sum := acc
 	for _, m := range a.mods {
 		if m.Operation == OperationMultiplyBase && m.Operand <= OperandValue {
 			acc[m.Operand] += sum[m.Operand] * m.Amount
-			touched[m.Operand] = true
 		}
 	}
 	for _, m := range a.mods {
 		if m.Operation == OperationMultiplyTotal && m.Operand <= OperandValue {
 			acc[m.Operand] *= 1 + m.Amount
-			touched[m.Operand] = true
 		}
 	}
 	a.min, a.max = acc[OperandMin], acc[OperandMax]
 	v := acc[OperandValue]
-	if a.free && !touched[OperandValue] {
-		// A value that changes by itself keeps what it is when nothing modifies it.
+	if len(a.mods) == 0 && a.free || len(a.mods) > 0 && v == a.base {
+		// A value that changes by itself keeps what it is when nothing modifies it, and any
+		// value does when its modifiers add up to the base (matches BDS).
 		v = a.value
 	}
 	if math.IsNaN(float64(v)) {

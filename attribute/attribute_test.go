@@ -62,6 +62,27 @@ func TestFreeValueAndMax(t *testing.T) {
 	}
 }
 
+// Modifiers that cancel out to the base leave the value as it was; the base returns when the
+// last one goes, or at once when the base is set.
+func TestCancelledModifiers(t *testing.T) {
+	a := New("minecraft:movement", 0, 1, 100, false)
+	up := Modifier{ID: UUID{1}, Amount: 1, Operation: OperationAdd, Operand: OperandValue}
+	down := Modifier{ID: UUID{2}, Amount: -1, Operation: OperationAdd, Operand: OperandValue}
+	a.AddModifier(up)
+	a.AddModifier(down)
+	if a.Value() != 2 {
+		t.Errorf("value %v, want 2 kept", a.Value())
+	}
+	a.SetBase(3)
+	if a.Value() != 3 {
+		t.Errorf("value %v after setting the base, want 3", a.Value())
+	}
+	a.ClearModifiers()
+	if a.Value() != 3 {
+		t.Errorf("value %v without modifiers, want the base", a.Value())
+	}
+}
+
 // A name UUID carries version 3 and the RFC variant in BDS's halves, and is the same for the
 // same name.
 func TestNameUUID(t *testing.T) {
