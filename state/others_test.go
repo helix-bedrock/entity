@@ -354,13 +354,11 @@ func TestCombatRegenerationAndTrust(t *testing.T) {
 	c := NewCombatRegeneration(DefaultCombatRegeneration())
 	c.Tick(env)
 	a := &actions{}
-	c.TargetKilled(env, a, 2, m)
-	if len(a.effects) != 0 {
+	if c.TargetKilled(env, a, 2, m) || len(a.effects) != 0 {
 		t.Fatal("buffed itself without apply_to_self")
 	}
 	c.Tick(env)
-	c.TargetKilled(env, a, 2, player)
-	if !slices.Equal(a.effects, []string{"regeneration"}) || a.left != 110 || !slices.Equal(a.removed, []string{"mining_fatigue"}) {
+	if !c.TargetKilled(env, a, 2, player) || !slices.Equal(a.effects, []string{"regeneration"}) || a.left != 110 || !slices.Equal(a.removed, []string{"mining_fatigue"}) {
 		t.Fatalf("effects %v ticks %d removed %v", a.effects, a.left, a.removed)
 	}
 

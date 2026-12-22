@@ -639,6 +639,10 @@ func (c *BlockSensorConfig) BlockBroken(env *Env, p behavior.Pos, source behavio
 	}
 }
 
+// combatRegenerationMax is the most ticks of regeneration a helped killer can have, what was
+// left of it included, as BDS.
+const combatRegenerationMax = 2400
+
 // CombatRegenerationConfig is minecraft:combat_regeneration (1.21.3
 // schema: regeneration_duration 5 seconds, apply_to_self and
 // apply_to_family false).
@@ -678,11 +682,12 @@ func (c *CombatRegeneration) Tick(env *Env) { c.target = env.Self.Target() }
 // TargetKilled buffs the killer of the mob's target: always when it is
 // another kind of entity (a player helping an axolotl), else when it is
 // the mob itself with apply_to_self or a mob of its kind with
-// apply_to_family. The buff adds the duration to any regeneration left
-// and removes mining fatigue.
-func (c *CombatRegeneration) TargetKilled(env *Env, act Actions, victim behavior.ID, killer behavior.Actor) {
+// apply_to_family. The buff adds the duration to any regeneration left, up to
+// combatRegenerationMax, and removes mining fatigue. It reports whether the
+// killer was buffed.
+func (c *CombatRegeneration) TargetKilled(env *Env, act Actions, victim behavior.ID, killer behavior.Actor) bool {
 	if victim == behavior.NoID || victim != c.target || killer == nil || act == nil {
-		return
+		return false
 	}
 	c.target = behavior.NoID
 	m := env.Self
@@ -691,9 +696,13 @@ func (c *CombatRegeneration) TargetKilled(env *Env, act Actions, victim behavior
 	case killer.ID() == m.ID() && c.cfg.ApplyToSelf:
 	case killer.ID() != m.ID() && c.cfg.ApplyToFamily:
 	default:
-		return
+		return false
 	}
-	ticks := c.cfg.Duration + act.EffectTicks(killer, c.cfg.Regeneration)
+	ticks := act.EffectTicks(killer, c.cfg.Regeneration)
+	if ticks >= 0 { // an endless one stays endless
+		ticks = min(c.cfg.Duration+ticks, combatRegenerationMax)
+	}
 	act.GiveEffect(killer, c.cfg.Regeneration, ticks, 0, false)
 	act.RemoveEffect(killer, c.cfg.Removed)
+	return true
 }
