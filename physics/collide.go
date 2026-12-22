@@ -374,6 +374,7 @@ func (b *Body) finalize(w World, req, done Vec3) {
 		was := b.OnGround
 		b.OnGround = b.VerticalCollision && req.Y < 0 || was && !b.VerticalCollision && req.Y == 0
 	}
+	fell := b.Vel.Y
 	rest, bounce := b.entityRestitution()
 	rest, bounce = b.blockRestitution(w, rest, bounce)
 	// ResetHorizontalVelocitySystem skips a mob whose shapes came from
@@ -388,9 +389,30 @@ func (b *Body) finalize(w World, req, done Vec3) {
 		b.Vel.Y = 0
 	}
 	if bounce {
+		if b.VerticalCollision && rest.Y != 0 {
+			rest.Y += bounceCorrection(fell, done.Y)
+		}
 		// ApplyRestitutionSystem adds the bounce after the resets.
 		b.Vel = Vec3{X: b.Vel.X + rest.X, Y: b.Vel.Y + rest.Y, Z: b.Vel.Z + rest.Z}
 	}
+}
+
+// bounceGravity is the gravity a bounce is corrected with, whatever pulls the mob: slow
+// falling does not change it.
+const bounceGravity = 0.08
+
+// bounceCorrection is what a bounce off a floor or ceiling gets on top of its share of the
+// speed vy the mob came with: gravity went on while the mob moved the last bit, by moved,
+// to what it hit, and a tick's speed does not have that yet. Off a floor it is the speed
+// won over that bit, whole whatever the restitution, so a bounce off slime comes back as high
+// as the fall began. Off a ceiling two ticks' gravity come with it, less that speed. Measured
+// on BDS 1.26.70, to the last digit it shows.
+func bounceCorrection(vy, moved float32) float32 {
+	won := float32(math.Sqrt(float64(vy*vy+2*bounceGravity*abs32(moved)))) - abs32(vy)
+	if vy > 0 {
+		return 2*bounceGravity - won
+	}
+	return won
 }
 
 // minBounceFall is the slowest fall that bounces: BDS compares
