@@ -93,13 +93,12 @@ func (f *Finder) FindPath(w World, s *Settings, flags Flags, target Vec3, maxDis
 	return f.findWalking(target)
 }
 
-// findFlying is the flier's search, as BDS: the start rises out of water or lava the mob
-// may path over, else is the block at half a block above its feet; it moves up a block from
-// a solid floor with room above, or down from a solid ceiling with no floor. Start and
-// target are air nodes.
-func (f *Finder) findFlying(target Vec3) *Path {
+// flierStart is the height a flier's search starts at in the column x, z, as BDS: it rises
+// out of water or lava the mob may path over, else is the block at half a block above its
+// feet; it moves up a block from a solid floor with room above, or down from a solid
+// ceiling with no floor.
+func (f *Finder) flierStart(x, z int32) int32 {
 	s := f.s
-	x, z := floorInt(s.Pos.X), floorInt(s.Pos.Z)
 	y := floorInt(s.Box.Min.Y + 0.5)
 	switch {
 	case s.InWater && f.flags&FlagPathOverWater != 0:
@@ -121,8 +120,16 @@ func (f *Finder) findFlying(target Vec3) *Path {
 	case !floor && ceiling:
 		y--
 	}
+	return y
+}
+
+// findFlying is the flier's search, as BDS: from flierStart, with start and target as air
+// nodes.
+func (f *Finder) findFlying(target Vec3) *Path {
+	s := f.s
 	half := s.Width * 0.5
-	start, ok := f.nearestPathable(Pos{x, y, z})
+	x, z := floorInt(s.Pos.X), floorInt(s.Pos.Z)
+	start, ok := f.nearestPathable(Pos{x, f.flierStart(x, z), z})
 	if !ok {
 		return nil
 	}
