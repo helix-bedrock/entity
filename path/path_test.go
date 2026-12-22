@@ -7,12 +7,13 @@ const (
 	stone
 	fence
 	water
+	bush
 )
 
 // testWorld is stone below y 64 and air above, with changes.
 type testWorld struct {
 	blocks map[Pos]Block
-	infos  [4]BlockInfo
+	infos  [5]BlockInfo
 }
 
 func newTestWorld() *testWorld {
@@ -21,6 +22,7 @@ func newTestWorld() *testWorld {
 	w.infos[stone] = BlockInfo{Material: 3, Solid: true, SolidBlocking: true}
 	w.infos[fence] = BlockInfo{Material: 2, Solid: true, SolidBlocking: true, Props: PropFence | 1<<26}
 	w.infos[water] = BlockInfo{Kind: KindWater, Material: MaterialWater}
+	w.infos[bush] = BlockInfo{Material: 2, Props: PropHurts | PropHurtsOnContact}
 	return w
 }
 
@@ -149,6 +151,31 @@ func TestFenceBlocks(t *testing.T) {
 	p := f.FindPathToBlock(w, zombie(Pos{0, 64, 0}), zombieFlags, Pos{6, 64, 0}, 35)
 	if p != nil && p.Status == StatusComplete {
 		t.Fatalf("path crossed a fence: %v", p.Points)
+	}
+}
+
+// TestHurtOverride: a mob that avoids hurting blocks does not walk through a gap between
+// bushes, unless its override says they do not hurt it.
+func TestHurtOverride(t *testing.T) {
+	w := newTestWorld()
+	for z := int32(-20); z <= 20; z++ {
+		if z != 0 {
+			w.blocks[Pos{3, 64, z}] = bush
+		}
+	}
+	f := NewFinder()
+	s := zombie(Pos{0, 64, 0})
+	if p := f.FindPathToBlock(w, s, zombieFlags, Pos{6, 64, 0}, 35); p != nil && p.Status == StatusComplete {
+		t.Fatalf("path goes between the bushes: %v", p.Points)
+	}
+	s.HurtOverride = func(b Block, p Pos) (bool, bool) {
+		if b != bush || w.Block(p) != bush {
+			t.Fatalf("asked about block %d at %v", b, p)
+		}
+		return false, true
+	}
+	if p := f.FindPathToBlock(w, s, zombieFlags, Pos{6, 64, 0}, 35); p == nil || p.Status != StatusComplete {
+		t.Fatalf("no path between bushes that do not hurt: %+v", p)
 	}
 }
 

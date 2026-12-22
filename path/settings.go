@@ -77,9 +77,11 @@ type Settings struct {
 	// standing on something other than air or water; in BDS only players
 	// can (the player component).
 	ClimbPowderSnow, ClimbScaffolding bool
-	// HurtOverride, when set and returning ok, decides whether hurting
-	// blocks hurt this mob, instead of the blocks' own properties.
-	HurtOverride func() (hurts, ok bool)
+	// HurtOverride, when set and returning ok, decides whether the hurting block b
+	// at p hurts this mob, instead of the block's own rule. BDS asks the mob's
+	// damage sensor about blocks that hurt by touching them (a grown sweet berry
+	// bush), so a fox walks past bushes.
+	HurtOverride func(b Block, p Pos) (hurts, ok bool)
 
 	// Path is the preferred_path component. Nil means BDS's default: every
 	// block costs 0 and the mob falls at most 3 blocks.

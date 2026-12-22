@@ -8,6 +8,10 @@ attacks, genetics, the warden's anger and the rest, plus the attribute, equipmen
 hands the engine) runs, ported from BDS 1.26.52 and 1.26.60. Every component in Mojang's vanilla entity files is read.
 `netsync` sends a mob's packets the way BDS 1.26.60 does, with the engine deciding who sees what.
 
+2026-12-21: the pathfinder and all seven navigation types were compared with BDS 1.26.70: the code is the same as in
+1.26.60. `path.Settings.HurtOverride` is now asked per block and position, so an engine can answer from the mob's damage
+sensor, as BDS does (a fox paths past sweet berry bushes).
+
 2026-12-21: honey and slime slow a mob whose middle is past the block's edge too: the block stood on is the highest one
 under its whole box (`physics.Body.StandingOn`), as BDS 1.26.70, not the one under its middle.
 

@@ -152,12 +152,12 @@ func (f *Finder) partialNode(p, from Pos) (NodeType, bool) {
 	return NodeBlocked, true
 }
 
-// hurts is the hurt check BDS binds to the mob: the mob's own override
+// hurts is the hurt check BDS binds to the mob, for block b at p: the mob's own override
 // first, then campfires hurt only when lit and every other block with the
 // hurt property hurts.
-func (f *Finder) hurts(b Block) bool {
+func (f *Finder) hurts(b Block, p Pos) bool {
 	if f.s.HurtOverride != nil {
-		if h, ok := f.s.HurtOverride(); ok {
+		if h, ok := f.s.HurtOverride(b, p); ok {
 			return h
 		}
 	}
@@ -173,14 +173,8 @@ func (f *Finder) hurts(b Block) bool {
 // mask. hurt selects the hurt check; otherwise any match counts. With
 // skipBreakable, blocks the mob may break are passed over.
 func (f *Finder) propertyNear(p Pos, b Block, mask Props, r int32, skipBreakable, hurt bool) bool {
-	match := func(b Block) bool {
-		if !hurt {
-			return true
-		}
-		return f.hurts(b)
-	}
 	if f.info(b).Props&mask != 0 {
-		return match(b)
+		return !hurt || f.hurts(b, p)
 	}
 	if r == 0 {
 		return false
@@ -191,12 +185,13 @@ func (f *Finder) propertyNear(p Pos, b Block, mask Props, r int32, skipBreakable
 			if x == p.X && z == p.Z {
 				continue
 			}
-			nb := f.world.Block(Pos{x, y, z})
+			np := Pos{x, y, z}
+			nb := f.world.Block(np)
 			if skipBreakable && f.s.MobGriefing && f.s.Breakable != nil && f.s.Breakable(nb) {
 				continue
 			}
 			if f.info(nb).Props&mask != 0 {
-				return match(nb)
+				return !hurt || f.hurts(nb, np)
 			}
 		}
 	}
