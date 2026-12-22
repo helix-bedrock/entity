@@ -222,21 +222,24 @@ func boolNumber(b bool) float32 {
 	return 0
 }
 
+// clamp holds a number to the property's range.
+func (prop *Property) clamp(n float32) float32 { return max(prop.Min, min(prop.Max, n)) }
+
 // convert turns a set_property value into the property's type the way
-// does: ints truncate, bools are non-zero, enums need one of the
-// values exactly. ok is false when BDS logs an error and sets nothing.
+// does: numbers are held to the property's range, ints truncate, bools are non-zero, enums
+// need one of the values exactly. ok is false when BDS logs an error and sets nothing.
 func (prop *Property) convert(v Value) (Value, bool) {
 	switch prop.Type {
 	case PropertyInt:
 		if v.IsString {
 			return Value{}, false
 		}
-		return Value{Number: float32(int32(v.Number))}, true
+		return Value{Number: float32(int32(prop.clamp(v.Number)))}, true
 	case PropertyFloat:
 		if v.IsString {
 			return Value{}, false
 		}
-		return Value{Number: v.Number}, true
+		return Value{Number: prop.clamp(v.Number)}, true
 	case PropertyBool:
 		if v.IsString {
 			return Value{}, false

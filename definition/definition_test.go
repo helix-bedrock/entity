@@ -143,6 +143,20 @@ func TestSequenceTriggerAndProperties(t *testing.T) {
 	}
 }
 
+func TestSetPropertyHoldsNumbersToTheRange(t *testing.T) {
+	in := New(mustParse(t, testEntity), &host{}, InitLoaded, "")
+	in.Refresh(tester{}, nil)
+	for set, want := range map[float32]float32{6e9: 5, -3: 0, 4.9: 4} {
+		if !in.SetProperty("test:count", Value{Number: set}) {
+			t.Fatalf("%v was refused", set)
+		}
+		in.Refresh(tester{}, nil)
+		if v, _ := in.Property("test:count"); v.Number != want {
+			t.Errorf("set %v gives %v, want %v", set, v.Number, want)
+		}
+	}
+}
+
 func TestRandomizeFirstValidLoopAndTargets(t *testing.T) {
 	def := mustParse(t, testEntity)
 	h := &host{floats: []float32{0.5}}
