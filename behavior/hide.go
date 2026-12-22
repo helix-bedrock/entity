@@ -27,6 +27,13 @@ type Hider interface {
 	CanReach(p Vec3) bool
 }
 
+// BellListener is a Hider told of the bells it goes in for. A mob need not be one.
+type BellListener interface {
+	// BellHeard runs each time the goal looks whether to hide because of a bell: the mob trades
+	// with nobody and no raid sends it in.
+	BellHeard()
+}
+
 // HideConfig is the JSON of minecraft:behavior.hide.
 type HideConfig struct {
 	MoveToPOIConfig
@@ -44,6 +51,7 @@ func DefaultHide() HideConfig {
 type Hide struct {
 	moveToPOI
 	m      Hider
+	bells  BellListener // nil for a mob that is none
 	cfg    HideConfig
 	failed int16
 }
@@ -51,6 +59,7 @@ type Hide struct {
 // NewHide makes the goal.
 func NewHide(w World, m Hider, c HideConfig) *Hide {
 	g := &Hide{m: m, cfg: c}
+	g.bells, _ = m.(BellListener)
 	g.initPOI(w, m, c.MoveToPOIConfig, g, g)
 	g.repath = hideRepath
 	g.maxStay = int32(c.Duration * ticksPerSecond)
@@ -91,6 +100,10 @@ func (g *Hide) CanUse() bool {
 		// BDS: a raid that has started takes over the request.
 		if _, running := g.m.Raid(); !hiding && running {
 			g.m.SetHide(true, triggered)
+			hiding = true
+		}
+		if !hiding && g.bells != nil {
+			g.bells.BellHeard()
 		}
 		return g.canUse()
 	}
