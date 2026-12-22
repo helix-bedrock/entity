@@ -329,11 +329,18 @@ func (p *PushableByEntity) vectors(w PushWorld, pre PushPreset, a, b behavior.Ac
 	return
 }
 
+// Factors that turn a heading into a sine table index. BDS multiplies in two
+// float32 steps, so the rounding of both counts.
+const (
+	degreeToRadian = 0.017453292
+	radianToSine   = 10430.378
+)
+
 // minecarts is the minecart against minecart push: lined-up carts share
 // their speed, others do not push. nx, nz is the unit push direction.
 func (p *PushableByEntity) minecarts(w PushWorld, a, b behavior.Actor, nx, nz, x, z float32) (va, vb behavior.Vec3) {
 	// BDS reads the heading from its sine table.
-	i := float32(float64(a.BodyYaw())*math.Pi/180) * 10430.378
+	i := float32(a.BodyYaw()*degreeToRadian) * radianToSine
 	cos, sin := sinetable.At(i+sinetable.Quarter), sinetable.At(i)
 	if l := float32(math.Sqrt(float64(cos*cos + sin*sin))); l >= 1e-4 {
 		cos, sin = cos/l, sin/l
