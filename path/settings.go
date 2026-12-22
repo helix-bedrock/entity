@@ -53,14 +53,16 @@ type Settings struct {
 	StepHeight float32
 
 	// The mob's movement abilities, from its actor flags.
-	Swim, Fly, Walk        bool
-	DoorOpener             bool // actor flag DoorOpener
-	DoorBreaker            bool // actor flag DoorBreaker
-	LavaWalker             bool // BDS's: lava does not stop it
-	LavaComponent          bool // BDS's: a component that also allows lava
-	InWater                bool // BDS's
-	InLava                 bool // BDS's: the flier start rises out of lava with FlagPathOverLava
-	PathFromAir            bool // BDS's
+	Swim, Fly, Walk bool
+	DoorOpener      bool // actor flag DoorOpener
+	DoorBreaker     bool // actor flag DoorBreaker
+	LavaWalker      bool // BDS's: lava does not stop it
+	LavaComponent   bool // BDS's: a component that also allows lava
+	InWater         bool // BDS's
+	// InLava lets a flier's start rise out of lava (with FlagPathOverLava) and a swimmer
+	// path from lava. BDS has both but never says a mob is in lava, so to match it leave
+	// this false.
+	InLava                 bool
 	SpecialStartNeighbours bool // BDS's: two actor types search six neighbours
 
 	// BreakBlocks is set when the mob has a break_blocks component;

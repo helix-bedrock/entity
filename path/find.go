@@ -85,7 +85,7 @@ func (f *Finder) FindPath(w World, s *Settings, flags Flags, target Vec3, maxDis
 	switch {
 	case s.Fly:
 		return f.findFlying(target)
-	case s.Swim && (s.InWater || s.PathFromAir):
+	case s.Swim && (s.InWater || s.InLava):
 		return f.findSwimming(target)
 	case !s.Walk:
 		return &Path{Status: StatusEmpty}
