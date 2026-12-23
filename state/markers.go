@@ -1,6 +1,9 @@
 package state
 
-import "github.com/helix-bedrock/entity/behavior"
+import (
+	"github.com/helix-bedrock/entity/behavior"
+	"github.com/helix-bedrock/entity/componentname"
+)
 
 // The actor flags the marker components set, by the protocol repo's order.
 const (
@@ -70,11 +73,11 @@ type IntDataConfig struct {
 // IntDataComponents returns the data key of each such component.
 func IntDataComponents() map[string]int {
 	return map[string]int{
-		"minecraft:variant":      DataVariant,
-		"minecraft:mark_variant": DataMarkVariant,
-		"minecraft:skin_id":      DataSkinID,
-		"minecraft:color":        DataColor,
-		"minecraft:color2":       DataColor2,
+		componentname.Variant:     DataVariant,
+		componentname.MarkVariant: DataMarkVariant,
+		componentname.SkinID:      DataSkinID,
+		componentname.Color:       DataColor,
+		componentname.Color2:      DataColor2,
 	}
 }
 
@@ -89,11 +92,11 @@ func (c IntDataConfig) Apply(m Mob) { setInt(m, c.Key, c.Value) }
 // added and clears it when removed.
 func MarkerFlagComponents() map[string]int {
 	return map[string]int{
-		"minecraft:fire_immune":              FlagFireImmune,
-		"minecraft:is_charged":               FlagPowered,
-		"minecraft:out_of_control":           FlagOutOfControl,
-		"minecraft:is_hidden_when_invisible": FlagHiddenWhenInvisible,
-		"minecraft:renders_when_invisible":   FlagRendersInvisible,
+		componentname.FireImmune:            FlagFireImmune,
+		componentname.IsCharged:             FlagPowered,
+		componentname.OutOfControl:          FlagOutOfControl,
+		componentname.IsHiddenWhenInvisible: FlagHiddenWhenInvisible,
+		componentname.RendersWhenInvisible:  FlagRendersInvisible,
 	}
 }
 
@@ -102,13 +105,13 @@ func MarkerFlagComponents() map[string]int {
 // and does nothing else with them.
 func MarkerComponents() []string {
 	return []string{
-		"minecraft:cannot_be_attacked", "minecraft:persistent", "minecraft:transient",
-		"minecraft:can_join_raid", "minecraft:dimension_bound", "minecraft:trust",
-		"minecraft:item_hopper", "minecraft:managed_wandering_trader", "minecraft:tick_world",
-		"minecraft:trade_resupply", "minecraft:underwater_mount_breathing",
-		"minecraft:spawn_egg_interaction", "minecraft:vibration_damper",
-		"minecraft:vibration_listener", "minecraft:suspect_tracking",
-		"minecraft:annotation.open_door", "minecraft:freezing_immune", "minecraft:freezing_vulnerable",
+		componentname.CannotBeAttacked, componentname.Persistent, componentname.Transient,
+		componentname.CanJoinRaid, componentname.DimensionBound, componentname.Trust,
+		componentname.ItemHopper, componentname.ManagedWanderingTrader, componentname.TickWorld,
+		componentname.TradeResupply, componentname.UnderwaterMountBreathing,
+		componentname.SpawnEggInteraction, componentname.VibrationDamper,
+		componentname.VibrationListener, componentname.SuspectTracking,
+		componentname.AnnotationOpenDoor, componentname.FreezingImmune, componentname.FreezingVulnerable,
 	}
 }
 

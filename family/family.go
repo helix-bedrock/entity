@@ -1,0 +1,25 @@
+// Package family names the type families that code asks for: the words an entity's
+// minecraft:type_family component lists and the is_family filter tests. It imports nothing.
+package family
+
+// The type families, by the word entity files use.
+const (
+	// Cod is the cod.
+	Cod = "cod"
+	// Dolphin is the dolphin.
+	Dolphin = "dolphin"
+	// GlowSquid is the glow squid.
+	GlowSquid = "glow_squid"
+	// Player is every player.
+	Player = "player"
+	// Pufferfish is the pufferfish.
+	Pufferfish = "pufferfish"
+	// Salmon is the salmon.
+	Salmon = "salmon"
+	// Squid is the squid.
+	Squid = "squid"
+	// Tadpole is the tadpole.
+	Tadpole = "tadpole"
+	// TropicalFish is the tropical fish.
+	TropicalFish = "tropicalfish"
+)

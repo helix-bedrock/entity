@@ -3,6 +3,8 @@ package behavior
 import (
 	"math"
 
+	"github.com/helix-bedrock/entity/eventname"
+
 	"github.com/helix-bedrock/helix-data/entityname"
 
 	"github.com/helix-bedrock/helix-data/itemname"
@@ -74,7 +76,7 @@ type SkeletonHorseTrapConfig struct {
 // spawns from the tick).
 func DefaultSkeletonHorseTrap() SkeletonHorseTrapConfig {
 	return SkeletonHorseTrapConfig{Duration: 1, Horses: 4, Horse: entityname.SkeletonHorse,
-		Rider: entityname.Skeleton, Event: "minecraft:spring_trap", Helmet: itemname.IronHelmet, InvulnerTime: 60}
+		Rider: entityname.Skeleton, Event: eventname.SpringTrap, Helmet: itemname.IronHelmet, InvulnerTime: 60}
 }
 
 // SkeletonHorseTrap is SkeletonHorseTrapGoal: the trap horse waits for a

@@ -167,13 +167,19 @@ type PeekConfig struct {
 	OpenEvent, CloseEvent string
 }
 
+// The game events a mob that peeks out of its shell makes, for sculk sensors.
+const (
+	eventContainerOpen  = "container_open"
+	eventContainerClose = "container_close"
+)
+
 // DefaultPeek is the BDS default.
 func DefaultPeek() PeekConfig {
 	return PeekConfig{
 		OpenChance: 40, Duration: 20, DurationSteps: 3,
 		Peek: 30, PeekTarget: 100, Closed: 0,
 		OpenSound: 119, CloseSound: 120,
-		OpenEvent: "container_open", CloseEvent: "container_close",
+		OpenEvent: eventContainerOpen, CloseEvent: eventContainerClose,
 	}
 }
 
@@ -260,10 +266,13 @@ type AmbientSoundIntervalConfig struct {
 	Epsilon float32
 }
 
+// soundAmbient is the sound event of a mob that makes its idle sound.
+const soundAmbient = "ambient"
+
 // DefaultAmbientSoundInterval is the BDS default. Value 8, range 16 and
-// "ambient" were not read (the definition's constructor was not found).
+// soundAmbient were not read (the definition's constructor was not found).
 func DefaultAmbientSoundInterval() AmbientSoundIntervalConfig {
-	return AmbientSoundIntervalConfig{Value: 8, Range: 16, Event: "ambient", Epsilon: 1.1920929e-7}
+	return AmbientSoundIntervalConfig{Value: 8, Range: 16, Event: soundAmbient, Epsilon: 1.1920929e-7}
 }
 
 // AmbientSoundInterval is the running component.

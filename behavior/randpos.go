@@ -280,14 +280,28 @@ type WalkBlocks struct {
 // DefaultWalkBlocks is BDS 1.26.60's blocks and scores; the log groups and
 // the silverfish stones were read from the running server.
 func DefaultWalkBlocks() WalkBlocks {
-	woods := [...]string{"oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak", "poplar"}
-	// Logs and woods, plain and stripped.
-	perch := make([]string, 0, 4*len(woods))
-	for _, wood := range woods {
-		perch = append(perch, "minecraft:"+wood+"_log", "minecraft:stripped_"+wood+"_log")
-	}
-	for _, wood := range woods {
-		perch = append(perch, "minecraft:"+wood+"_wood", "minecraft:stripped_"+wood+"_wood")
+	// Logs, then woods, each plain and stripped.
+	perch := []string{
+		blockname.OakLog, blockname.StrippedOakLog,
+		blockname.SpruceLog, blockname.StrippedSpruceLog,
+		blockname.BirchLog, blockname.StrippedBirchLog,
+		blockname.JungleLog, blockname.StrippedJungleLog,
+		blockname.AcaciaLog, blockname.StrippedAcaciaLog,
+		blockname.DarkOakLog, blockname.StrippedDarkOakLog,
+		blockname.MangroveLog, blockname.StrippedMangroveLog,
+		blockname.CherryLog, blockname.StrippedCherryLog,
+		blockname.PaleOakLog, blockname.StrippedPaleOakLog,
+		blockname.PoplarLog, blockname.StrippedPoplarLog,
+		blockname.OakWood, blockname.StrippedOakWood,
+		blockname.SpruceWood, blockname.StrippedSpruceWood,
+		blockname.BirchWood, blockname.StrippedBirchWood,
+		blockname.JungleWood, blockname.StrippedJungleWood,
+		blockname.AcaciaWood, blockname.StrippedAcaciaWood,
+		blockname.DarkOakWood, blockname.StrippedDarkOakWood,
+		blockname.MangroveWood, blockname.StrippedMangroveWood,
+		blockname.CherryWood, blockname.StrippedCherryWood,
+		blockname.PaleOakWood, blockname.StrippedPaleOakWood,
+		blockname.PoplarWood, blockname.StrippedPoplarWood,
 	}
 	return WalkBlocks{
 		Grass:    []string{blockname.GrassBlock},

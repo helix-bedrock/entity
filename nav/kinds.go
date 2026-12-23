@@ -1,6 +1,9 @@
 package nav
 
-import "github.com/helix-bedrock/entity/path"
+import (
+	"github.com/helix-bedrock/entity/componentname"
+	"github.com/helix-bedrock/entity/path"
+)
 
 // Kind is a navigation type: which minecraft:navigation.* component the mob
 // has.
@@ -19,13 +22,13 @@ const (
 
 // kindNames maps the JSON component names to kinds.
 var kindNames = map[string]Kind{
-	"minecraft:navigation.walk":    KindWalk,
-	"minecraft:navigation.float":   KindFloat,
-	"minecraft:navigation.generic": KindGeneric,
-	"minecraft:navigation.climb":   KindClimb,
-	"minecraft:navigation.swim":    KindSwim,
-	"minecraft:navigation.fly":     KindFly,
-	"minecraft:navigation.hover":   KindHover,
+	componentname.NavigationWalk:    KindWalk,
+	componentname.NavigationFloat:   KindFloat,
+	componentname.NavigationGeneric: KindGeneric,
+	componentname.NavigationClimb:   KindClimb,
+	componentname.NavigationSwim:    KindSwim,
+	componentname.NavigationFly:     KindFly,
+	componentname.NavigationHover:   KindHover,
 }
 
 // KindOf returns the kind for a JSON component name.

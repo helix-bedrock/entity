@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+
+	"github.com/helix-bedrock/entity/jsonkey"
 )
 
 // Subject is who a filter test or a trigger looks at (BDS's FilterSubject).
@@ -57,23 +59,17 @@ const (
 	OpLessOrEqual
 )
 
-// parseOperator reads the preset strings of BDS's operator parameter.
-func parseOperator(s string) (Operator, bool) {
-	switch s {
-	case "=", "==", "equals":
-		return OpEquals, true
-	case "not", "!=", "<>":
-		return OpNotEquals, true
-	case ">":
-		return OpGreater, true
-	case "<":
-		return OpLess, true
-	case ">=":
-		return OpGreaterOrEqual, true
-	case "<=":
-		return OpLessOrEqual, true
-	}
-	return OpEquals, false
+// operatorNames are the presets of the operator parameter.
+var operatorNames = map[string]Operator{
+	"=": OpEquals, "==": OpEquals, "equals": OpEquals,
+	"not": OpNotEquals, "!=": OpNotEquals, "<>": OpNotEquals,
+	">": OpGreater, "<": OpLess, ">=": OpGreaterOrEqual, "<=": OpLessOrEqual,
+}
+
+// ParseOperator reads the preset strings of BDS's operator parameter.
+func ParseOperator(s string) (Operator, bool) {
+	op, ok := operatorNames[s]
+	return op, ok
 }
 
 // Compare applies the operator to a test's value a and the JSON value b, as
@@ -302,7 +298,7 @@ func (p *Parser) parseObject(f *Filter, raw json.RawMessage) error {
 	if err := json.Unmarshal(raw, &obj); err != nil {
 		return fmt.Errorf("filter: %w", err)
 	}
-	if _, ok := obj["test"]; ok {
+	if _, ok := obj[jsonkey.Test]; ok {
 		return p.parseTest(f, obj)
 	}
 	if len(obj) > 1 && f.Collection == Any {
@@ -322,20 +318,20 @@ func (p *Parser) parseObject(f *Filter, raw json.RawMessage) error {
 	return nil
 }
 
+// collectionNames are the members a filter object joins tests with, old spellings included.
+var collectionNames = map[string]Collection{
+	jsonkey.AllOf: All, "all": All, "AND": All,
+	jsonkey.AnyOf: Any, "any": Any, "OR": Any,
+	jsonkey.NoneOf: None, "NOT": None,
+}
+
 // parseMember matches BDS.
 func (p *Parser) parseMember(f *Filter, key string, raw json.RawMessage) error {
 	if kindOf(raw) == kindNull {
 		return fmt.Errorf("filter: member %q is null", key)
 	}
-	var c Collection
-	switch key {
-	case "all_of", "all", "AND":
-		c = All
-	case "any_of", "any", "OR":
-		c = Any
-	case "none_of", "NOT":
-		c = None
-	default:
+	c, ok := collectionNames[key]
+	if !ok {
 		// BDS hands other members to ActorFilterGroup's legacy filters,
 		// which entity does not have.
 		return fmt.Errorf("filter: unknown member %q", key)
@@ -354,14 +350,14 @@ func (p *Parser) parseMember(f *Filter, key string, raw json.RawMessage) error {
 // parseTest matches BDS with the inputs every test shares.
 func (p *Parser) parseTest(f *Filter, obj map[string]json.RawMessage) error {
 	var name string
-	if json.Unmarshal(obj["test"], &name) != nil {
+	if json.Unmarshal(obj[jsonkey.Test], &name) != nil {
 		return fmt.Errorf("filter: member 'test' is not a string")
 	}
 	if p.KnownTest != nil && !p.KnownTest(name) {
 		return fmt.Errorf("filter: test not found: %s", name)
 	}
-	t := Test{Name: name, Domain: obj["domain"], Value: obj["value"]}
-	if raw, ok := obj["subject"]; ok {
+	t := Test{Name: name, Domain: obj[jsonkey.Domain], Value: obj[jsonkey.Value]}
+	if raw, ok := obj[jsonkey.Subject]; ok {
 		var known bool
 		var s string
 		var n int
@@ -379,13 +375,13 @@ func (p *Parser) parseTest(f *Filter, obj map[string]json.RawMessage) error {
 			return fmt.Errorf("filter: test %s: unknown subject %s", name, raw)
 		}
 	}
-	if raw, ok := obj["operator"]; ok {
+	if raw, ok := obj[jsonkey.Operator]; ok {
 		var known bool
 		var s string
 		var n int
 		switch {
 		case json.Unmarshal(raw, &s) == nil:
-			t.Operator, known = parseOperator(s)
+			t.Operator, known = ParseOperator(s)
 		case json.Unmarshal(raw, &n) == nil:
 			t.Operator, known = Operator(n), n >= 0 && n <= int(OpLessOrEqual)
 		default:

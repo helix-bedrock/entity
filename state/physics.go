@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/helix-bedrock/entity/behavior"
+	"github.com/helix-bedrock/entity/componentname"
 	"github.com/helix-bedrock/entity/move"
 	"github.com/helix-bedrock/entity/physics"
 )
@@ -38,30 +39,30 @@ const (
 // was not read from BDS's component code.
 func PhysicsFlagComponents() map[string]int {
 	return map[string]int{
-		"minecraft:can_climb":      FlagCanClimb,
-		"minecraft:can_fly":        behavior.FlagCanFly,
-		"minecraft:can_power_jump": FlagCanPowerJump,
+		componentname.CanClimb:     FlagCanClimb,
+		componentname.CanFly:       behavior.FlagCanFly,
+		componentname.CanPowerJump: FlagCanPowerJump,
 		// minecraft:input_ground_controlled: flag 44 on add, off on remove (BDS 1.26.60
 		// WASDControlledDefinition). The rider's client steers only a
 		// mob with it.
-		"minecraft:input_ground_controlled": FlagWASDControlled,
+		componentname.InputGroundControlled: FlagWASDControlled,
 		// minecraft:dash_action: flag 46 (can dash) on add, off on remove, matching BDS
 		// 1.26.60.
-		"minecraft:dash_action": FlagCanDash,
+		componentname.DashAction: FlagCanDash,
 		// minecraft:free_camera_controlled: flag 122, which BDS 1.26.60 names the free camera
 		// control flag. The rider's client steers the mob by its camera only with it.
-		"minecraft:free_camera_controlled": FlagWASDFreeCameraControlled,
+		componentname.FreeCameraControlled: FlagWASDFreeCameraControlled,
 		// minecraft:vertical_movement_action: flag 125, which BDS 1.26.60 names the
 		// vertical movement action flag. The rider's client sends jump as up input only with it.
-		"minecraft:vertical_movement_action":          FlagCanUseVerticalMovementAction,
-		"minecraft:is_collidable":                     FlagCollidable,
-		"minecraft:body_rotation_blocked":             FlagBodyRotationBlocked,
-		"minecraft:rotation_axis_aligned":             FlagBodyRotationAxisAligned,
-		"minecraft:body_rotation_always_follows_head": FlagBodyRotationAlwaysFollowsHead,
-		"minecraft:rotation_locked_to_vehicle":        FlagRotationLockedToVehicle,
-		"minecraft:uses_legacy_friction":              FlagUsesLegacyFriction,
-		"minecraft:uses_uniform_air_drag":             FlagUsesUniformAirDrag,
-		"minecraft:not_pickable_from_inside":          FlagNotPickableFromInside,
+		componentname.VerticalMovementAction:        FlagCanUseVerticalMovementAction,
+		componentname.IsCollidable:                  FlagCollidable,
+		componentname.BodyRotationBlocked:           FlagBodyRotationBlocked,
+		componentname.RotationAxisAligned:           FlagBodyRotationAxisAligned,
+		componentname.BodyRotationAlwaysFollowsHead: FlagBodyRotationAlwaysFollowsHead,
+		componentname.RotationLockedToVehicle:       FlagRotationLockedToVehicle,
+		componentname.UsesLegacyFriction:            FlagUsesLegacyFriction,
+		componentname.UsesUniformAirDrag:            FlagUsesUniformAirDrag,
+		componentname.NotPickableFromInside:         FlagNotPickableFromInside,
 	}
 }
 

@@ -4,6 +4,8 @@ import (
 	"math"
 	"slices"
 
+	"github.com/helix-bedrock/entity/family"
+
 	"github.com/helix-bedrock/helix-data/sinetable"
 )
 
@@ -71,7 +73,7 @@ func NewLookAtPlayer(w World, m Mob, c LookAtConfig) *LookAt {
 
 // isPlayerFamily is the is_family player filter test with the candidate as
 // subject.
-func isPlayerFamily(_ Mob, other Actor) bool { return hasFamily(other, "player") }
+func isPlayerFamily(_ Mob, other Actor) bool { return hasFamily(other, family.Player) }
 
 // near is one entity of a sorted nearby query.
 type near struct {

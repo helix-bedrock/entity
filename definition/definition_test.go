@@ -214,7 +214,7 @@ func TestFilterCollections(t *testing.T) {
 	if !CompareBool(OpGreaterOrEqual, true, true) || CompareBool(OpGreater, false, true) {
 		t.Error("bool compare")
 	}
-	if op, _ := parseOperator("<>"); op != OpNotEquals {
+	if op, _ := ParseOperator("<>"); op != OpNotEquals {
 		t.Error("<> is not-equals")
 	}
 }

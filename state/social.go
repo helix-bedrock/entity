@@ -20,7 +20,7 @@ type TrustingConfig struct {
 
 // DefaultTrusting is the BDS default.
 func DefaultTrusting() TrustingConfig {
-	return TrustingConfig{InteractText: "action.interact.feed", TrustEvent: EventTameSuccess}
+	return TrustingConfig{InteractText: textFeed, TrustEvent: EventTameSuccess}
 }
 
 // TrustingInteraction matches BDS (1.26.60):

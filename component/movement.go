@@ -6,6 +6,7 @@ import (
 
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/definition"
+	"github.com/helix-bedrock/entity/jsonkey"
 	"github.com/helix-bedrock/entity/move"
 	"github.com/helix-bedrock/entity/nav"
 )
@@ -64,12 +65,12 @@ func ReadMovement(order []string, comps definition.Group) (m Movement, ok bool, 
 		j, perr := ParseObject(comps[name])
 		var warnings []error
 		c := &Context{Name: name, warn: func(e error) { warnings = append(warnings, e) }}
-		m = Movement{Name: name, JSON: j, MaxTurn: c.Float(j, "max_turn", defaultMaxTurn)}
+		m = Movement{Name: name, JSON: j, MaxTurn: c.Float(j, jsonkey.MaxTurn, defaultMaxTurn)}
 		switch name {
 		case movementGlide:
-			m.Glider = move.NewGlider(c.Float(j, "start_speed", defaultGlideStart), c.Float(j, "speed_when_turning", defaultGlideTurnSpeed))
+			m.Glider = move.NewGlider(c.Float(j, jsonkey.StartSpeed, defaultGlideStart), c.Float(j, jsonkey.SpeedWhenTurning, defaultGlideTurnSpeed))
 		case movementJump:
-			m.JumpDelay = c.Range(j, "jump_delay", m.JumpDelay)
+			m.JumpDelay = c.Range(j, jsonkey.JumpDelay, m.JumpDelay)
 		}
 		if perr != nil {
 			warnings = append(warnings, perr)

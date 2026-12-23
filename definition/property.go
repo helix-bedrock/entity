@@ -49,6 +49,11 @@ func (p *Parser) validPropertyName(name string) bool {
 	return ok && ns != "" && n != ""
 }
 
+// propertyTypes are the types a property's type member names.
+var propertyTypes = map[string]PropertyType{
+	"int": PropertyInt, "float": PropertyFloat, "bool": PropertyBool, "enum": PropertyEnum,
+}
+
 // parseProperty reads one property the way does.
 func (p *Parser) parseProperty(name string, raw json.RawMessage, warn func(error)) (Property, error) {
 	prop := Property{Name: name}
@@ -68,16 +73,8 @@ func (p *Parser) parseProperty(name string, raw json.RawMessage, warn func(error
 	if err := json.Unmarshal(raw, &j); err != nil {
 		return prop, err
 	}
-	switch j.Type {
-	case "int":
-		prop.Type = PropertyInt
-	case "float":
-		prop.Type = PropertyFloat
-	case "bool":
-		prop.Type = PropertyBool
-	case "enum":
-		prop.Type = PropertyEnum
-	default:
+	var ok bool
+	if prop.Type, ok = propertyTypes[j.Type]; !ok {
 		return prop, fmt.Errorf(`type value must be "int", "float", "bool", or "enum"`)
 	}
 	if j.Default == nil || kindOf(j.Default) == kindNull {

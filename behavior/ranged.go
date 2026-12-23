@@ -72,8 +72,8 @@ type RangedAttackConfig struct {
 	InRangeMovement int32
 }
 
-// rangedMoveModes are the in_range_movement_mode names, in BDS's order.
-func rangedMoveModes() []string { return []string{"hold_position", "follow_target"} }
+// rangedMoveNames are the in_range_movement_mode names, in BDS's order.
+func rangedMoveNames() []string { return []string{"hold_position", "follow_target"} }
 
 // rangedJSON is the JSON of minecraft:behavior.ranged_attack in both of the
 // formats BDS 1.26.60 reads: the old attack_interval_min/_max and
@@ -147,9 +147,9 @@ func (c *RangedAttackConfig) UnmarshalJSON(b []byte) error {
 		c.Swing = *j.Swing
 	}
 	if j.InRangeMovementMode != nil {
-		i := slices.Index(rangedMoveModes(), *j.InRangeMovementMode)
+		i := slices.Index(rangedMoveNames(), *j.InRangeMovementMode)
 		if i < 0 {
-			return fmt.Errorf("behavior: ranged_attack in_range_movement_mode %q is not one of %v", *j.InRangeMovementMode, rangedMoveModes())
+			return fmt.Errorf("behavior: ranged_attack in_range_movement_mode %q is not one of %v", *j.InRangeMovementMode, rangedMoveNames())
 		}
 		c.InRangeMovement = int32(i)
 	}

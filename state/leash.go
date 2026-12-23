@@ -4,6 +4,8 @@ import (
 	"math"
 	"slices"
 
+	"github.com/helix-bedrock/entity/eventname"
+
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/definition"
 
@@ -82,6 +84,16 @@ type LeashableConfig struct {
 	PathSpeed, PullFactor, ChunkMargin float32
 }
 
+// leashKnot is the entity a leash is tied to on a fence; no entity file defines it.
+const leashKnot = "minecraft:leash_knot"
+
+// The translation keys of the interact button.
+const (
+	textLeash   = "action.interact.leash"
+	textUnleash = "action.interact.unleash"
+	textFeed    = "action.interact.feed"
+)
+
 // DefaultLeashable is BDS's leashable (1.26.60 parser: can_be_cut,
 // can_be_stolen and unleash_on_removal true; the lead, texts, speed 1, pull
 // 0.2 and margin 16 from 1.21.3).
@@ -89,9 +101,9 @@ func DefaultLeashable() LeashableConfig {
 	return LeashableConfig{
 		CanBeCut: true, CanBeStolen: true, UnleashOnRemoval: true,
 		LeadItem:           itemname.Lead,
-		UnstealableHolders: []string{entityname.Player, "minecraft:leash_knot"},
-		LeashText:          "action.interact.leash", UnleashText: "action.interact.unleash",
-		InteractEvent: "minecraft:entity_interact",
+		UnstealableHolders: []string{entityname.Player, leashKnot},
+		LeashText:          textLeash, UnleashText: textUnleash,
+		InteractEvent: eventname.EntityInteract,
 		PathSpeed:     1, PullFactor: 0.2, ChunkMargin: 16,
 	}
 }

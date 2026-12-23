@@ -51,9 +51,12 @@ go test -run=^$ -bench=. -benchmem ./...   # benchmarks
 | `sensor` | Timers, the scheduler and the sensors that fire a mob's events |
 | `state` | A mob's own state: age, breeding, taming, anger, healing, despawning, flags, interactions, riding, transforming, breathing, leashing, attributes, equipment, attack cooldown, physics-style components (buoyancy, pushing, rail sensor, body settings), timers, teleporting, trails, area attacks, genetics, anger, and the settings of the components the engine runs |
 | `spawn` | The natural spawner (moving to Helix) |
-| `attribute` | An actor attribute as BDS keeps it: base, range, modifiers (operand, operation, UUID) and the value worked out from them; the engine saves it |
+| `attribute` | An actor attribute as BDS keeps it: base, range, modifiers (operand, operation, UUID) and the value worked out from them; the engine saves it. `names.go` names every attribute |
 | `netsync` | The entity packets: BDS's network rules, packet builders and the optional `Sync` |
-| `jsonkey` | Public names of the behaviour-pack JSON fields read by name in more than one place (`filters`, `duration`, ...); imports nothing |
+| `jsonkey` | Names of the fields of behaviour-pack JSON (`filters`, `duration`, ...); imports nothing |
+| `componentname` | Names of the components of entity files (`minecraft:ageable`, every `minecraft:behavior.*`); imports nothing |
+| `eventname`, `family` | The entity events the game fires itself; the type families code asks for; import nothing |
+| `difficulty` | A world's difficulty and the word the files use for it |
 
 ## No hard-coded values (strict)
 

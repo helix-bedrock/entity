@@ -3,13 +3,14 @@ package behavior
 import (
 	"math"
 
+	"github.com/helix-bedrock/entity/eventname"
 	"github.com/helix-bedrock/entity/path"
 )
 
 // The aquatic_charge_attack goal's fixed numbers.
 const (
-	chargeStartEvent   = "minecraft:start_charge"
-	chargeStopEvent    = "minecraft:stop_charge"
+	chargeStartEvent   = eventname.StartCharge
+	chargeStopEvent    = eventname.StopCharge
 	chargeMinSpeed     = 0.05
 	chargeDefaultSpeed = 0.1 // the speed without a movement attribute
 	chargeMaxTurn      = 180

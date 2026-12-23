@@ -47,8 +47,27 @@ const (
 	FlagCaptain   = 82
 )
 
-// AttachHead is the attach position sounds play at (BDS's location 3).
-const AttachHead = 3
+// The attach points of an actor's body, by number: where an item, a sound or a particle goes.
+const (
+	// AttachFeet is where the actor stands.
+	AttachFeet = 0
+	// AttachBody is the middle of the body.
+	AttachBody = 1
+	// AttachWeapon is where a held weapon is.
+	AttachWeapon = 2
+	// AttachHead is the head, where most sounds play.
+	AttachHead = 3
+	// AttachDrop is where dropped items come out.
+	AttachDrop = 4
+	// AttachExplosion is the middle of an explosion the actor makes.
+	AttachExplosion = 5
+	// AttachEyes is the eyes.
+	AttachEyes = 6
+	// AttachBreathing is where breath bubbles come out.
+	AttachBreathing = 7
+	// AttachMouth is the mouth.
+	AttachMouth = 8
+)
 
 // ParticleHeart is the particle type BDS spreads over a mob in love or
 // newly tamed (type 7).

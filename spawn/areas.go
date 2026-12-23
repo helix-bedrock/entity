@@ -3,6 +3,9 @@ package spawn
 import (
 	"math"
 
+	"github.com/helix-bedrock/entity/eventname"
+	"github.com/helix-bedrock/helix-data/entityname"
+
 	"github.com/helix-bedrock/entity/path"
 )
 
@@ -91,22 +94,22 @@ func DefaultAreaSpawns() AreaSpawns {
 	}
 	return AreaSpawns{
 		AreaFortress: {Mobs: []AreaMob{
-			fortress("minecraft:blaze", 10, 1, 2),
-			fortress("minecraft:zombie_pigman", 5, 2, 3),
-			fortress("minecraft:magma_cube", 3, 2, 3),
-			fortress("minecraft:skeleton", 2, 2, 3),
-			fortress("minecraft:wither_skeleton", 8, 2, 3),
+			fortress(entityname.Blaze, 10, 1, 2),
+			fortress(entityname.ZombiePigman, 5, 2, 3),
+			fortress(entityname.MagmaCube, 3, 2, 3),
+			fortress(entityname.Skeleton, 2, 2, 3),
+			fortress(entityname.WitherSkeleton, 8, 2, 3),
 		}},
 		AreaSwampHut: {Drop: 3, Mobs: []AreaMob{{
-			Rule: areaRule("minecraft:witch", PoolMonster, 1, 1, "", false), Weight: 1,
+			Rule: areaRule(entityname.Witch, PoolMonster, 1, 1, "", false), Weight: 1,
 			WeatherBrightness: true, WeatherDarken: 10,
 		}}},
 		AreaMonument: {Mobs: []AreaMob{{
-			Rule: areaRule("minecraft:guardian", PoolMonster, 2, 4, "", true), Weight: 1, Cap: 40,
+			Rule: areaRule(entityname.Guardian, PoolMonster, 2, 4, "", true), Weight: 1, Cap: 40,
 		}}},
 		AreaOutpost: {Drop: 3, Mobs: []AreaMob{
-			{Rule: areaRule("minecraft:pillager", PoolPillager, 1, 2, "", false), Weight: 1, Cap: 7},
-			{Rule: areaRule("minecraft:pillager", PoolPillager, 1, 1, "minecraft:spawn_as_illager_captain", false), Weight: 1, Cap: 1},
+			{Rule: areaRule(entityname.Pillager, PoolPillager, 1, 2, "", false), Weight: 1, Cap: 7},
+			{Rule: areaRule(entityname.Pillager, PoolPillager, 1, 1, eventname.SpawnAsIllagerCaptain, false), Weight: 1, Cap: 1},
 		}},
 	}
 }

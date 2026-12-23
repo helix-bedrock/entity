@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"slices"
 
+	"github.com/helix-bedrock/entity/eventname"
 	"github.com/helix-bedrock/entity/trace"
 )
 
@@ -30,9 +31,9 @@ const (
 
 // The built-in event names.
 const (
-	EventSpawned     = "minecraft:entity_spawned"
-	EventBorn        = "minecraft:entity_born"
-	EventTransformed = "minecraft:entity_transformed"
+	EventSpawned     = eventname.EntitySpawned
+	EventBorn        = eventname.EntityBorn
+	EventTransformed = eventname.EntityTransformed
 )
 
 // responseSetProperty is the one response entity runs itself, because the

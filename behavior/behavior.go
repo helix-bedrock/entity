@@ -47,6 +47,7 @@ import (
 	"math"
 
 	"github.com/helix-bedrock/entity/goal"
+	"github.com/helix-bedrock/entity/jsonkey"
 	"github.com/helix-bedrock/entity/path"
 )
 
@@ -697,7 +698,7 @@ func (r *Range[T]) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, &obj); err != nil {
 		return fmt.Errorf("range: %w", err)
 	}
-	for _, k := range [][2]string{{"range_min", "range_max"}, {"min", "max"}} {
+	for _, k := range [][2]string{{jsonkey.RangeMin, jsonkey.RangeMax}, {jsonkey.Min, jsonkey.Max}} {
 		lo, ok1 := obj[k[0]]
 		hi, ok2 := obj[k[1]]
 		if ok1 || ok2 {

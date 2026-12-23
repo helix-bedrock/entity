@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/helix-bedrock/entity/behavior"
+	"github.com/helix-bedrock/entity/componentname"
 	"github.com/helix-bedrock/entity/definition"
 	"github.com/helix-bedrock/entity/jsonkey"
 	"github.com/helix-bedrock/entity/state"
@@ -11,14 +12,14 @@ import (
 
 // The leash, attribute and equipment component names.
 const (
-	LeashableName        = "minecraft:leashable"
-	LeashableToName      = "minecraft:leashable_to"
-	AttackName           = "minecraft:attack"
-	EquipmentName        = "minecraft:equipment"
-	EquippableName       = "minecraft:equippable"
-	ExperienceRewardName = "minecraft:experience_reward"
-	ScaleName            = "minecraft:scale"
-	AttackCooldownName   = "minecraft:attack_cooldown"
+	LeashableName        = componentname.Leashable
+	LeashableToName      = componentname.LeashableTo
+	AttackName           = componentname.Attack
+	EquipmentName        = componentname.Equipment
+	EquippableName       = componentname.Equippable
+	ExperienceRewardName = componentname.ExperienceReward
+	ScaleName            = componentname.Scale
+	AttackCooldownName   = componentname.AttackCooldown
 )
 
 // LeashableConfig reads minecraft:leashable. 1.26.60 keeps the distances
@@ -26,16 +27,16 @@ const (
 // max_distance at the top level are read as one preset.
 func (c *Context) LeashableConfig(j Object) state.LeashableConfig {
 	l := state.DefaultLeashable()
-	l.CanBeCut = c.Bool(j, "can_be_cut", l.CanBeCut)
-	l.CanBeStolen = c.Bool(j, "can_be_stolen", l.CanBeStolen)
-	l.UnleashOnRemoval = c.Bool(j, "unleash_on_removal", l.UnleashOnRemoval)
-	l.OnUnleashInteractOnly = c.Bool(j, "on_unleash_interact_only", l.OnUnleashInteractOnly)
-	l.OnLeash = c.FullTrigger(j, "on_leash")
-	l.OnUnleash = c.FullTrigger(j, "on_unleash")
+	l.CanBeCut = c.Bool(j, jsonkey.CanBeCut, l.CanBeCut)
+	l.CanBeStolen = c.Bool(j, jsonkey.CanBeStolen, l.CanBeStolen)
+	l.UnleashOnRemoval = c.Bool(j, jsonkey.UnleashOnRemoval, l.UnleashOnRemoval)
+	l.OnUnleashInteractOnly = c.Bool(j, jsonkey.OnUnleashInteractOnly, l.OnUnleashInteractOnly)
+	l.OnLeash = c.FullTrigger(j, jsonkey.OnLeash)
+	l.OnUnleash = c.FullTrigger(j, jsonkey.OnUnleash)
 	for _, o := range objects(j[jsonkey.Presets]) {
 		l.Presets = append(l.Presets, c.leashPreset(o))
 	}
-	if j.Has(jsonkey.SoftDistance) || j.Has("hard_distance") || j.Has(jsonkey.MaxDistance) {
+	if j.Has(jsonkey.SoftDistance) || j.Has(jsonkey.HardDistance) || j.Has(jsonkey.MaxDistance) {
 		l.Presets = append(l.Presets, c.leashPreset(j))
 	}
 	return l
@@ -45,18 +46,18 @@ func (c *Context) leashPreset(o Object) state.LeashPreset {
 	p := state.DefaultLeashPreset()
 	p.Filter = c.filter(o, jsonkey.Filter)
 	p.SoftDistance = c.Float(o, jsonkey.SoftDistance, p.SoftDistance)
-	p.HardDistance = c.Float(o, "hard_distance", p.HardDistance)
+	p.HardDistance = c.Float(o, jsonkey.HardDistance, p.HardDistance)
 	p.MaxDistance = c.Float(o, jsonkey.MaxDistance, p.MaxDistance)
-	p.SpringType = c.String(o, "spring_type", p.SpringType)
-	p.RotationAdjustment = c.Float(o, "rotation_adjustment", p.RotationAdjustment)
+	p.SpringType = c.String(o, jsonkey.SpringType, p.SpringType)
+	p.RotationAdjustment = c.Float(o, jsonkey.RotationAdjustment, p.RotationAdjustment)
 	return p
 }
 
 // LeashableToConfig reads minecraft:leashable_to.
 func (c *Context) LeashableToConfig(j Object) state.LeashableToConfig {
 	l := state.DefaultLeashableTo()
-	l.CanRetrieveFrom = c.Bool(j, "can_retrieve_from", l.CanRetrieveFrom)
-	l.UnleashOnRemoval = c.Bool(j, "unleash_on_removal", l.UnleashOnRemoval)
+	l.CanRetrieveFrom = c.Bool(j, jsonkey.CanRetrieveFrom, l.CanRetrieveFrom)
+	l.UnleashOnRemoval = c.Bool(j, jsonkey.UnleashOnRemoval, l.UnleashOnRemoval)
 	return l
 }
 
@@ -64,7 +65,7 @@ func (c *Context) LeashableToConfig(j Object) state.LeashableToConfig {
 // range) and max.
 func (c *Context) AttributeConfig(j Object) state.AttributeConfig {
 	return state.AttributeConfig{
-		Value: c.Range(j, "value", behavior.Range[float32]{}),
+		Value: c.Range(j, jsonkey.Value, behavior.Range[float32]{}),
 		Max:   c.Float(j, jsonkey.Max, 0),
 	}
 }
@@ -72,19 +73,19 @@ func (c *Context) AttributeConfig(j Object) state.AttributeConfig {
 // AttackConfig reads minecraft:attack: damage is a number or a range.
 func (c *Context) AttackConfig(j Object) state.AttackConfig {
 	a := state.DefaultAttack()
-	a.Damage = c.Range(j, "damage", a.Damage)
-	a.EffectName = c.String(j, "effect_name", a.EffectName)
-	a.EffectDuration = c.Int(j, "effect_duration", a.EffectDuration)
-	a.EffectAmplifier = c.Int(j, "effect_amplifier", a.EffectAmplifier)
+	a.Damage = c.Range(j, jsonkey.Damage, a.Damage)
+	a.EffectName = c.String(j, jsonkey.EffectName, a.EffectName)
+	a.EffectDuration = c.Int(j, jsonkey.EffectDuration, a.EffectDuration)
+	a.EffectAmplifier = c.Int(j, jsonkey.EffectAmplifier, a.EffectAmplifier)
 	return a
 }
 
 // EquipmentConfig reads minecraft:equipment.
 func (c *Context) EquipmentConfig(j Object) state.EquipmentConfig {
-	e := state.EquipmentConfig{Table: c.String(j, "table", "")}
-	for _, o := range objects(j["slot_drop_chance"]) {
+	e := state.EquipmentConfig{Table: c.String(j, jsonkey.Table, "")}
+	for _, o := range objects(j[jsonkey.SlotDropChance]) {
 		e.SlotDropChance = append(e.SlotDropChance, state.SlotDropChance{
-			Slot: c.String(o, "slot", ""), DropChance: c.Float(o, "drop_chance", 0),
+			Slot: c.String(o, jsonkey.Slot, ""), DropChance: c.Float(o, jsonkey.DropChance, 0),
 		})
 	}
 	return e
@@ -93,14 +94,14 @@ func (c *Context) EquipmentConfig(j Object) state.EquipmentConfig {
 // EquippableConfig reads minecraft:equippable.
 func (c *Context) EquippableConfig(j Object) state.EquippableConfig {
 	var e state.EquippableConfig
-	for _, o := range objects(j["slots"]) {
+	for _, o := range objects(j[jsonkey.Slots]) {
 		e.Slots = append(e.Slots, state.EquipSlot{
-			Slot:          c.Int(o, "slot", 0),
+			Slot:          c.Int(o, jsonkey.Slot, 0),
 			Item:          first(c.Descriptors(o, jsonkey.Item)),
-			AcceptedItems: c.Descriptors(o, "accepted_items"),
+			AcceptedItems: c.Descriptors(o, jsonkey.AcceptedItems),
 			InteractText:  c.String(o, jsonkey.InteractText, ""),
-			OnEquip:       c.FullTrigger(o, "on_equip"),
-			OnUnequip:     c.FullTrigger(o, "on_unequip"),
+			OnEquip:       c.FullTrigger(o, jsonkey.OnEquip),
+			OnUnequip:     c.FullTrigger(o, jsonkey.OnUnequip),
 		})
 	}
 	return e
@@ -111,15 +112,15 @@ func (c *Context) EquippableConfig(j Object) state.EquippableConfig {
 // text).
 func (c *Context) ExperienceRewardConfig(j Object) state.ExperienceRewardConfig {
 	return state.ExperienceRewardConfig{
-		OnBred:  c.Descriptors(j, "on_bred"),
-		OnDeath: c.Descriptors(j, "on_death"),
+		OnBred:  c.Descriptors(j, jsonkey.OnBred),
+		OnDeath: c.Descriptors(j, jsonkey.OnDeath),
 	}
 }
 
 // ScaleConfig reads minecraft:scale.
 func (c *Context) ScaleConfig(j Object) state.ScaleConfig {
 	s := state.DefaultScale()
-	s.Value = c.Float(j, "value", s.Value)
+	s.Value = c.Float(j, jsonkey.Value, s.Value)
 	return s
 }
 
@@ -127,11 +128,11 @@ func (c *Context) ScaleConfig(j Object) state.ScaleConfig {
 // attack_cooldown_time is seconds or a range of them.
 func (c *Context) AttackCooldownConfig(j Object) state.AttackCooldownConfig {
 	a := state.DefaultAttackCooldown()
-	a.Time = c.Range(j, "attack_cooldown_time", a.Time)
+	a.Time = c.Range(j, jsonkey.AttackCooldownTime, a.Time)
 	if a.Time.Max < a.Time.Min {
 		c.Warn(fmt.Errorf("attack_cooldown_time: max %v below min %v", a.Time.Max, a.Time.Min))
 	}
-	a.OnComplete = c.FullTrigger(j, "attack_cooldown_complete_event")
+	a.OnComplete = c.FullTrigger(j, jsonkey.AttackCooldownCompleteEvent)
 	return a
 }
 

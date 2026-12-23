@@ -294,10 +294,13 @@ type BurnsInDaylightConfig struct {
 	Seconds int32
 }
 
+// slotHead is the head armour slot, as commands and entity files write it.
+const slotHead = "slot.armor.head"
+
 // DefaultBurnsInDaylight is BDS's burns_in_daylight: the head slot and 8
 // seconds of fire (BDS 1.21.3).
 func DefaultBurnsInDaylight() BurnsInDaylightConfig {
-	return BurnsInDaylightConfig{ProtectionSlot: "slot.armor.head", Seconds: 8}
+	return BurnsInDaylightConfig{ProtectionSlot: slotHead, Seconds: 8}
 }
 
 // BurnsInDaylight is minecraft:burns_in_daylight.

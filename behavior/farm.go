@@ -1,6 +1,7 @@
 package behavior
 
 import (
+	"github.com/helix-bedrock/entity/componentname"
 	"github.com/helix-bedrock/entity/path"
 
 	"github.com/helix-bedrock/helix-data/blockname"
@@ -311,7 +312,7 @@ type RaidGardenConfig struct {
 
 // DefaultRaidGarden returns the goal's BDS defaults (TypeSchema).
 func DefaultRaidGarden() RaidGardenConfig {
-	return RaidGardenConfig{MoveToConfig: MoveToConfig{SpeedMultiplier: 1, GoalRadius: 0.5}, Raidable: "minecraft:is_raidable"}
+	return RaidGardenConfig{MoveToConfig: MoveToConfig{SpeedMultiplier: 1, GoalRadius: 0.5}, Raidable: componentname.IsRaidable}
 }
 
 // RaidGarden is RaidGardenGoal: a mob eats crops until it is full.

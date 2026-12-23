@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/helix-bedrock/entity/behavior"
+	"github.com/helix-bedrock/entity/componentname"
 	"github.com/helix-bedrock/entity/definition"
 	"github.com/helix-bedrock/entity/jsonkey"
 	"github.com/helix-bedrock/entity/state"
@@ -14,14 +15,14 @@ import (
 
 // The state component names.
 const (
-	AgeableName   = "minecraft:ageable"
-	BreedableName = "minecraft:breedable"
-	OffspringName = "minecraft:offspring"
-	TameableName  = "minecraft:tameable"
-	TamemountName = "minecraft:tamemount"
-	AngryName     = "minecraft:angry"
-	HealableName  = "minecraft:healable"
-	DespawnName   = "minecraft:despawn"
+	AgeableName   = componentname.Ageable
+	BreedableName = componentname.Breedable
+	OffspringName = componentname.Offspring
+	TameableName  = componentname.Tameable
+	TamemountName = componentname.Tamemount
+	AngryName     = componentname.Angry
+	HealableName  = componentname.Healable
+	DespawnName   = componentname.Despawn
 )
 
 // States makes a mob's state components from its components. A component
@@ -247,7 +248,7 @@ func (c *Context) item(raw json.RawMessage) state.Item {
 		return state.Item{Item: strings.TrimSpace(string(raw))}
 	}
 	it := state.Item{Item: first(c.Descriptors(o, jsonkey.Item))}
-	it.Result = first(c.Descriptors(o, "result_item"))
+	it.Result = first(c.Descriptors(o, jsonkey.ResultItem))
 	return it
 }
 
@@ -260,19 +261,19 @@ func (c *Context) AgeableConfig(j Object) state.AgeableConfig {
 		for _, raw := range rawList(j[jsonkey.FeedItems]) {
 			f := state.FeedItem{Item: c.item(raw), Growth: state.DefaultFeedGrowth()}
 			if o, err := ParseObject(raw); err == nil {
-				f.Growth = c.Float(o, "growth", f.Growth)
+				f.Growth = c.Float(o, jsonkey.Growth, f.Growth)
 			}
 			a.FeedItems = append(a.FeedItems, f)
 		}
 	}
-	a.DropItems = c.Descriptors(j, "drop_items")
-	a.GrowUp = c.FullTrigger(j, "grow_up")
-	a.InteractFilters = c.filter(j, "interact_filters")
-	a.TransformToItem = c.String(j, "transform_to_item", "")
-	a.PauseGrowthItems = c.Descriptors(j, "pause_growth_items")
-	a.ResetGrowthItems = c.Descriptors(j, "reset_growth_items")
-	a.OnPauseGrowth = c.FullTrigger(j, "on_pause_growth")
-	a.OnResetGrowth = c.FullTrigger(j, "on_reset_growth")
+	a.DropItems = c.Descriptors(j, jsonkey.DropItems)
+	a.GrowUp = c.FullTrigger(j, jsonkey.GrowUp)
+	a.InteractFilters = c.filter(j, jsonkey.InteractFilters)
+	a.TransformToItem = c.String(j, jsonkey.TransformToItem, "")
+	a.PauseGrowthItems = c.Descriptors(j, jsonkey.PauseGrowthItems)
+	a.ResetGrowthItems = c.Descriptors(j, jsonkey.ResetGrowthItems)
+	a.OnPauseGrowth = c.FullTrigger(j, jsonkey.OnPauseGrowth)
+	a.OnResetGrowth = c.FullTrigger(j, jsonkey.OnResetGrowth)
 	return a
 }
 
@@ -281,21 +282,21 @@ func (c *Context) AgeableConfig(j Object) state.AgeableConfig {
 // object) of mate_type, baby_type and breed_event.
 func (c *Context) BreedableConfig(j Object) state.BreedableConfig {
 	b := state.DefaultBreedable()
-	b.RequireTame = c.Bool(j, alias(j, "require_tame", "requireTame"), b.RequireTame)
-	b.AllowSitting = c.Bool(j, alias(j, "allow_sitting", "allowSitting"), b.AllowSitting)
-	b.CausesPregnancy = c.Bool(j, "causes_pregnancy", b.CausesPregnancy)
-	b.RequireFullHealth = c.Bool(j, "require_full_health", b.RequireFullHealth)
-	b.ExtraBabyChance = c.Float(j, alias(j, "extra_baby_chance", "extraBabyChance"), b.ExtraBabyChance)
-	b.Cooldown = c.Float(j, alias(j, "breed_cooldown", "breedCooldown"), b.Cooldown)
+	b.RequireTame = c.Bool(j, alias(j, jsonkey.RequireTame, jsonkey.RequireTameCamel), b.RequireTame)
+	b.AllowSitting = c.Bool(j, alias(j, jsonkey.AllowSitting, jsonkey.AllowSittingCamel), b.AllowSitting)
+	b.CausesPregnancy = c.Bool(j, jsonkey.CausesPregnancy, b.CausesPregnancy)
+	b.RequireFullHealth = c.Bool(j, jsonkey.RequireFullHealth, b.RequireFullHealth)
+	b.ExtraBabyChance = c.Float(j, alias(j, jsonkey.ExtraBabyChance, jsonkey.ExtraBabyChanceCamel), b.ExtraBabyChance)
+	b.Cooldown = c.Float(j, alias(j, jsonkey.BreedCooldown, jsonkey.BreedCooldownCamel), b.Cooldown)
 	// Older files keep the offspring members here.
-	b.InheritTamed = c.Bool(j, "inherit_tamed", b.InheritTamed)
-	b.BlendAttributes = c.Bool(j, "blend_attributes", b.BlendAttributes)
-	b.BreedItems = c.Items(j, "breed_items")
-	b.LoveFilters = c.filter(j, "love_filters")
-	b.TransformToItem = c.String(j, "transform_to_item", "")
-	for _, o := range objects(j["environment_requirements"]) {
+	b.InheritTamed = c.Bool(j, jsonkey.InheritTamed, b.InheritTamed)
+	b.BlendAttributes = c.Bool(j, jsonkey.BlendAttributes, b.BlendAttributes)
+	b.BreedItems = c.Items(j, jsonkey.BreedItems)
+	b.LoveFilters = c.filter(j, jsonkey.LoveFilters)
+	b.TransformToItem = c.String(j, jsonkey.TransformToItem, "")
+	for _, o := range objects(j[jsonkey.EnvironmentRequirements]) {
 		b.Environment = append(b.Environment, state.EnvironmentRequirement{
-			Blocks: c.Descriptors(o, jsonkey.Blocks), Count: c.Int(o, "count", 0), Radius: c.Float(o, jsonkey.Radius, 0),
+			Blocks: c.Descriptors(o, jsonkey.Blocks), Count: c.Int(o, jsonkey.Count, 0), Radius: c.Float(o, jsonkey.Radius, 0),
 		})
 	}
 	if !j.Has(jsonkey.BreedsWith) {
@@ -315,7 +316,7 @@ func (c *Context) BreedableConfig(j Object) state.BreedableConfig {
 		c.Warn(fmt.Errorf("breeds_with: %w", err))
 		return b
 	}
-	if o.Has("mate_type") {
+	if o.Has(jsonkey.MateType) {
 		b.BreedsWith = append(b.BreedsWith, c.legacyBreedType(o))
 		return b
 	}
@@ -331,8 +332,8 @@ func (c *Context) BreedableConfig(j Object) state.BreedableConfig {
 
 func (c *Context) legacyBreedType(o Object) state.BreedType {
 	return state.BreedType{
-		Mate: c.String(o, "mate_type", ""), Baby: c.String(o, "baby_type", ""),
-		Event: c.FullTrigger(o, "breed_event"),
+		Mate: c.String(o, jsonkey.MateType, ""), Baby: c.String(o, jsonkey.BabyType, ""),
+		Event: c.FullTrigger(o, jsonkey.BreedEvent),
 	}
 }
 
@@ -341,12 +342,12 @@ func (c *Context) legacyBreedType(o Object) state.BreedType {
 // colour, property and parent-centric blending members are the engine's
 // and are not read here.
 func (c *Context) Offspring(j Object, b *state.BreedableConfig) {
-	b.InheritTamed = c.Bool(j, "inherit_tamed", b.InheritTamed)
-	b.BlendAttributes = c.Bool(j, "blend_attributes", b.BlendAttributes)
-	if !j.Has("offspring_pairs") {
+	b.InheritTamed = c.Bool(j, jsonkey.InheritTamed, b.InheritTamed)
+	b.BlendAttributes = c.Bool(j, jsonkey.BlendAttributes, b.BlendAttributes)
+	if !j.Has(jsonkey.OffspringPairs) {
 		return
 	}
-	pairs, err := ParseObject(j["offspring_pairs"])
+	pairs, err := ParseObject(j[jsonkey.OffspringPairs])
 	if err != nil {
 		c.Warn(fmt.Errorf("offspring_pairs: %w", err))
 		return
@@ -378,31 +379,31 @@ func sortedKeys(o Object) []string {
 // TameableConfig reads minecraft:tameable.
 func (c *Context) TameableConfig(j Object) state.TameableConfig {
 	t := state.DefaultTameable()
-	t.Probability = c.Float(j, "probability", t.Probability)
-	t.TameItems = c.Items(j, alias(j, "tame_items", "tameItems"))
-	t.TameEvent = c.FullTrigger(j, "tame_event")
+	t.Probability = c.Float(j, jsonkey.Probability, t.Probability)
+	t.TameItems = c.Items(j, alias(j, jsonkey.TameItems, jsonkey.TameItemsCamel))
+	t.TameEvent = c.FullTrigger(j, jsonkey.TameEvent)
 	return t
 }
 
 // TamemountConfig reads minecraft:tamemount.
 func (c *Context) TamemountConfig(j Object) state.TamemountConfig {
 	t := state.DefaultTamemount()
-	t.MinTemper = c.Int(j, alias(j, "min_temper", "minTemper"), t.MinTemper)
-	t.MaxTemper = c.Int(j, alias(j, "max_temper", "maxTemper"), t.MaxTemper)
-	t.AttemptTemperMod = c.Int(j, alias(j, "attempt_temper_mod", "attemptTemperMod"), t.AttemptTemperMod)
+	t.MinTemper = c.Int(j, alias(j, jsonkey.MinTemper, jsonkey.MinTemperCamel), t.MinTemper)
+	t.MaxTemper = c.Int(j, alias(j, jsonkey.MaxTemper, jsonkey.MaxTemperCamel), t.MaxTemper)
+	t.AttemptTemperMod = c.Int(j, alias(j, jsonkey.AttemptTemperMod, jsonkey.AttemptTemperModCamel), t.AttemptTemperMod)
 	for _, raw := range rawList(j[jsonkey.FeedItems]) {
 		f := state.TemperItem{Item: c.item(raw)}
 		if o, err := ParseObject(raw); err == nil {
-			f.TemperMod = c.Int(o, "temper_mod", 0)
+			f.TemperMod = c.Int(o, jsonkey.TemperMod, 0)
 		}
 		t.FeedItems = append(t.FeedItems, f)
 	}
-	for _, raw := range rawList(j[alias(j, "auto_reject_items", "autoRejectItems")]) {
+	for _, raw := range rawList(j[alias(j, jsonkey.AutoRejectItems, jsonkey.AutoRejectItemsCamel)]) {
 		t.AutoRejectItems = append(t.AutoRejectItems, c.item(raw))
 	}
-	t.FeedText = c.String(j, "feed_text", "")
-	t.RideText = c.String(j, "ride_text", "")
-	t.TameEvent = c.FullTrigger(j, "tame_event")
+	t.FeedText = c.String(j, jsonkey.FeedText, "")
+	t.RideText = c.String(j, jsonkey.RideText, "")
+	t.TameEvent = c.FullTrigger(j, jsonkey.TameEvent)
 	return t
 }
 
@@ -410,25 +411,25 @@ func (c *Context) TamemountConfig(j Object) state.TamemountConfig {
 func (c *Context) AngryConfig(j Object) state.AngryConfig {
 	a := state.DefaultAngry()
 	a.Duration = c.Int(j, jsonkey.Duration, a.Duration)
-	a.DurationDelta = c.Int(j, alias(j, "duration_delta", "durationDelta"), a.DurationDelta)
-	a.BroadcastAnger = c.Bool(j, alias(j, "broadcast_anger", "broadcastAnger"), a.BroadcastAnger)
-	a.OnAttack = c.Bool(j, "broadcast_anger_on_attack", a.OnAttack)
-	a.OnBeingAttacked = c.Bool(j, "broadcast_anger_on_being_attacked", a.OnBeingAttacked)
-	a.WhenDying = c.Bool(j, alias(j, "broadcast_anger_when_dying", "broadcastAngerWhenDying"), a.WhenDying)
-	a.BroadcastRange = c.Int(j, alias(j, "broadcast_range", "broadcastRange"), a.BroadcastRange)
-	a.BroadcastTargets = c.Descriptors(j, alias(j, "broadcast_targets", "broadcastTargets"))
-	a.BroadcastFilters = c.filter(j, alias(j, "broadcast_filters", "broadcastFilters"))
+	a.DurationDelta = c.Int(j, alias(j, jsonkey.DurationDelta, jsonkey.DurationDeltaCamel), a.DurationDelta)
+	a.BroadcastAnger = c.Bool(j, alias(j, jsonkey.BroadcastAnger, jsonkey.BroadcastAngerCamel), a.BroadcastAnger)
+	a.OnAttack = c.Bool(j, jsonkey.BroadcastAngerOnAttack, a.OnAttack)
+	a.OnBeingAttacked = c.Bool(j, jsonkey.BroadcastAngerOnBeingAttacked, a.OnBeingAttacked)
+	a.WhenDying = c.Bool(j, alias(j, jsonkey.BroadcastAngerWhenDying, jsonkey.BroadcastAngerWhenDyingCamel), a.WhenDying)
+	a.BroadcastRange = c.Int(j, alias(j, jsonkey.BroadcastRange, jsonkey.BroadcastRangeCamel), a.BroadcastRange)
+	a.BroadcastTargets = c.Descriptors(j, alias(j, jsonkey.BroadcastTargets, jsonkey.BroadcastTargetsCamel))
+	a.BroadcastFilters = c.filter(j, alias(j, jsonkey.BroadcastFilters, jsonkey.BroadcastFiltersCamel))
 	a.Filters = c.filter(j, jsonkey.Filters)
-	a.CalmEvent = c.FullTrigger(j, "calm_event")
-	a.Sound = c.Sound(j, "angry_sound", a.Sound)
-	a.SoundInterval = c.Range(j, alias(j, "sound_interval", "soundInterval"), a.SoundInterval)
+	a.CalmEvent = c.FullTrigger(j, jsonkey.CalmEvent)
+	a.Sound = c.Sound(j, jsonkey.AngrySound, a.Sound)
+	a.SoundInterval = c.Range(j, alias(j, jsonkey.SoundInterval, jsonkey.SoundIntervalCamel), a.SoundInterval)
 	return a
 }
 
 // HealableConfig reads minecraft:healable.
 func (c *Context) HealableConfig(j Object) state.HealableConfig {
 	h := state.DefaultHealable()
-	h.ForceUse = c.Bool(j, "force_use", h.ForceUse)
+	h.ForceUse = c.Bool(j, jsonkey.ForceUse, h.ForceUse)
 	h.Filters = c.filter(j, jsonkey.Filters)
 	for _, raw := range rawList(j[jsonkey.Items]) {
 		o, err := ParseObject(raw)
@@ -436,12 +437,12 @@ func (c *Context) HealableConfig(j Object) state.HealableConfig {
 			c.Warn(fmt.Errorf("items: %w", err))
 			continue
 		}
-		it := state.HealItem{Item: c.item(raw), HealAmount: c.Int(o, "heal_amount", 0)}
-		for _, e := range objects(o["effects"]) {
+		it := state.HealItem{Item: c.item(raw), HealAmount: c.Int(o, jsonkey.HealAmount, 0)}
+		for _, e := range objects(o[jsonkey.Effects]) {
 			eff := state.DefaultHealEffect()
 			eff.Name = c.String(e, jsonkey.Name, "")
 			eff.Duration = c.Int(e, jsonkey.Duration, eff.Duration)
-			eff.Amplifier = c.Int(e, "amplifier", eff.Amplifier)
+			eff.Amplifier = c.Int(e, jsonkey.Amplifier, eff.Amplifier)
 			eff.Chance = c.Float(e, jsonkey.Chance, eff.Chance)
 			it.Effects = append(it.Effects, eff)
 		}
@@ -454,19 +455,19 @@ func (c *Context) HealableConfig(j Object) state.HealableConfig {
 func (c *Context) DespawnConfig(j Object) state.DespawnConfig {
 	d := state.DefaultDespawn()
 	d.Filters = c.filter(j, jsonkey.Filters)
-	d.RemoveChildEntities = c.Bool(j, "remove_child_entities", d.RemoveChildEntities)
-	if j.Has("despawn_from_distance") {
+	d.RemoveChildEntities = c.Bool(j, jsonkey.RemoveChildEntities, d.RemoveChildEntities)
+	if j.Has(jsonkey.DespawnFromDistance) {
 		d.FromDistance = true
-		if o, err := ParseObject(j["despawn_from_distance"]); err == nil {
-			d.MinDistance = c.Float(o, "min_distance", d.MinDistance)
+		if o, err := ParseObject(j[jsonkey.DespawnFromDistance]); err == nil {
+			d.MinDistance = c.Float(o, jsonkey.MinDistance, d.MinDistance)
 			d.MaxDistance = c.Float(o, jsonkey.MaxDistance, d.MaxDistance)
 		}
 	}
-	d.FromInactivity = c.Bool(j, "despawn_from_inactivity", d.FromInactivity)
-	d.InactivityTimer = c.Int(j, "min_range_inactivity_timer", d.InactivityTimer)
-	d.FromChance = c.Bool(j, "despawn_from_chance", d.FromChance)
-	d.RandomChance = c.Int(j, "min_range_random_chance", d.RandomChance)
-	d.FromSimulationEdge = c.Bool(j, "despawn_from_simulation_edge", d.FromSimulationEdge)
+	d.FromInactivity = c.Bool(j, jsonkey.DespawnFromInactivity, d.FromInactivity)
+	d.InactivityTimer = c.Int(j, jsonkey.MinRangeInactivityTimer, d.InactivityTimer)
+	d.FromChance = c.Bool(j, jsonkey.DespawnFromChance, d.FromChance)
+	d.RandomChance = c.Int(j, jsonkey.MinRangeRandomChance, d.RandomChance)
+	d.FromSimulationEdge = c.Bool(j, jsonkey.DespawnFromSimulationEdge, d.FromSimulationEdge)
 	return d
 }
 

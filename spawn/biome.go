@@ -7,7 +7,23 @@ import (
 	"path"
 	"slices"
 	"strings"
+
+	"github.com/helix-bedrock/entity/definition"
+	"github.com/helix-bedrock/entity/jsonkey"
+
+	"github.com/helix-bedrock/helix-data/identifier"
 )
+
+// The tests a biome filter may hold.
+const (
+	// testBiomeTag passes when the biome has the tag that is the test's value.
+	testBiomeTag = "has_biome_tag"
+	// testSnowCovered passes when the biome is covered in snow.
+	testSnowCovered = "is_snow_covered"
+)
+
+// tagSurfaceSlimes is the tag of the biomes slimes spawn in on the surface.
+const tagSurfaceSlimes = "spawns_slimes_on_surface"
 
 // filter is a biome filter, tested once per biome when the spawner is built.
 type filter struct {
@@ -25,7 +41,7 @@ func parseFilter(raw json.RawMessage) (filter, error) {
 		if err := json.Unmarshal(raw, &items); err != nil {
 			return filter{}, err
 		}
-		f := filter{kind: "all_of"}
+		f := filter{kind: jsonkey.AllOf}
 		for _, it := range items {
 			s, err := parseFilter(it)
 			if err != nil {
@@ -39,7 +55,7 @@ func parseFilter(raw json.RawMessage) (filter, error) {
 	if err := json.Unmarshal(raw, &obj); err != nil {
 		return filter{}, err
 	}
-	for _, k := range []string{"all_of", "any_of", "none_of"} {
+	for _, k := range []string{jsonkey.AllOf, jsonkey.AnyOf, jsonkey.NoneOf} {
 		if v, ok := obj[k]; ok {
 			f, err := parseFilter(v)
 			if err != nil {
@@ -59,12 +75,12 @@ func parseFilter(raw json.RawMessage) (filter, error) {
 		return filter{}, err
 	}
 	f := filter{kind: t.Test}
-	switch t.Operator {
-	case "", "==", "equals":
-	case "!=", "not", "<>":
-		f.negate = true
-	default:
-		return filter{}, fmt.Errorf("operator %q", t.Operator)
+	if t.Operator != "" {
+		op, ok := definition.ParseOperator(t.Operator)
+		if !ok || op > definition.OpNotEquals {
+			return filter{}, fmt.Errorf("operator %q", t.Operator)
+		}
+		f.negate = op == definition.OpNotEquals
 	}
 	switch v := t.Value.(type) {
 	case string:
@@ -76,7 +92,7 @@ func parseFilter(raw json.RawMessage) (filter, error) {
 		}
 	}
 	switch f.kind {
-	case "has_biome_tag", "is_snow_covered":
+	case testBiomeTag, testSnowCovered:
 	default:
 		return filter{}, fmt.Errorf("test %q", f.kind)
 	}
@@ -96,7 +112,7 @@ func (f *filter) test(b *BiomeInfo) bool {
 	switch f.kind {
 	case "":
 		return true
-	case "all_of":
+	case jsonkey.AllOf:
 		ok = true
 		for i := range f.sub {
 			if !f.sub[i].test(b) {
@@ -105,23 +121,23 @@ func (f *filter) test(b *BiomeInfo) bool {
 			}
 		}
 		return ok
-	case "any_of":
+	case jsonkey.AnyOf:
 		for i := range f.sub {
 			if f.sub[i].test(b) {
 				return true
 			}
 		}
 		return false
-	case "none_of":
+	case jsonkey.NoneOf:
 		for i := range f.sub {
 			if f.sub[i].test(b) {
 				return false
 			}
 		}
 		return true
-	case "has_biome_tag":
+	case testBiomeTag:
 		ok = slices.Contains(b.Tags, f.value)
-	case "is_snow_covered":
+	case testSnowCovered:
 		ok = b.SnowCovered
 	}
 	return ok != f.negate
@@ -160,7 +176,7 @@ func LoadBiomes(fsys fs.FS, dir string) (map[string]BiomeInfo, error) {
 		if err := json.Unmarshal(data, &raw); err != nil {
 			return nil, fmt.Errorf("spawn: decode %s: %w", f, err)
 		}
-		name := strings.TrimPrefix(raw.Biome.Description.Identifier, "minecraft:")
+		name := identifier.Short(raw.Biome.Description.Identifier)
 		if name == "" {
 			name = strings.TrimSuffix(path.Base(f), ".biome.json")
 		}

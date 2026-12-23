@@ -18,17 +18,15 @@ const (
 	SelectRandom
 )
 
+// selectionNames are the words target_selection_method takes.
+var selectionNames = map[string]int{"nearest": SelectNearest, "random": SelectRandom}
+
 // ParseSelection is BDS's target_selection_method parse: "random" or
 // "nearest" in any case, and "" as nearest; ok is false for anything else,
 // which leaves the goal's default.
 func ParseSelection(s string) (method int, ok bool) {
-	switch strings.ToLower(s) {
-	case "", "nearest":
-		return SelectNearest, true
-	case "random":
-		return SelectRandom, true
-	}
-	return SelectNearest, false
+	method, ok = selectionNames[strings.ToLower(s)]
+	return method, ok || s == ""
 }
 
 // blockSet is a target_blocks list. BDS matches block descriptors; this

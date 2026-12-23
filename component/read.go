@@ -4,7 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"strings"
+
+	"github.com/helix-bedrock/helix-data/identifier"
 
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/definition"
@@ -30,7 +31,10 @@ func ParseObject(raw json.RawMessage) (Object, error) {
 	return j, nil
 }
 
-func isNull(raw json.RawMessage) bool { return bytes.Equal(bytes.TrimSpace(raw), []byte("null")) }
+// jsonNull is JSON's word for no value.
+const jsonNull = "null"
+
+func isNull(raw json.RawMessage) bool { return bytes.Equal(bytes.TrimSpace(raw), []byte(jsonNull)) }
 
 // Raw returns the whole object as JSON.
 func (j Object) Raw() json.RawMessage {
@@ -180,7 +184,7 @@ func rangeOf(raw json.RawMessage) (lo, hi float64, ok bool) {
 	}
 	var obj Object
 	if json.Unmarshal(raw, &obj) == nil {
-		for _, keys := range [][2]string{{"range_min", "range_max"}, {"min", "max"}} {
+		for _, keys := range [][2]string{{jsonkey.RangeMin, jsonkey.RangeMax}, {jsonkey.Min, jsonkey.Max}} {
 			a, ok1 := obj[keys[0]]
 			b, ok2 := obj[keys[1]]
 			if ok1 || ok2 {
@@ -316,16 +320,19 @@ func nameOnly(raw json.RawMessage) (string, bool) {
 	return name, true
 }
 
+// aliasGrass is the old name of the grass block, which the files still use.
+const aliasGrass = identifier.Prefix + "grass"
+
 // BlockDescriptors reads a list of block descriptors. A bare name takes the minecraft
 // namespace, as a BDS BlockDescriptor resolves it, so "dirt" matches minecraft:dirt.
 func (c *Context) BlockDescriptors(j Object, k string) []string {
 	list := c.Descriptors(j, k)
 	for i, d := range list {
-		if d != "" && !strings.ContainsRune(d, ':') && d[0] != '{' {
-			list[i] = "minecraft:" + d
+		if d != "" && d[0] != '{' {
+			list[i] = identifier.Full(d)
 		}
 		// BDS's block aliases: the files still call the grass block "grass".
-		if list[i] == "minecraft:grass" {
+		if list[i] == aliasGrass {
 			list[i] = blockname.GrassBlock
 		}
 	}
@@ -341,12 +348,15 @@ func (c *Context) Sound(j Object, k string, def int) int {
 	return c.Resolver.Sound(name)
 }
 
+// causeAll is the damage cause that stands for every cause.
+const causeAll = "all"
+
 // DamageSources reads a damage cause or a list of them. "all" is
 // behavior.DamageAll.
 func (c *Context) DamageSources(j Object, k string) []int {
 	var out []int
 	for _, name := range c.Descriptors(j, k) {
-		if name == "all" {
+		if name == causeAll {
 			out = append(out, behavior.DamageAll)
 			continue
 		}
@@ -359,17 +369,17 @@ func (c *Context) DamageSources(j Object, k string) []int {
 	return out
 }
 
+// materialNames are the materials a material_type member names.
+var materialNames = map[string]path.Material{"water": path.MaterialWater, "lava": path.MaterialLava}
+
 // Material reads a material_type member: "water", "lava", or anything else
 // as "any".
 func (c *Context) Material(j Object, k string, def path.Material) path.Material {
 	if !j.Has(k) {
 		return def
 	}
-	switch c.String(j, k, "") {
-	case "water":
-		return path.MaterialWater
-	case "lava":
-		return path.MaterialLava
+	if m, ok := materialNames[c.String(j, k, "")]; ok {
+		return m
 	}
 	return behavior.MaterialAny
 }
@@ -474,10 +484,10 @@ func (c *Context) EntityTypes(j Object, k string) []behavior.EntityType {
 	var out []behavior.EntityType
 	for _, e := range objects(j[k]) {
 		t := behavior.EntityType{
-			MaxDist:       c.Float(e, "max_dist", entityMaxDist),
-			MaxHeight:     c.Float(e, "max_height", -1),
-			Reevaluate:    c.Bool(e, "reevaluate_description", false),
-			Priority:      c.Int(e, "priority", 0),
+			MaxDist:       c.Float(e, jsonkey.MaxDist, entityMaxDist),
+			MaxHeight:     c.Float(e, jsonkey.MaxHeight, -1),
+			Reevaluate:    c.Bool(e, jsonkey.ReevaluateDescription, false),
+			Priority:      c.Int(e, jsonkey.Priority, 0),
 			Cooldown:      c.Int(e, jsonkey.Cooldown, 0) * ticksPerSecond,
 			MustSeeForget: mustSeeForgetDefault,
 			Filters:       c.Filter(e, jsonkey.Filters),

@@ -1,6 +1,7 @@
 package state
 
 import (
+	"github.com/helix-bedrock/entity/attribute"
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/definition"
 )
@@ -19,10 +20,10 @@ type AttributeConfig struct {
 // The 1.26.60 attribute parsers were not read; the list is Mojang's data.
 func AttributeComponents() []string {
 	return []string{
-		"minecraft:health", "minecraft:movement", "minecraft:underwater_movement",
-		"minecraft:flying_speed", "minecraft:follow_range", "minecraft:knockback_resistance",
-		"minecraft:lava_movement", "minecraft:attack_damage", "minecraft:strength",
-		"minecraft:horse.jump_strength", "minecraft:luck", "minecraft:absorption",
+		attribute.Health, attribute.Movement, attribute.UnderwaterMovement,
+		attribute.FlyingSpeed, attribute.FollowRange, attribute.KnockbackResistance,
+		attribute.LavaMovement, attribute.AttackDamage, attribute.Strength,
+		attribute.JumpStrength, attribute.Luck, attribute.Absorption,
 	}
 }
 

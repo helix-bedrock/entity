@@ -3,7 +3,9 @@ package state
 import (
 	"encoding/json"
 
+	"github.com/helix-bedrock/entity/attribute"
 	"github.com/helix-bedrock/entity/behavior"
+	"github.com/helix-bedrock/entity/componentname"
 	"github.com/helix-bedrock/entity/definition"
 
 	"github.com/helix-bedrock/helix-data/entityname"
@@ -33,9 +35,12 @@ type InventoryConfig struct {
 	AdditionalSlotsPerStrength int32  `json:"additional_slots_per_strength"`
 }
 
+// containerNone is the container type of an inventory no screen shows.
+const containerNone = "none"
+
 // DefaultInventory returns minecraft:inventory's BDS defaults
 func DefaultInventory() InventoryConfig {
-	return InventoryConfig{ContainerType: "none", Size: 5}
+	return InventoryConfig{ContainerType: containerNone, Size: 5}
 }
 
 // EquipItemConfig is minecraft:equip_item (EquipItemDefinition, schema,
@@ -386,9 +391,9 @@ func DefaultGameEventMovementTracking() GameEventMovementTrackingConfig {
 // values and exhaustion. None of them belongs to a mob's AI.
 func Passthrough() []string {
 	return []string{
-		"minecraft:projectile", entityname.Npc, "minecraft:conditional_bandwidth_optimization",
-		"minecraft:player.exhaustion", "minecraft:player.experience", "minecraft:player.level",
-		"minecraft:player.saturation", "minecraft:exhaustion_values",
+		componentname.Projectile, entityname.Npc, componentname.ConditionalBandwidthOptimization,
+		attribute.Exhaustion, attribute.Experience, attribute.Level,
+		attribute.Saturation, componentname.ExhaustionValues,
 	}
 }
 

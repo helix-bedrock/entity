@@ -667,7 +667,7 @@ func (s *State) slimeOK(w World, lv *Level, r Rand, c *conditions) bool {
 		return false
 	}
 	id := w.Biome(path.Pos{X: p.X, Y: p.Y + 1, Z: p.Z})
-	return int(id) < len(s.biomes) && contains(s.biomes[id].Tags, "spawns_slimes_on_surface")
+	return int(id) < len(s.biomes) && contains(s.biomes[id].Tags, tagSurfaceSlimes)
 }
 
 // slimeChunk reports whether a chunk is a slime chunk: the first output of

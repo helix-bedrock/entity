@@ -4,6 +4,10 @@ import (
 	"math"
 	"slices"
 
+	"github.com/helix-bedrock/entity/eventname"
+	"github.com/helix-bedrock/helix-data/effectname"
+	"github.com/helix-bedrock/helix-data/itemname"
+
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/definition"
 
@@ -535,11 +539,19 @@ type SpawnEntry struct {
 	Filters          *definition.Filter
 }
 
+// The words of a spawn_entity entry's defaults.
+const (
+	// soundPlop is the sound event of a laid egg.
+	soundPlop = "plop"
+	// spawnBorn is the spawn method of a mob that is born.
+	spawnBorn = "born"
+)
+
 // DefaultSpawnEntry is the BDS default.
 func DefaultSpawnEntry() SpawnEntry {
 	return SpawnEntry{
 		MinWait: 300 * ticksPerSecond, MaxWait: 600 * ticksPerSecond,
-		Sound: "plop", Item: "minecraft:egg", Event: "minecraft:entity_born", Method: "born", Count: 1,
+		Sound: soundPlop, Item: itemname.Egg, Event: eventname.EntityBorn, Method: spawnBorn, Count: 1,
 	}
 }
 
@@ -655,7 +667,7 @@ type CombatRegenerationConfig struct {
 
 // DefaultCombatRegeneration is the BDS default.
 func DefaultCombatRegeneration() CombatRegenerationConfig {
-	return CombatRegenerationConfig{Duration: 5 * ticksPerSecond, Regeneration: "regeneration", Removed: "mining_fatigue"}
+	return CombatRegenerationConfig{Duration: 5 * ticksPerSecond, Regeneration: effectname.Regeneration, Removed: effectname.MiningFatigue}
 }
 
 // CombatRegeneration is the running component (BDS 1.21.3). BDS listens for

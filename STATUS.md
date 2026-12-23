@@ -1,12 +1,16 @@
 # What entity does
 
-Status as of 2026-12-21: **the AI core runs, all 178 vanilla goals are built** (BDS lists 7 more names it no longer runs),
+Status as of 2026-12-23: **the AI core runs, all 178 vanilla goals are built** (BDS lists 7 more names it no longer runs),
 entity definitions load and run their events, a mob's goals are built from its definition, its sensors and timers fire
 its events, and its own state (age, breeding, taming, anger, healing, despawning, interactions, riding, transforming,
 breathing, burning, leashing, attack cooldowns, floating, pushing and rail sensing, timers, teleporting, trails, area
 attacks, genetics, the warden's anger and the rest, plus the attribute, equipment, physics, item and trading settings it
 hands the engine) runs, ported from BDS 1.26.52 and 1.26.60. Every component in Mojang's vanilla entity files is read.
 `netsync` sends a mob's packets the way BDS 1.26.60 does, with the engine deciding who sees what.
+
+2026-12-23: component, attribute, event, family and field names are constants (`componentname`, `attribute`,
+`eventname`, `family`, `jsonkey`) that an engine can use too. A biome filter now takes `=` as an operator, as every
+other filter does.
 
 2026-12-21: the pathfinder and all seven navigation types were compared with BDS 1.26.70: the code is the same as in
 1.26.60. `path.Settings.HurtOverride` is now asked per block and position, so an engine can answer from the mob's damage
