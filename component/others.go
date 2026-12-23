@@ -706,18 +706,7 @@ func (c *Context) readEngine(s *state.Set, read func(string) (Object, bool)) {
 		}
 	}
 	if j, ok := read(KnockbackRulesName); ok {
-		var k state.KnockbackRulesConfig
-		for _, o := range objects(j[jsonkey.Presets]) {
-			d := state.DefaultKnockbackPreset()
-			k.Presets = append(k.Presets, state.KnockbackPreset{
-				Filter: c.filter(o, jsonkey.Filter), HorizontalPower: c.Float(o, jsonkey.HorizontalPower, d.HorizontalPower),
-				VerticalPower: c.Float(o, jsonkey.VerticalPower, d.VerticalPower), VerticalVelocityCap: c.Float(o, jsonkey.VerticalVelocityCap, d.VerticalVelocityCap),
-				SlowdownScale:   c.Float(o, jsonkey.SlowdownScale, d.SlowdownScale),
-				CheckImmersed:   c.Bool(o, jsonkey.CheckIfTargetIsImmersedInWater, false),
-				ScaleWithDamage: c.Bool(o, jsonkey.ScaleWithDamage, false),
-				Mode:            c.String(o, jsonkey.KnockbackMode, ""), ExtraApproach: c.String(o, jsonkey.ExtraKnockbackApproach, ""),
-			})
-		}
+		k := c.KnockbackRulesConfig(j)
 		s.KnockbackRules = &k
 	}
 	if j, ok := read(RaidTriggerName); ok {
@@ -746,6 +735,24 @@ func (c *Context) readEngine(s *state.Set, read func(string) (Object, bool)) {
 		c.Into(j, &g)
 		s.GameEventMovementTracking = &g
 	}
+}
+
+// KnockbackRulesConfig reads minecraft:apply_knockback_rules, which mobs and projectiles have; what a
+// preset leaves out is as in state.DefaultKnockbackPreset.
+func (c *Context) KnockbackRulesConfig(j Object) state.KnockbackRulesConfig {
+	var k state.KnockbackRulesConfig
+	for _, o := range objects(j[jsonkey.Presets]) {
+		d := state.DefaultKnockbackPreset()
+		k.Presets = append(k.Presets, state.KnockbackPreset{
+			Filter: c.filter(o, jsonkey.Filter), HorizontalPower: c.Float(o, jsonkey.HorizontalPower, d.HorizontalPower),
+			VerticalPower: c.Float(o, jsonkey.VerticalPower, d.VerticalPower), VerticalVelocityCap: c.Float(o, jsonkey.VerticalVelocityCap, d.VerticalVelocityCap),
+			SlowdownScale:   c.Float(o, jsonkey.SlowdownScale, d.SlowdownScale),
+			CheckImmersed:   c.Bool(o, jsonkey.CheckIfTargetIsImmersedInWater, false),
+			ScaleWithDamage: c.Bool(o, jsonkey.ScaleWithDamage, false),
+			Mode:            c.String(o, jsonkey.KnockbackMode, ""), ExtraApproach: c.String(o, jsonkey.ExtraKnockbackApproach, ""),
+		})
+	}
+	return k
 }
 
 // text reads a member that is a string or a number as its text.

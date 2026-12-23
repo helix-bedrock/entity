@@ -222,10 +222,11 @@ type KnockbackPreset struct {
 	Mode, ExtraApproach                string
 }
 
-// DefaultKnockbackPreset is BDS's: the knockback of a hit with no preset, and the values a
-// preset leaves out (power 0.4 both ways, a 0.4 vertical cap, half the old velocity kept).
+// DefaultKnockbackPreset is the values a preset leaves out, measured on BDS 1.26.70: a full block a tick
+// away, 0.4 up with a cap of 0.4, and half the old velocity kept. A hit with no preset at all pushes
+// only 0.4 away.
 func DefaultKnockbackPreset() KnockbackPreset {
-	return KnockbackPreset{HorizontalPower: 0.4, VerticalPower: 0.4, VerticalVelocityCap: 0.4, SlowdownScale: 0.5}
+	return KnockbackPreset{HorizontalPower: 1, VerticalPower: 0.4, VerticalVelocityCap: 0.4, SlowdownScale: 0.5}
 }
 
 // KnockbackRulesConfig is minecraft:apply_knockback_rules.
