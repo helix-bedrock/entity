@@ -212,7 +212,7 @@ func (e *Env) fire(t *definition.Trigger, ctx definition.Tester) {
 	}
 	pass := t.Filters.Eval(ctx)
 	if e.Trace.Wants(trace.KindState) {
-		what := "trigger"
+		what := traceTrigger
 		if !pass {
 			what = "trigger filtered out"
 		}
@@ -275,3 +275,6 @@ func randRange(r behavior.Random, lo, hi int32) int32 {
 	}
 	return lo + r.NextInt(hi-lo)
 }
+
+// traceTrigger is the trace text of a trigger that was reached.
+const traceTrigger = "trigger"
