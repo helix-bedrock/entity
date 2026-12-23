@@ -18,10 +18,20 @@ const (
 	EntitySpawned = "minecraft:entity_spawned"
 	// EntityTransformed is fired on the mob another one turned into.
 	EntityTransformed = "minecraft:entity_transformed"
+	// FromPlayerDefault is fired on a copper golem built from a copper block.
+	FromPlayerDefault = "minecraft:from_player_default"
+	// FromPlayerExposed is fired on a copper golem built from an exposed copper block.
+	FromPlayerExposed = "minecraft:from_player_exposed"
+	// FromPlayerOxidized is fired on a copper golem built from an oxidized copper block.
+	FromPlayerOxidized = "minecraft:from_player_oxidized"
+	// FromPlayerWeathered is fired on a copper golem built from a weathered copper block.
+	FromPlayerWeathered = "minecraft:from_player_weathered"
 	// OnSheared is fired on a sheep, a snow golem or a sulfur cube a dispenser shears.
 	OnSheared = "minecraft:on_sheared"
 	// SpawnAsIllagerCaptain is fired on a pillager that spawns as the captain of its patrol or outpost.
 	SpawnAsIllagerCaptain = "minecraft:spawn_as_illager_captain"
+	// SpawnMedium is fired on a sulfur cube poured from a bucket that keeps nothing of one.
+	SpawnMedium = "minecraft:spawn_medium"
 	// SpringTrap is fired on the horse of a skeleton trap when a player comes close.
 	SpringTrap = "minecraft:spring_trap"
 	// StartCharge is fired on a mob that begins a charge.
