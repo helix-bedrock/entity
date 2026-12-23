@@ -138,6 +138,67 @@ type Test struct {
 	// Domain and Value are the raw JSON members, nil when absent; the test
 	// applies its own defaults.
 	Domain, Value json.RawMessage
+
+	// text, domain, num and flag are Value and Domain read once by the
+	// parser, as mobs run tests every tick; read is set with them.
+	text, domain string
+	num          float32
+	flag, read   bool
+}
+
+// Text is the value as a string, empty when it is none.
+func (t *Test) Text() string {
+	if t.read {
+		return t.text
+	}
+	return rawText(t.Value)
+}
+
+// DomainText is the domain as a string, empty when it is none.
+func (t *Test) DomainText() string {
+	if t.read {
+		return t.domain
+	}
+	return rawText(t.Domain)
+}
+
+// Float is the value as a number, 0 when it is none.
+func (t *Test) Float() float32 {
+	if t.read {
+		return t.num
+	}
+	return rawNumber(t.Value)
+}
+
+// Bool is the value as a bool, true when it is none.
+func (t *Test) Bool() bool {
+	if t.read {
+		return t.flag
+	}
+	return rawFlag(t.Value)
+}
+
+// readValues fills what Text, DomainText, Float and Bool return.
+func (t *Test) readValues() {
+	t.text, t.domain, t.num, t.flag = rawText(t.Value), rawText(t.Domain), rawNumber(t.Value), rawFlag(t.Value)
+	t.read = true
+}
+
+func rawText(raw json.RawMessage) string {
+	var s string
+	_ = json.Unmarshal(raw, &s)
+	return s
+}
+
+func rawNumber(raw json.RawMessage) float32 {
+	var f float32
+	_ = json.Unmarshal(raw, &f)
+	return f
+}
+
+func rawFlag(raw json.RawMessage) bool {
+	var b bool
+	return raw == nil || json.Unmarshal(raw, &b) != nil || b
 }
 
 // Tester runs filter tests for one event or check: it knows the actors and
@@ -334,6 +395,7 @@ func (p *Parser) parseTest(f *Filter, obj map[string]json.RawMessage) error {
 			return fmt.Errorf("filter: test %s: unknown operator %s", name, raw)
 		}
 	}
+	t.readValues()
 	f.Tests = append(f.Tests, t)
 	return nil
 }
