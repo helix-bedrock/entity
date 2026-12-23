@@ -55,6 +55,14 @@ go test -run=^$ -bench=. -benchmem ./...   # benchmarks
 | `netsync` | The entity packets: BDS's network rules, packet builders and the optional `Sync` |
 | `jsonkey` | Public names of the behaviour-pack JSON fields read by name in more than one place (`filters`, `duration`, ...); imports nothing |
 
+## No hard-coded values (strict)
+
+No raw strings, keys, IDs or numbers for things that have a name: use typed values, or one named
+constant in the package that owns them. Values belong to their type as fields and methods, come from
+the game data or a rule, and have one source; no copied code and no special cases. What a server
+owner may want to change goes in the config. Never add a new one, fix what you touch. Full rule:
+"No hard-coded values" in `../.github/AGENT_RULES.md`.
+
 ## Invariants: do not break these
 
 1. **Assume nothing, ask the engine.** entity never hard-codes or reads block
