@@ -58,7 +58,7 @@ func (b *Body) touchesWater(w World) bool {
 	return false
 }
 
-// UpdateLiquid sets WasInWater for the next tick as BDS 1.26.60 does after a mob moves: its
+// UpdateLiquid sets WasInWater and WasInLava for the next tick as BDS 1.26.60 does after a mob moves: its
 // LiquidPhysicsSystem finds the liquid the box touches, lava (box shrunk by
 // 0.1, 0.4, 0.1) before water (shrunk by 0.001, 0.401, 0.001), and the water state update
 // keeps the in-water flag only for water, and never for a mob riding a boat
@@ -66,11 +66,11 @@ func (b *Body) touchesWater(w World) bool {
 // host's, as it knows the blocks' flow: see [Body.LiquidBoxes]. Each tick in lava halves
 // the fall distance.
 func (b *Body) UpdateLiquid(w World, inBoat bool) {
-	lava := b.touchesLava(w)
-	if lava {
+	b.WasInLava = b.touchesLava(w)
+	if b.WasInLava {
 		b.FallDistance *= lavaFallKept
 	}
-	b.WasInWater = !inBoat && !lava && b.touchesWater(w)
+	b.WasInWater = !inBoat && !b.WasInLava && b.touchesWater(w)
 }
 
 // lavaFallKept is how much of its fall distance a mob keeps after a tick in lava.

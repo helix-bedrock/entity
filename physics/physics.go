@@ -242,6 +242,8 @@ type Body struct {
 	Slowdown Vec3
 
 	OnGround, WasInWater, HeadInWater bool
+	// WasInLava is whether the last [Body.UpdateLiquid] found lava.
+	WasInLava bool
 	// HorizontalCollision is per axis: x then z.
 	HorizontalCollision [2]bool
 	VerticalCollision   bool

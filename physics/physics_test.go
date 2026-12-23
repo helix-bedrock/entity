@@ -194,11 +194,11 @@ func (lavaWorld) ContainsMaterial(_ Box, m path.Material) bool { return m == pat
 func TestLavaHalvesFall(t *testing.T) {
 	b := Body{FallDistance: 8}
 	b.UpdateLiquid(testWorld{}, false)
-	if b.FallDistance != 8 {
+	if b.FallDistance != 8 || b.WasInLava {
 		t.Errorf("dry fall distance %v, want 8", b.FallDistance)
 	}
 	b.UpdateLiquid(lavaWorld{}, false)
-	if b.FallDistance != 4 || b.WasInWater {
+	if b.FallDistance != 4 || b.WasInWater || !b.WasInLava {
 		t.Errorf("fall distance in lava %v (in water %v), want 4", b.FallDistance, b.WasInWater)
 	}
 }
