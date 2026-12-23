@@ -30,7 +30,7 @@ type Hider interface {
 // BellListener is a Hider told of the bells it goes in for. A mob need not be one.
 type BellListener interface {
 	// BellHeard runs each time the goal looks whether to hide because of a bell: the mob trades
-	// with nobody and no raid sends it in.
+	// with nobody and no raid sent it in before the bell did.
 	BellHeard()
 }
 
@@ -97,11 +97,6 @@ func (g *Hide) CanUse() bool {
 		return false
 	}
 	if triggered {
-		// BDS: a raid that has started takes over the request.
-		if _, running := g.m.Raid(); !hiding && running {
-			g.m.SetHide(true, triggered)
-			hiding = true
-		}
 		if !hiding && g.bells != nil {
 			g.bells.BellHeard()
 		}
