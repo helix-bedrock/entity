@@ -4,6 +4,12 @@ package eventname
 
 // The events the game fires, by their identifier.
 const (
+	// AsBaby is fired on a mob a trial spawner makes as a baby.
+	AsBaby = "minecraft:as_baby"
+	// BeSheared is fired on a bogged a dispenser shears.
+	BeSheared = "be_sheared"
+	// BecomeCow is fired on a mooshroom a dispenser shears.
+	BecomeCow = "become_cow"
 	// EntityBorn is fired on a mob that was bred or hatched.
 	EntityBorn = "minecraft:entity_born"
 	// EntityInteract is fired on a leashed mob a player interacts with.
@@ -12,6 +18,8 @@ const (
 	EntitySpawned = "minecraft:entity_spawned"
 	// EntityTransformed is fired on the mob another one turned into.
 	EntityTransformed = "minecraft:entity_transformed"
+	// OnSheared is fired on a sheep, a snow golem or a sulfur cube a dispenser shears.
+	OnSheared = "minecraft:on_sheared"
 	// SpawnAsIllagerCaptain is fired on a pillager that spawns as the captain of its patrol or outpost.
 	SpawnAsIllagerCaptain = "minecraft:spawn_as_illager_captain"
 	// SpringTrap is fired on the horse of a skeleton trap when a player comes close.
