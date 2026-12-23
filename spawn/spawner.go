@@ -558,7 +558,7 @@ func (s *State) why(w World, lv *Level, r Rand, rule *Rule, c *conditions) Outco
 	if rule.MobEvent != "" && !w.MobEvent(rule.MobEvent) {
 		return FailMobEvent
 	}
-	if rule.VillageDistance != 0 && w.PlayerInVillage(c.pos, rule.VillageDistance) {
+	if rule.VillageDistance != 0 && w.PlayerInVillage(c.pos, rule.VillageDistance, rule.VillageBorder) {
 		return FailVillage
 	}
 	return Spawned

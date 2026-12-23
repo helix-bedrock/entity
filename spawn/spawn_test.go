@@ -30,15 +30,15 @@ func (f *flat) Block(p path.Pos) Block {
 	}
 	return Block{Name: "minecraft:air", Material: MaterialAir}
 }
-func (f *flat) Biome(path.Pos) uint32                { return 0 }
-func (f *flat) HeightRange() (int32, int32)          { return -64, 320 }
-func (f *flat) Loaded(path.Pos) bool                 { return true }
-func (f *flat) TickedRecently(int32, int32) bool     { return true }
-func (f *flat) InAncientCity(path.Pos) bool          { return false }
-func (f *flat) StructureSpawns(path.Pos) bool        { return false }
-func (f *flat) SpawnAreas(int32, int32) []Area       { return f.areas }
-func (f *flat) MobEvent(string) bool                 { return true }
-func (f *flat) PlayerInVillage(path.Pos, int32) bool { return false }
+func (f *flat) Biome(path.Pos) uint32                       { return 0 }
+func (f *flat) HeightRange() (int32, int32)                 { return -64, 320 }
+func (f *flat) Loaded(path.Pos) bool                        { return true }
+func (f *flat) TickedRecently(int32, int32) bool            { return true }
+func (f *flat) InAncientCity(path.Pos) bool                 { return false }
+func (f *flat) StructureSpawns(path.Pos) bool               { return false }
+func (f *flat) SpawnAreas(int32, int32) []Area              { return f.areas }
+func (f *flat) MobEvent(string) bool                        { return true }
+func (f *flat) PlayerInVillage(path.Pos, int32, int32) bool { return false }
 func (f *flat) Light(p path.Pos) (uint8, uint8) {
 	if p.Y > ground {
 		return 15, 0
@@ -133,6 +133,18 @@ func TestLoadVanilla(t *testing.T) {
 	}
 	if p := rules.Pool("minecraft:cow"); p != PoolAnimal {
 		t.Errorf("cow pool %d, want animal", p)
+	}
+	patrols := 0
+	for _, r := range rules.All {
+		if r.VillageDistance == 0 {
+			continue
+		}
+		if patrols++; r.VillageDistance != 48 || r.VillageBorder != 32 {
+			t.Errorf("a patrol keeps %d blocks from players within %d of a village", r.VillageDistance, r.VillageBorder)
+		}
+	}
+	if patrols == 0 {
+		t.Error("no patrol")
 	}
 	// The frostbite is built on BDS's zombie class, so it spawns as a monster.
 	if p := rules.Pool("minecraft:frostbite"); p != PoolMonster || classOf("minecraft:frostbite") != classMonster {

@@ -70,8 +70,10 @@ type Rule struct {
 	Density                      [2]int32
 	DifficultyMin, DifficultyMax uint8
 	DistanceMin, DistanceMax     int32
-	VillageDistance              int32
-	WorldAgeMin, WorldAgeMax     int64
+	// VillageDistance is player_in_village_filter's distance in blocks: nothing spawns with a
+	// player that near who is within VillageBorder blocks of a village. 0 is no filter.
+	VillageDistance, VillageBorder int32
+	WorldAgeMin, WorldAgeMax       int64
 
 	DelayMin, DelayMax int32
 	DelayID            string
@@ -413,9 +415,10 @@ func parseCondition(id string, pool Pool, c map[string]json.RawMessage) (Rule, e
 	if v, ok := c[compPlayerInVillageFilter]; ok {
 		var p struct {
 			Distance *json.RawMessage `json:"distance"`
+			Border   *json.RawMessage `json:"village_border_tolerance"`
 		}
 		if json.Unmarshal(v, &p) == nil {
-			r.VillageDistance = int32(intOr(p.Distance, 0))
+			r.VillageDistance, r.VillageBorder = int32(intOr(p.Distance, 0)), int32(intOr(p.Border, 0))
 		}
 	}
 	return r, nil

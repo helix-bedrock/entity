@@ -147,9 +147,9 @@ type World interface {
 	NewMob(identifier string, pos path.Vec3, surface bool) Mob
 	// MobEvent reports whether a mob event (mob_event_filter) is on.
 	MobEvent(name string) bool
-	// PlayerInVillage reports whether a player within dist of p is in a
-	// village.
-	PlayerInVillage(p path.Pos, dist int32) bool
+	// PlayerInVillage reports whether a player within dist blocks of p is in a village, or
+	// within border blocks of its bounds.
+	PlayerInVillage(p path.Pos, dist, border int32) bool
 }
 
 // Sleeper is a player as the phantoms' spawn check looks at it.
