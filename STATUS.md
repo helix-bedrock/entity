@@ -9,7 +9,7 @@ hands the engine) runs, ported from BDS 1.26.52 and 1.26.60. Every component in 
 `netsync` sends a mob's packets the way BDS 1.26.60 does, with the engine deciding who sees what.
 
 2026-12-23: component, attribute, event, family and field names are constants (`componentname`, `attribute`,
-`eventname`, `family`, `jsonkey`) that an engine can use too. A biome filter now takes `=` as an operator, as every
+`eventname`, `family`, `filtername`, `jsonkey`) that an engine can use too. A biome filter now takes `=` as an operator, as every
 other filter does.
 
 2026-12-21: the pathfinder and all seven navigation types were compared with BDS 1.26.70: the code is the same as in

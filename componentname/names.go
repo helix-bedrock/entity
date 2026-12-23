@@ -513,6 +513,8 @@ const (
 	Healable = "minecraft:healable"
 	// Heartbeat is the "minecraft:heartbeat" component.
 	Heartbeat = "minecraft:heartbeat"
+	// Hide is the "minecraft:hide" component.
+	Hide = "minecraft:hide"
 	// Home is the "minecraft:home" component.
 	Home = "minecraft:home"
 	// HurtOnCondition is the "minecraft:hurt_on_condition" component.
@@ -585,8 +587,28 @@ const (
 	MobEffect = "minecraft:mob_effect"
 	// MobEffectImmunity is the "minecraft:mob_effect_immunity" component.
 	MobEffectImmunity = "minecraft:mob_effect_immunity"
+	// MovementAmphibious is the "minecraft:movement.amphibious" component.
+	MovementAmphibious = "minecraft:movement.amphibious"
+	// MovementBasic is the "minecraft:movement.basic" component.
+	MovementBasic = "minecraft:movement.basic"
+	// MovementDolphin is the "minecraft:movement.dolphin" component.
+	MovementDolphin = "minecraft:movement.dolphin"
+	// MovementFly is the "minecraft:movement.fly" component.
+	MovementFly = "minecraft:movement.fly"
+	// MovementGeneric is the "minecraft:movement.generic" component.
+	MovementGeneric = "minecraft:movement.generic"
+	// MovementGlide is the "minecraft:movement.glide" component.
+	MovementGlide = "minecraft:movement.glide"
+	// MovementHover is the "minecraft:movement.hover" component.
+	MovementHover = "minecraft:movement.hover"
+	// MovementJump is the "minecraft:movement.jump" component.
+	MovementJump = "minecraft:movement.jump"
+	// MovementSkip is the "minecraft:movement.skip" component.
+	MovementSkip = "minecraft:movement.skip"
 	// MovementSoundDistanceOffset is the "minecraft:movement_sound_distance_offset" component.
 	MovementSoundDistanceOffset = "minecraft:movement_sound_distance_offset"
+	// MovementSway is the "minecraft:movement.sway" component.
+	MovementSway = "minecraft:movement.sway"
 	// Nameable is the "minecraft:nameable" component.
 	Nameable = "minecraft:nameable"
 	// NavigationClimb is the "minecraft:navigation.climb" component.

@@ -55,6 +55,7 @@ go test -run=^$ -bench=. -benchmem ./...   # benchmarks
 | `netsync` | The entity packets: BDS's network rules, packet builders and the optional `Sync` |
 | `jsonkey` | Names of the fields of behaviour-pack JSON (`filters`, `duration`, ...); imports nothing |
 | `componentname` | Names of the components of entity files (`minecraft:ageable`, every `minecraft:behavior.*`); imports nothing |
+| `filtername` | Names of the filter tests (`is_family`), their equipment domains and weather words; imports nothing |
 | `eventname`, `family` | The entity events the game fires itself; the type families code asks for; import nothing |
 | `difficulty` | A world's difficulty and the word the files use for it |
 

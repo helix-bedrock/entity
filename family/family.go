@@ -10,6 +10,12 @@ const (
 	Dolphin = "dolphin"
 	// GlowSquid is the glow squid.
 	GlowSquid = "glow_squid"
+	// Mob is every mob, and players.
+	Mob = "mob"
+	// Monster is every hostile mob.
+	Monster = "monster"
+	// Nitwit is a villager that never takes a job.
+	Nitwit = "nitwit"
 	// Player is every player.
 	Player = "player"
 	// Pufferfish is the pufferfish.

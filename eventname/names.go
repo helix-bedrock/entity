@@ -18,8 +18,12 @@ const (
 	SpringTrap = "minecraft:spring_trap"
 	// StartCharge is fired on a mob that begins a charge.
 	StartCharge = "minecraft:start_charge"
+	// StartSitting is fired on a camel that sat down.
+	StartSitting = "minecraft:start_sitting"
 	// StopCharge is fired on a mob that ends a charge.
 	StopCharge = "minecraft:stop_charge"
+	// StopSitting is fired on a camel that got up.
+	StopSitting = "minecraft:stop_sitting"
 	// TransportStartPlaceFail is fired on a mob carrying items that opens a full container.
 	TransportStartPlaceFail = "minecraft:transport_items.start_place_fail"
 	// TransportStartPlaceSucceed is fired on a mob that begins to put items into a container.
