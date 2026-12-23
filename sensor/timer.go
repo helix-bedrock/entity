@@ -70,6 +70,20 @@ func (t *Timer) Remaining(now uint64) uint64 {
 	return t.stamp - now
 }
 
+// TimerProgress is how far a timer got, which a mob saves.
+type TimerProgress struct {
+	// Due is the tick of the world the timer fires at.
+	Due uint64
+	// Fired is set once it fired, which ends a timer that does not loop.
+	Fired bool
+}
+
+// Progress is how far the timer got.
+func (t *Timer) Progress() TimerProgress { return TimerProgress{Due: t.stamp, Fired: t.fired} }
+
+// SetProgress puts back how far the timer had got when its mob was saved.
+func (t *Timer) SetProgress(p TimerProgress) { t.stamp, t.fired = p.Due, p.Fired }
+
 func (t *Timer) randomTime(w behavior.World) int32 {
 	if len(t.cfg.Choices) == 0 {
 		return t.min + w.Random().NextInt(max(t.max-t.min, 1))

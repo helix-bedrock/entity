@@ -584,6 +584,31 @@ func (s *SpawnEntity) SetConfig(c SpawnEntityConfig) {
 	s.cfg, s.timer, s.done = c, make([]int32, len(c.Entries)), make([]bool, len(c.Entries))
 }
 
+// SpawnProgress is how far an entry got, which a mob saves.
+type SpawnProgress struct {
+	// Wait is the ticks until it spawns, 0 for a wait not drawn yet.
+	Wait int32
+	// Done is set once a single_use entry spawned.
+	Done bool
+}
+
+// Progress is how far each entry got, in the order of the entries.
+func (s *SpawnEntity) Progress() []SpawnProgress {
+	out := make([]SpawnProgress, len(s.timer))
+	for i := range out {
+		out[i] = SpawnProgress{Wait: s.timer[i], Done: s.done[i]}
+	}
+	return out
+}
+
+// SetProgress puts back how far the entries had got when the mob was saved. What is there for
+// more entries than it has is left out.
+func (s *SpawnEntity) SetProgress(entries []SpawnProgress) {
+	for i := range min(len(entries), len(s.timer)) {
+		s.timer[i], s.done[i] = entries[i].Wait, entries[i].Done
+	}
+}
+
 // Tick counts each entry down and spawns it when it runs out; a
 // single_use entry spawns once.
 func (s *SpawnEntity) Tick(env *Env, act Actions) {

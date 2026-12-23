@@ -134,6 +134,9 @@ func (t *Tamemount) SetConfig(c TamemountConfig) { t.cfg = c }
 // Temper is the current temper.
 func (t *Tamemount) Temper() int32 { return t.temper }
 
+// SetTemper sets the current temper.
+func (t *Tamemount) SetTemper(v int32) { t.temper = v }
+
 // Tick counts a player's ride on an untamed mount. After RideTicks a draw
 // between min and max temper at or above the temper throws the rider and
 // raises the temper; a lower draw tames the mount to the rider.

@@ -316,6 +316,9 @@ func (g *GrowsCrop) Config() GrowsCropConfig { return g.cfg }
 // Charges is how many more crops the mob grows.
 func (g *GrowsCrop) Charges() int32 { return g.charges }
 
+// SetCharges sets how many more crops the mob grows.
+func (g *GrowsCrop) SetCharges(n int32) { g.charges = n }
+
 // Tick grows a crop under the mob. The last crop grown is never grown twice in a row (when
 // BDS sets it is inferred: on a growth).
 func (g *GrowsCrop) Tick(env *Env) {

@@ -94,6 +94,12 @@ func (d *DryingOutTimer) SetConfig(c DryingOutTimerConfig) { d.cfg = c }
 // State is DryingOut, DriedOut or InWater.
 func (d *DryingOutTimer) State() int { return d.state }
 
+// Left is the ticks until the mob has dried out.
+func (d *DryingOutTimer) Left() int32 { return d.left }
+
+// SetProgress puts back the ticks left and the state the mob was saved with.
+func (d *DryingOutTimer) SetProgress(left int32, dry int) { d.left, d.state = left, dry }
+
 // Tick runs the timer. In water or rain the mob stops drying out for good
 // (the state stays InWater until the component is added again). A water
 // bottle splash refills the timer, up to the total, and ends a dry spell.
@@ -380,6 +386,12 @@ func (b *Bribeable) Config() BribeableConfig { return b.cfg }
 // SetConfig replaces the settings.
 func (b *Bribeable) SetConfig(c BribeableConfig) { b.cfg = c }
 
+// Time is how many ticks of the bribe are left.
+func (b *Bribeable) Time() int32 { return b.time }
+
+// SetTime sets how many ticks of the bribe are left.
+func (b *Bribeable) SetTime(ticks int32) { b.time = ticks }
+
 // CanBribe reports that the bribe time and the cooldown are both over
 func (b *Bribeable) CanBribe() bool { return b.time <= 0 && b.cooldown <= 0 }
 
@@ -581,6 +593,12 @@ func (e *Explode) Light(on bool) { e.lit = on }
 
 // Fuse is the ticks left.
 func (e *Explode) Fuse() int32 { return e.fuse }
+
+// Lit reports whether the fuse burns.
+func (e *Explode) Lit() bool { return e.lit }
+
+// SetFuse puts back the ticks left and whether the fuse burns.
+func (e *Explode) SetFuse(ticks int32, lit bool) { e.fuse, e.lit = ticks, lit }
 
 // Tick is minecraft:explode's tick (BDS 1.21.3): the ignited flag
 // follows the fuse; a lit fuse counts down and the mob explodes at its
