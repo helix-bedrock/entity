@@ -15,6 +15,8 @@ type flat struct {
 	player path.Vec3
 	mobs   []*fakeMob
 	areas  []Area
+	// sleepers are the players in the order they joined.
+	sleepers []Sleeper
 }
 
 const ground = 64
@@ -56,6 +58,22 @@ func (f *flat) Mobs(minX, minZ, maxX, maxZ int32, fn func(string, bool)) {
 	}
 }
 func (f *flat) EntitiesIn(path.Box) int { return 0 }
+func (f *flat) MobsIn(b path.Box, id string) int {
+	n := 0
+	for _, m := range f.mobs {
+		if o := m.Box(); m.id == id && o.Min.X <= b.Max.X && o.Max.X >= b.Min.X && o.Min.Y <= b.Max.Y && o.Max.Y >= b.Min.Y && o.Min.Z <= b.Max.Z && o.Max.Z >= b.Min.Z {
+			n++
+		}
+	}
+	return n
+}
+func (f *flat) Players(fn func(p Sleeper) bool) {
+	for _, p := range f.sleepers {
+		if !fn(p) {
+			return
+		}
+	}
+}
 func (f *flat) NewMob(id string, pos path.Vec3, surface bool) Mob {
 	return &fakeMob{w: f, id: id, pos: pos, surface: surface}
 }

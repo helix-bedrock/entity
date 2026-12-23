@@ -137,6 +137,11 @@ type World interface {
 	Mobs(minX, minZ, maxX, maxZ int32, f func(identifier string, surface bool))
 	// EntitiesIn returns how many entities overlap b.
 	EntitiesIn(b path.Box) int
+	// MobsIn returns how many live mobs with this identifier have a box that overlaps b.
+	MobsIn(b path.Box, identifier string) int
+	// Players calls f for every player in the dimension, in the order they joined the server, until
+	// it returns false.
+	Players(f func(p Sleeper) bool)
 	// NewMob creates a mob that is not in the world yet, or returns nil
 	// when the identifier is unknown.
 	NewMob(identifier string, pos path.Vec3, surface bool) Mob
@@ -145,6 +150,15 @@ type World interface {
 	// PlayerInVillage reports whether a player within dist of p is in a
 	// village.
 	PlayerInVillage(p path.Pos, dist int32) bool
+}
+
+// Sleeper is a player as the phantoms' spawn check looks at it.
+type Sleeper struct {
+	// Pos is its position, as BDS stores player positions.
+	Pos path.Vec3
+	// SinceRest is how many ticks ago it last slept, and Insomnia after how many phantoms may come
+	// (minecraft:insomnia); one with Insomnia 0 never has them.
+	SinceRest, Insomnia int32
 }
 
 // ShulkerMob is a Mob that can tell whether another shulker shares its block.

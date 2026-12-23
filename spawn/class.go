@@ -116,13 +116,12 @@ func below(p path.Pos) path.Pos { return path.Pos{X: p.X, Y: p.Y - 1, Z: p.Z} }
 // CheckSpawnRules is the mob's own spawn check (its overrides),
 // which BDS also runs for a monster spawner's mobs: BDS asks it of every mob
 // spawned with its natural spawn flag set, and the spawner's flag changes
-// nothing in the mob's or monster's (darkness first) checks.
+// nothing in the mob's or monster's (darkness first) checks. Only a phantom of a monster
+// spawner needs nobody without sleep.
 func CheckSpawnRules(w World, lv *Level, r Rand, typ string, m Mob) bool {
-	return checkSpawn(w, lv, r, typ, m)
-}
-
-// checkSpawn is the mob's own natural spawn check, run before it is added.
-func checkSpawn(w World, lv *Level, r Rand, typ string, m Mob) bool {
+	if c := classOf(typ); c == classPhantom {
+		return monsterWhy(w, lv, typ, c, m) == Spawned
+	}
 	return checkWhy(w, lv, r, typ, m) == Spawned
 }
 
@@ -157,8 +156,7 @@ func checkWhy(w World, lv *Level, r Rand, typ string, m Mob) Outcome {
 		}
 		return mobWhy(w, lv, typ, m)
 	case classPhantom:
-		// Phantoms come from insomnia, not from the natural spawner.
-		return FailMobCheck
+		return haunt(w, lv, r, typ, m)
 	case classSilverfish:
 		if _, near := w.NearestPlayer(m.Pos(), 5); near {
 			return FailTooClose
@@ -174,6 +172,11 @@ func checkWhy(w World, lv *Level, r Rand, typ string, m Mob) Outcome {
 		_, near := w.NearestPlayer(m.Pos(), 5)
 		return pass(!near, FailTooClose)
 	}
+	return monsterWhy(w, lv, typ, c, m)
+}
+
+// monsterWhy is the darkness a monster needs, then the check of every mob.
+func monsterWhy(w World, lv *Level, typ string, c class, m Mob) Outcome {
 	if !darkEnough(w, lv, c, m) {
 		return FailBright
 	}
@@ -190,7 +193,7 @@ func pass(ok bool, fail Outcome) Outcome {
 
 func isMonster(c class) bool {
 	switch c {
-	case classMonster, classDarkMonster, classZeroWalkMonster, classZeroWalkDark, classMagmaCube, classEndermite:
+	case classMonster, classDarkMonster, classZeroWalkMonster, classZeroWalkDark, classMagmaCube, classEndermite, classPhantom:
 		return true
 	}
 	return false

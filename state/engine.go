@@ -267,8 +267,15 @@ func (c *MobEffectImmunityConfig) Immune(effect string) bool {
 // InsomniaConfig is minecraft:insomnia (1.21.3 schema:
 // days_until_insomnia 3).
 type InsomniaConfig struct {
+	// Days is after how many days without sleep phantoms may come.
 	Days float32 `json:"days_until_insomnia"`
 }
+
+// dayTicks is a day of the game in ticks.
+const dayTicks = 24000
+
+// Ticks is after how many ticks without sleep phantoms may come.
+func (c *InsomniaConfig) Ticks() int32 { return int32(c.Days * dayTicks) }
 
 // DefaultInsomnia is the BDS default.
 func DefaultInsomnia() InsomniaConfig { return InsomniaConfig{Days: 3} }
