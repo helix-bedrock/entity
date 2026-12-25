@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	files "github.com/helix-bedrock/helix-data/data/files"
+	"github.com/helix-bedrock/helix-data/entityname"
 	"github.com/helix-bedrock/helix-data/entitytable"
 
 	"github.com/helix-bedrock/entity/path"
@@ -263,5 +264,23 @@ func TestOutpostAreaSpawns(t *testing.T) {
 	}
 	if pillagers == 0 || pillagers > 7 {
 		t.Fatalf("%d pillagers, want 1 to the cap of 7", pillagers)
+	}
+}
+
+// TestFlatSlimes: a flat world keeps one slime in four, any other world all of them.
+func TestFlatSlimes(t *testing.T) {
+	f := &flat{}
+	r := pcg{rand.New(rand.NewPCG(1, 2))}
+	const tries = 4000
+	for _, isFlat := range []bool{false, true} {
+		n, lv := 0, &Level{Difficulty: 2, Flat: isFlat}
+		for range tries {
+			if checkWhy(f, lv, r, entityname.Slime, f.NewMob(entityname.Slime, path.Vec3{X: .5, Y: ground + 1, Z: .5}, true)) == Spawned {
+				n++
+			}
+		}
+		if lo, hi := tries/5, tries*3/10; !isFlat && n != tries || isFlat && (n < lo || n > hi) {
+			t.Errorf("flat %v: %d of %d slimes spawned", isFlat, n, tries)
+		}
 	}
 }

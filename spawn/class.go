@@ -116,11 +116,18 @@ func below(p path.Pos) path.Pos { return path.Pos{X: p.X, Y: p.Y - 1, Z: p.Z} }
 // CheckSpawnRules is the mob's own spawn check (its overrides),
 // which BDS also runs for a monster spawner's mobs: BDS asks it of every mob
 // spawned with its natural spawn flag set, and the spawner's flag changes
-// nothing in the mob's or monster's (darkness first) checks. Only a phantom of a monster
-// spawner needs nobody without sleep.
+// nothing in the mob's or monster's (darkness first) checks. A phantom of a monster
+// spawner needs nobody without sleep, and a slime of one comes half as often as the moon
+// is bright.
 func CheckSpawnRules(w World, lv *Level, r Rand, typ string, m Mob) bool {
-	if c := classOf(typ); c == classPhantom {
+	switch c := classOf(typ); c {
+	case classPhantom:
 		return monsterWhy(w, lv, typ, c, m) == Spawned
+	case classSlime:
+		if slimeThinned(lv, r) || moon[moonPhase(lv.DayTime)] <= r.Float() || r.Float() >= spawnerSlimeChance {
+			return false
+		}
+		return mobWhy(w, lv, typ, m) == Spawned
 	}
 	return checkWhy(w, lv, r, typ, m) == Spawned
 }
@@ -157,6 +164,11 @@ func checkWhy(w World, lv *Level, r Rand, typ string, m Mob) Outcome {
 		return mobWhy(w, lv, typ, m)
 	case classPhantom:
 		return haunt(w, lv, r, typ, m)
+	case classSlime:
+		if slimeThinned(lv, r) {
+			return FailSlime
+		}
+		return mobWhy(w, lv, typ, m)
 	case classSilverfish:
 		if _, near := w.NearestPlayer(m.Pos(), 5); near {
 			return FailTooClose
@@ -174,6 +186,16 @@ func checkWhy(w World, lv *Level, r Rand, typ string, m Mob) Outcome {
 	}
 	return monsterWhy(w, lv, typ, c, m)
 }
+
+// flatSlimeOdds is the one in how many slimes a flat world lets live.
+const flatSlimeOdds = 4
+
+// spawnerSlimeChance is the chance a monster spawner's slime has on top of the moon's.
+const spawnerSlimeChance = 0.5
+
+// slimeThinned reports whether a slime is refused because the world is flat: such a world lies
+// low enough for every slime chunk to spawn them, so it keeps one in flatSlimeOdds.
+func slimeThinned(lv *Level, r Rand) bool { return lv.Flat && r.Int(flatSlimeOdds) != 1 }
 
 // monsterWhy is the darkness a monster needs, then the check of every mob.
 func monsterWhy(w World, lv *Level, typ string, c class, m Mob) Outcome {

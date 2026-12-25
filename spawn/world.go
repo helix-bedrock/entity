@@ -92,6 +92,8 @@ type Level struct {
 	Rain, Thunder float32
 	// TickRange is the level's chunk tick range, the server's tick distance in chunks.
 	TickRange int32
+	// Flat is set in a world of the flat world type, where slimes are rarer.
+	Flat bool
 }
 
 // Rand is the level's random source. Int returns a value in [0, n) and
