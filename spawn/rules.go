@@ -122,6 +122,24 @@ func (r *Rules) Pool(identifier string) Pool {
 	return PoolNone
 }
 
+// RenameBlocks replaces every block name of the rules' block filters with the names current
+// gives for it. Some vanilla rules still use a block's old name, such as minecraft:grass for
+// the grass block. Call it before New.
+func (r *Rules) RenameBlocks(current func(name string) []string) {
+	rename := func(names []string) []string {
+		out := make([]string, 0, len(names))
+		for _, n := range names {
+			out = append(out, current(n)...)
+		}
+		return out
+	}
+	for i := range r.All {
+		rule := &r.All[i]
+		rule.OnBlocks, rule.NotOnBlocks = rename(rule.OnBlocks), rename(rule.NotOnBlocks)
+		rule.AboveBlocks = rename(rule.AboveBlocks)
+	}
+}
+
 type rawFile struct {
 	Rules struct {
 		Description struct {

@@ -4,6 +4,7 @@ import (
 	"math/rand/v2"
 	"testing"
 
+	"github.com/helix-bedrock/helix-data/blockname"
 	files "github.com/helix-bedrock/helix-data/data/files"
 	"github.com/helix-bedrock/helix-data/entityname"
 	"github.com/helix-bedrock/helix-data/entitytable"
@@ -281,6 +282,22 @@ func TestFlatSlimes(t *testing.T) {
 		}
 		if lo, hi := tries/5, tries*3/10; !isFlat && n != tries || isFlat && (n < lo || n > hi) {
 			t.Errorf("flat %v: %d of %d slimes spawned", isFlat, n, tries)
+		}
+	}
+}
+
+// TestRenameBlocks: zombie horses come on grass, which their rule calls by its old name.
+func TestRenameBlocks(t *testing.T) {
+	rules, _ := vanilla(t)
+	rules.RenameBlocks(func(name string) []string {
+		if name == "minecraft:grass" {
+			return []string{blockname.GrassBlock}
+		}
+		return []string{name}
+	})
+	for _, rule := range rules.All {
+		if rule.Identifier == entityname.ZombieHorse && !contains(rule.OnBlocks, blockname.GrassBlock) {
+			t.Errorf("zombie horses spawn on %v, want the grass block", rule.OnBlocks)
 		}
 	}
 }
