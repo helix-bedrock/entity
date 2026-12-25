@@ -1,12 +1,16 @@
 # What entity does
 
-Status as of 2026-12-23: **the AI core runs, all 178 vanilla goals are built** (BDS lists 7 more names it no longer runs),
+Status as of 2026-12-25: **the AI core runs, all 178 vanilla goals are built** (BDS lists 7 more names it no longer runs),
 entity definitions load and run their events, a mob's goals are built from its definition, its sensors and timers fire
 its events, and its own state (age, breeding, taming, anger, healing, despawning, interactions, riding, transforming,
 breathing, burning, leashing, attack cooldowns, floating, pushing and rail sensing, timers, teleporting, trails, area
 attacks, genetics, the warden's anger and the rest, plus the attribute, equipment, physics, item and trading settings it
 hands the engine) runs, ported from BDS 1.26.52 and 1.26.60. Every component in Mojang's vanilla entity files is read.
 `netsync` sends a mob's packets the way BDS 1.26.60 does, with the engine deciding who sees what.
+
+2026-12-25: `physics.Depenetration` is an actor's depenetration state on its own, with `Move` for things that are no mob
+(lit TNT, falling blocks) to move through block boxes as BDS does, pushed out of a block they are less than a block deep
+in the shortest way, sideways too; a mob's body keeps its state in the same type.
 
 2026-12-23: component, attribute, event, family and field names are constants (`componentname`, `attribute`,
 `eventname`, `family`, `filtername`, `jsonkey`) that an engine can use too. A biome filter now takes `=` as an operator, as every

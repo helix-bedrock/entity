@@ -223,12 +223,55 @@ func (b *Body) fetchBox() Box {
 
 // The depenetration state bits (DepenetrationComponent +0).
 const (
+	depenHeld   = 1    // kept from being pushed out
 	depenAlways = 8    // pushed out whatever the state
 	depenOnce   = 2    // pushed out last tick
 	depenTwice  = 4    // pushed out two ticks running
 	depenToward = 0x10 // the mob moves toward the closest free space
-	depenKeep   = 0x19
+	depenKeep   = depenHeld | depenAlways | depenToward
 )
+
+// Depenetration is an actor's depenetration state, as BDS keeps it for every actor that moves through blocks: a mob's
+// body and things that are no mob, such as lit TNT and falling blocks. While it allows it, a move pushes the actor out
+// of a block box it is less than a block deep in, the shortest way out (x before y before z on a tie); after it was
+// pushed out two ticks running it is no longer pushed until a move ends free of every box. The zero value is a new
+// actor's. Runs: the actor's owner.
+type Depenetration struct {
+	// bits are the state bits above.
+	bits uint8
+}
+
+// limit is ConfigureDepenetration's per-axis depth past which a box is ignored: depenEps, or 0 while the state, or
+// held (the actor is inside a one-way block), keeps it from being pushed out, unless the always bit is set.
+func (d Depenetration) limit(held bool) float32 {
+	if d.bits&depenAlways == 0 && (held || d.bits&(depenHeld|depenTwice|depenToward) != 0) {
+		return 0
+	}
+	return depenEps
+}
+
+// settle records a move whose push-out depths add up to depth.
+func (d *Depenetration) settle(depth float32) {
+	switch {
+	case depth < clipEps:
+		d.bits &= depenKeep
+	case d.bits&depenOnce == 0:
+		d.bits |= depenOnce
+	default:
+		d.bits |= depenTwice
+	}
+}
+
+// Move moves box by delta through the block boxes shapes the way BDS moves an actor that is no mob: y, then x, then z,
+// each axis against every box from the last to the first, pushing it out of the boxes it is in as the state allows.
+// It returns how far the box went and where it is then; an axis it went less far on than delta hit something.
+func (d *Depenetration) Move(box Box, delta Vec3, shapes []Box) (Vec3, Box) {
+	e := d.limit(false)
+	steps := [3]Vec3{{Y: delta.Y}, {X: delta.X}, {Z: delta.Z}}
+	done, depth, box := sweep(box, steps[:], shapes, Vec3{X: e, Y: e, Z: e})
+	d.settle(depth)
+	return done, box
+}
 
 // FlagPushTowardsClosestSpace is the actor flag that marks mobs pushed out
 // of blocks toward the nearest space.
@@ -274,19 +317,12 @@ func (b *Body) moveCollide(w World) {
 	b.moveSubBoxes(done)
 
 	if b.Flags.Has(FlagPushTowardsClosestSpace) {
-		b.depen |= depenToward
+		b.depen.bits |= depenToward
 	} else {
-		b.depen &^= depenToward
+		b.depen.bits &^= depenToward
 	}
 	b.DepenOverride = nil
-	switch {
-	case depth < clipEps:
-		b.depen &= depenKeep
-	case b.depen&depenOnce == 0:
-		b.depen |= depenOnce
-	default:
-		b.depen |= depenTwice
-	}
+	b.depen.settle(depth)
 
 	wanted := b.autoStepWanted(req, done)
 	// The filter removes CanAlwaysAutoStepFlagComponent each tick; the
@@ -323,10 +359,7 @@ func (b *Body) dropOneWay() {
 // or its state blocks it, unless the always bit is set; the component's
 // minimum and the one-tick override raise it.
 func (b *Body) depenLimit() Vec3 {
-	var e float32 = depenEps
-	if b.depen&depenAlways == 0 && (len(b.DepenOneWay) > 0 || b.depen&(1|depenTwice|depenToward) != 0) {
-		e = 0
-	}
+	e := b.depen.limit(len(b.DepenOneWay) > 0)
 	v := Vec3{X: max(e, b.DepenMin.X), Y: max(e, b.DepenMin.Y), Z: max(e, b.DepenMin.Z)}
 	if o := b.DepenOverride; o != nil {
 		v = Vec3{X: max(v.X, o.X), Y: max(v.Y, o.Y), Z: max(v.Z, o.Z)}

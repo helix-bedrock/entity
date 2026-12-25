@@ -284,7 +284,7 @@ type Body struct {
 	prePos          Vec3
 	speed, friction float32
 	autoClimb       bool
-	depen           uint8
+	depen           Depenetration
 	nearUnloaded    bool
 	gravity         float32
 	slowFall        bool
