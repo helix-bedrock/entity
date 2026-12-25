@@ -28,8 +28,8 @@ func (r *testResolver) Sound(name string) int {
 
 func (r *testResolver) DamageCause(name string) (int, bool) { return 3, name != "bogus" }
 
-func (r *testResolver) Tester(self, other behavior.Actor, block *behavior.Pos) definition.Tester {
-	return passTester{}
+func (r *testResolver) Eval(f *definition.Filter, self, other behavior.Actor, block *behavior.Pos) bool {
+	return f.Eval(passTester{})
 }
 
 func (r *testResolver) HoldsItem(a behavior.Actor, items []string) bool { return len(items) > 0 }

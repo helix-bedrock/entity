@@ -40,10 +40,11 @@ type Resolver interface {
 	// DamageCause returns the actor damage cause for a name such as
 	// "fall"; ok is false for an unknown name.
 	DamageCause(name string) (cause int, ok bool)
-	// Tester returns the filter context for a test made by self, with
-	// other as the other entity (nil for none) and block as the block
-	// subject (nil for none).
-	Tester(self, other behavior.Actor, block *behavior.Pos) definition.Tester
+	// Eval runs a goal's filter for self, with other as the other entity
+	// (nil for none) and block as the block subject (nil for none). A goal
+	// that looks for a target runs it for every entity in reach, so the
+	// engine should reuse what it tests with.
+	Eval(f *definition.Filter, self, other behavior.Actor, block *behavior.Pos) bool
 	// HoldsItem reports that the actor holds an item one of the
 	// descriptors matches.
 	HoldsItem(a behavior.Actor, items []string) bool

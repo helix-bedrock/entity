@@ -404,7 +404,7 @@ func (c *Context) filterOf(raw json.RawMessage) behavior.Filter {
 		if other != nil {
 			o = other
 		}
-		return f.Eval(r.Tester(self, o, nil))
+		return r.Eval(f, self, o, nil)
 	}
 }
 
@@ -423,7 +423,7 @@ func (c *Context) BlockFilter(j Object, k string) behavior.BlockFilter {
 		if target != nil {
 			o = target
 		}
-		return f.Eval(r.Tester(self, o, &p))
+		return r.Eval(f, self, o, &p)
 	}
 }
 
@@ -439,7 +439,7 @@ func (c *Context) RoarFilter(j Object, k string) behavior.RoarFilter {
 	}
 	r := c.Resolver
 	return func(subject behavior.Actor, roarer behavior.Mob, other behavior.Actor) bool {
-		return f.Eval(r.Tester(subject, other, nil))
+		return r.Eval(f, subject, other, nil)
 	}
 }
 
