@@ -260,3 +260,19 @@ type onlyBoxes struct {
 }
 
 func (w onlyBoxes) CollisionBoxes(dst []Box, _ Box) []Box { return append(dst, w.boxes...) }
+
+// TestEnter puts a mob with its side in a wall into the world: it is out of the wall before its
+// first tick, stands on the ground, keeps its speed and has not run into anything.
+func TestEnter(t *testing.T) {
+	wall := Box{Min: Vec3{X: 0, Y: 64, Z: 0}, Max: Vec3{X: 1, Y: 80, Z: 1}}
+	b := mob(1.2, 70, 0.5)
+	b.Box = Box{Min: Vec3{X: 0.9, Y: 70, Z: 0.2}, Max: Vec3{X: 1.5, Y: 71.8, Z: 0.8}}
+	b.Vel = Vec3{X: 0.1}
+	b.Enter(testWorld{extra: []Box{wall}}, false)
+	if math.Abs(float64(b.Pos.X-1.3)) > 1e-5 || b.Pos.Y != 70 {
+		t.Errorf("at %v, want 1.3, 70 out of the wall", b.Pos)
+	}
+	if !b.OnGround || b.HorizontalCollision != [2]bool{} || b.Vel != (Vec3{X: 0.1}) {
+		t.Errorf("ground %v, collision %v, speed %v; want on the ground, none, unchanged", b.OnGround, b.HorizontalCollision, b.Vel)
+	}
+}
