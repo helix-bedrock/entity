@@ -5,9 +5,11 @@ package filtername
 // The tests, by the word in a filter's "test" field. Each is about the filter's subject unless it
 // says otherwise.
 const (
+	// ActorHasItemWithEnchantmentInSlot asks for an enchantment on an item in the slots of the domain.
+	ActorHasItemWithEnchantmentInSlot = "actor_has_item_with_enchantment_in_slot"
 	// ActorHealth compares its health.
 	ActorHealth = "actor_health"
-	// AllSlotsEmpty asks for nothing in the slots of the domain.
+	// AllSlotsEmpty asks for nothing in the slots its value names, by the words of a domain.
 	AllSlotsEmpty = "all_slots_empty"
 	// BoolProperty compares the bool property the domain names.
 	BoolProperty = "bool_property"
@@ -25,6 +27,8 @@ const (
 	HasComponent = "has_component"
 	// HasContainerOpen asks for a player with a container open.
 	HasContainerOpen = "has_container_open"
+	// HasDamage asks for the cause of the damage it takes now, or for [DamageFatal].
+	HasDamage = "has_damage"
 	// HasDamagedEquipment asks for a damaged item in the slots of the domain.
 	HasDamagedEquipment = "has_damaged_equipment"
 	// HasEquipment asks for an item in the slots of the domain.
@@ -39,10 +43,14 @@ const (
 	HasRangedWeapon = "has_ranged_weapon"
 	// HasSameEquipmentInSlotAs asks for the same item in a slot as another actor.
 	HasSameEquipmentInSlotAs = "has_same_equipment_in_slot_as"
+	// HasSilkTouch asks for silk touch on the item in the main hand.
+	HasSilkTouch = "has_silk_touch"
 	// HasTarget asks for an attack target.
 	HasTarget = "has_target"
 	// HasTradeSupply asks for trades that are not sold out.
 	HasTradeSupply = "has_trade_supply"
+	// HomeDistance compares how far its home is, in blocks.
+	HomeDistance = "home_distance"
 	// HourlyClockTime compares the time of day in ticks.
 	HourlyClockTime = "hourly_clock_time"
 	// InBlock asks for a block its box is in.
@@ -87,6 +95,8 @@ const (
 	IsFamily = "is_family"
 	// IsGameRule compares the game rule the domain names.
 	IsGameRule = "is_game_rule"
+	// IsInVillage asks for a village around it.
+	IsInVillage = "is_in_village"
 	// IsLeashed asks for a lead on it.
 	IsLeashed = "is_leashed"
 	// IsLeashedTo asks whether it is on a lead held by the other actor.
@@ -105,6 +115,8 @@ const (
 	IsPanicking = "is_panicking"
 	// IsPersistent asks whether it never despawns.
 	IsPersistent = "is_persistent"
+	// IsRaider asks for a mob that takes part in raids.
+	IsRaider = "is_raider"
 	// IsRiding asks whether it rides.
 	IsRiding = "is_riding"
 	// IsRidingSelf asks whether it rides the mob that asks.
@@ -135,16 +147,26 @@ const (
 	IsVariant = "is_variant"
 	// IsVehicleFamily asks for a family of what it rides.
 	IsVehicleFamily = "is_vehicle_family"
+	// IsVisible asks for an entity that is not invisible.
+	IsVisible = "is_visible"
 	// IsWaterlogged asks for water in the block subject.
 	IsWaterlogged = "is_waterlogged"
 	// OnFire asks whether it burns.
 	OnFire = "on_fire"
 	// OnGround asks whether it stands on the ground.
 	OnGround = "on_ground"
+	// OnHotBlock asks whether it stands on a hot block, such as magma.
+	OnHotBlock = "on_hot_block"
+	// OwnerDistance compares how far its owner is, in blocks.
+	OwnerDistance = "owner_distance"
 	// RandomChance passes one time in the value.
 	RandomChance = "random_chance"
+	// RedstoneStrengthAtPosition compares the redstone power where it is, 0 to 15.
+	RedstoneStrengthAtPosition = "redstone_strength_at_position"
 	// RiderCount compares how many ride it.
 	RiderCount = "rider_count"
+	// TakingFireDamage asks whether the damage it took last was fire.
+	TakingFireDamage = "taking_fire_damage"
 	// TargetDistance compares how far its target is, in blocks.
 	TargetDistance = "target_distance"
 	// Trusts asks whether the mob that asks trusts it.
@@ -161,7 +183,7 @@ const (
 
 // The slots an equipment test's domain picks.
 const (
-	// DomainAny is every slot, what a test without a domain means.
+	// DomainAny is both hands and the armour slots, what a test without a domain means.
 	DomainAny = "any"
 	// DomainArmor is the armour slots, a wolf's or horse's body slot too.
 	DomainArmor = "armor"
@@ -169,15 +191,17 @@ const (
 	DomainBody = "body"
 	// DomainFeet is the boots.
 	DomainFeet = "feet"
-	// DomainHand is the main hand.
+	// DomainHand is both hands.
 	DomainHand = "hand"
 	// DomainHead is the helmet.
 	DomainHead = "head"
 	// DomainInventory is the inventory.
 	DomainInventory = "inventory"
+	// DomainInteractionHand is the hand an interaction is done with.
+	DomainInteractionHand = "interaction_hand"
 	// DomainLeg is the leggings.
 	DomainLeg = "leg"
-	// DomainMainHand is the main hand too.
+	// DomainMainHand is the main hand.
 	DomainMainHand = "main_hand"
 	// DomainOffhand is the off hand.
 	DomainOffhand = "offhand"
@@ -198,3 +222,21 @@ const (
 	// WeatherThunderstorm is a thunderstorm.
 	WeatherThunderstorm = "thunderstorm"
 )
+
+// domains are the slot words in the order a domain written as a number counts them.
+var domains = [...]string{
+	DomainAny, DomainHand, DomainMainHand, DomainInteractionHand, DomainArmor, DomainHead,
+	DomainTorso, DomainLeg, DomainFeet, DomainBody, DomainInventory,
+}
+
+// DomainNumbered is the word of a domain written as a number: 7 is [DomainLeg]. False when no
+// domain has the number.
+func DomainNumbered(n int) (string, bool) {
+	if n < 0 || n >= len(domains) {
+		return "", false
+	}
+	return domains[n], true
+}
+
+// DamageFatal is the value of [HasDamage] that asks for damage that kills.
+const DamageFatal = "fatal"

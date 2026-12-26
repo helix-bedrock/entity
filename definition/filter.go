@@ -140,6 +140,9 @@ type Test struct {
 	text, domain string
 	num          float32
 	flag, read   bool
+	// domainNum is Domain as a number, when numbered is set.
+	domainNum int
+	numbered  bool
 }
 
 // Text is the value as a string, empty when it is none.
@@ -158,6 +161,14 @@ func (t *Test) DomainText() string {
 	return rawText(t.Domain)
 }
 
+// DomainNumber is the domain as a whole number, false when it is none.
+func (t *Test) DomainNumber() (int, bool) {
+	if t.read {
+		return t.domainNum, t.numbered
+	}
+	return rawInt(t.Domain)
+}
+
 // Float is the value as a number, 0 when it is none.
 func (t *Test) Float() float32 {
 	if t.read {
@@ -174,9 +185,10 @@ func (t *Test) Bool() bool {
 	return rawFlag(t.Value)
 }
 
-// readValues fills what Text, DomainText, Float and Bool return.
+// readValues fills what Text, DomainText, DomainNumber, Float and Bool return.
 func (t *Test) readValues() {
 	t.text, t.domain, t.num, t.flag = rawText(t.Value), rawText(t.Domain), rawNumber(t.Value), rawFlag(t.Value)
+	t.domainNum, t.numbered = rawInt(t.Domain)
 	t.read = true
 }
 
@@ -184,6 +196,12 @@ func rawText(raw json.RawMessage) string {
 	var s string
 	_ = json.Unmarshal(raw, &s)
 	return s
+}
+
+func rawInt(raw json.RawMessage) (int, bool) {
+	var n int
+	ok := raw != nil && json.Unmarshal(raw, &n) == nil
+	return n, ok
 }
 
 func rawNumber(raw json.RawMessage) float32 {
