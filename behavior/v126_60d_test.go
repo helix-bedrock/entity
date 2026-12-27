@@ -22,7 +22,7 @@ func (m *knightMob) Attack(a Actor, then AttackResult) {
 	}
 }
 func (m *knightMob) KineticReach() (Range[float32], bool) { return Range[float32]{1, 3}, m.weapon }
-func (m *knightMob) StartKineticCharge(s float32) {
+func (m *knightMob) StartKineticCharge(_, s float32) {
 	m.starts = append(m.starts, s)
 	m.charging = true
 }
