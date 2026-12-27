@@ -18,6 +18,7 @@ const (
 	sinScale       = 10430.378
 	sinQuarter     = 16384
 	randomLookTurn = 180
+	sitLookAngle   = 30
 )
 
 // Filter is a JSON filter test with the goal's mob as self and the
@@ -206,11 +207,11 @@ type RandomLookConfig struct {
 	Probability float32 `json:"probability"`
 }
 
-// DefaultRandomLook returns the goal's BDS defaults. The angle range is ±30
-// around the body: a live BDS 1.26.60 capture of mobs with no angles in their
-// JSON never turned the head more than 30° away from the body this way.
+// DefaultRandomLook returns the goal's BDS defaults: any direction around the
+// body. More than half the looks are therefore past the head's turn limit, and
+// the body follows the head there once it has been still.
 func DefaultRandomLook() RandomLookConfig {
-	return RandomLookConfig{LookTime: Range[int32]{20, 40}, Angle: Range[float32]{-30, 30}, Probability: 0.02}
+	return RandomLookConfig{LookTime: Range[int32]{20, 40}, Angle: Range[float32]{-randomLookTurn, randomLookTurn}, Probability: 0.02}
 }
 
 // RandomLook is RandomLookAroundGoal: the mob turns its head to a random
@@ -289,9 +290,12 @@ type RandomLookSitConfig struct {
 	ContinueSittingReload bool `json:"continue_sitting_on_reload"`
 }
 
-// DefaultRandomLookSit returns the goal's BDS defaults.
+// DefaultRandomLookSit returns the goal's BDS defaults. A sitting mob looks
+// only sitLookAngle to either side.
 func DefaultRandomLookSit() RandomLookSitConfig {
-	return RandomLookSitConfig{RandomLookConfig: DefaultRandomLook(), Looks: Range[int32]{1, 2}}
+	c := RandomLookSitConfig{RandomLookConfig: DefaultRandomLook(), Looks: Range[int32]{1, 2}}
+	c.Angle = Range[float32]{-sitLookAngle, sitLookAngle}
+	return c
 }
 
 // RandomLookSit is RandomLookAroundAndSitGoal: the mob sits down and looks
