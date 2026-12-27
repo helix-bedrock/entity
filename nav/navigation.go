@@ -91,15 +91,17 @@ func (n *Navigation) CreatePath(m *Mob, pf Pathfinder, p path.Pos) *path.Path {
 	return pf.PathToBlock(p)
 }
 
-// CreatePathToMob finds a path to a mob at pos.
-func (n *Navigation) CreatePathToMob(m *Mob, pf Pathfinder, pos path.Vec3) *path.Path {
+// CreatePathToMob finds a path to a mob at pos. A climbing mob without a path walks straight to the block of
+// stored, where the server keeps that mob: a player is kept at its eyes, so a climber beside one wants to be a
+// block higher and hops.
+func (n *Navigation) CreatePathToMob(m *Mob, pf Pathfinder, pos, stored path.Vec3) *path.Path {
 	switch n.Kind {
 	case KindFloat:
 		return nil
 	case KindFly:
 		n.saveGravity(m)
 	case KindClimb:
-		n.climbing, n.climbTarget = true, blockAt(pos)
+		n.climbing, n.climbTarget = true, blockAt(stored)
 	}
 	if !n.canUpdate(m) {
 		return nil
@@ -116,14 +118,14 @@ func (n *Navigation) MoveTo(w World, m *Mob, pf Pathfinder, pos path.Vec3, speed
 }
 
 // MoveToMob finds a path to a mob at pos and follows it at speed. A climbing
-// mob with no path still walks to the mob.
-func (n *Navigation) MoveToMob(w World, m *Mob, pf Pathfinder, pos path.Vec3, speed float32) bool {
+// mob with no path still walks to the mob, at stored (see CreatePathToMob).
+func (n *Navigation) MoveToMob(w World, m *Mob, pf Pathfinder, pos, stored path.Vec3, speed float32) bool {
 	if n.Kind == KindFloat {
 		return false
 	}
-	p := n.CreatePathToMob(m, pf, pos)
+	p := n.CreatePathToMob(m, pf, pos, stored)
 	if p == nil && n.Kind == KindClimb {
-		n.climbing, n.climbTarget = true, blockAt(pos)
+		n.climbing, n.climbTarget = true, blockAt(stored)
 		n.speed = speed
 		return true
 	}
