@@ -173,7 +173,7 @@ type PushWorld interface {
 
 // PushActors matches BDS for the ticking mob,
 // whose own component is self (nil when it cannot be pushed). Players are
-// skipped; they push in their own movement. dst is scratch space for the
+// skipped: the engine calls PushedBy for each one near. dst is scratch space for the
 // actor query and is returned for reuse.
 func PushActors(env *Env, self *PushableByEntity, w PushWorld, dst []behavior.Actor) []behavior.Actor {
 	if env.Self == nil || env.World == nil || w == nil {
@@ -220,17 +220,25 @@ func PushActors(env *Env, self *PushableByEntity, w PushWorld, dst []behavior.Ac
 	return dst
 }
 
-// PushedBy pushes the mob self away from an actor whose own pushActors
-// runs outside this package, a player's: the same push PushActors gives
-// each actor it finds, self only (a player is never pushed back by it).
-// env is the pushed mob's. The engine checks that the boxes are within
+// PushedBy pushes the mob self away from a player, twice as BDS does and as
+// two mobs push each other: once for the player that finds the mob near it,
+// once for the mob that finds the player. The player's own client moves it,
+// so nothing pushes it back. env is the pushed mob's. The engine checks that the boxes are within
 // reach.
 func (p *PushableByEntity) PushedBy(env *Env, w PushWorld, self, by behavior.Actor) {
 	if p == nil || env == nil || w == nil || self == nil || by == nil {
 		return
 	}
 	p.push(env, w, self, by, true)
+	player := w.PushableByEntity(by)
+	if player == nil {
+		player = plainPushable
+	}
+	player.push(env, w, by, self, false)
 }
+
+// plainPushable is the component of an actor the engine keeps none for, a player: no presets.
+var plainPushable = NewPushableByEntity(DefaultPushableByEntity())
 
 // skipPush is 1.26.60 without its first check (a level
 // virtual, believed to be the client side test): either rides, or one
