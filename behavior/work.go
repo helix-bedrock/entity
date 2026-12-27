@@ -211,7 +211,8 @@ type WorkComposterConfig struct {
 
 // DefaultWorkComposter returns the goal's BDS defaults (TypeSchema).
 func DefaultWorkComposter() WorkComposterConfig {
-	return WorkComposterConfig{WorkConfig: DefaultWork(), CanFillComposter: true, CanEmptyComposter: true, MinItemCount: 10}
+	return WorkComposterConfig{WorkConfig: DefaultWork(), UseBlockMin: 100, UseBlockMax: 200, ItemsPerUseMax: 20, BlockInteractionMax: 1,
+		CanFillComposter: true, CanEmptyComposter: true, MinItemCount: 10}
 }
 
 // WorkComposter is WorkComposterGoal: a farmer works at its composter,

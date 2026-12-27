@@ -200,7 +200,7 @@ type FertilizeFarmBlockConfig struct {
 // DefaultFertilizeFarmBlock returns the goal's BDS defaults (TypeSchema).
 func DefaultFertilizeFarmBlock() FertilizeFarmBlockConfig {
 	return FertilizeFarmBlockConfig{MoveToConfig: MoveToConfig{SpeedMultiplier: 0.5, GoalRadius: 1.5, SearchCount: 9,
-		SearchHeight: 1, SearchRange: 1}, SearchCooldownMaxSeconds: 8, Farmland: []string{blockname.Farmland}}
+		SearchHeight: 1, SearchRange: 1}, MaxFertilizerUsage: 1, SearchCooldownMaxSeconds: 8, Farmland: []string{blockname.Farmland}}
 }
 
 // FertilizeFarmBlock is FertilizeFarmBlockGoal: a farmer uses bone meal on
