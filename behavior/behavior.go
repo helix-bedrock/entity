@@ -436,6 +436,9 @@ type Navigator interface {
 	// PathToPoint makes a path to p without following it and returns its
 	// last node; ok is false when no path or an empty one was made.
 	PathToPoint(p Vec3) (end Pos, ok bool)
+	// PathReaches reports whether a path to p, made without following it,
+	// gets all the way there.
+	PathReaches(p Vec3) bool
 	// SetEndOffset moves the target of the last node (the component's
 	// target offset).
 	SetEndOffset(o Vec3)

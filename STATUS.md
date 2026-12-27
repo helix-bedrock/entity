@@ -41,8 +41,10 @@ fire `on_pause_growth` / `on_reset_growth`, a paused baby does not age, and feed
 2026-12-10: `minecraft:vertical_movement_action` raises actor flag 125 (can use vertical movement action), as BDS
 does, so a harnessed happy ghast's rider can fly it up.
 
-2026-12-07: `random_look_around` now picks a head direction within ±30° of the body by default, as BDS does,
-instead of any direction, so mobs standing still no longer snap their heads 75° in one tick.
+2026-12-27: `random_look_around` looks in any direction again when the definition gives no angles, as BDS
+1.26.70 does; only `random_look_around_and_sit` stays within ±30° of the body. (2026-12-07 had both at ±30°.)
+
+2026-12-27: `move_to_land` keeps going until the mob is out of the water; turtles hardly left pools.
 
 2026-12-02: `definition.Instance.Init` tells how an actor came to be, so an engine can set the home of a
 spawned or born mob.

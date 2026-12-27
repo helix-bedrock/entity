@@ -129,6 +129,7 @@ func (n *fakeNav) Held() bool                      { return n.moves != 0 }
 func (n *fakeNav) PathStart() (Pos, bool)          { return Pos{}, n.moves != 0 }
 func (n *fakeNav) SetEndOffset(Vec3)               {}
 func (n *fakeNav) SetLastNodeReach(float32)        {}
+func (n *fakeNav) PathReaches(Vec3) bool           { return true }
 func (n *fakeNav) PathToPoint(p Vec3) (Pos, bool) {
 	return blockOf(p), true
 }
