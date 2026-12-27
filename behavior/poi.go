@@ -1,5 +1,7 @@
 package behavior
 
+import "github.com/helix-bedrock/entity/path"
+
 // POIKind is a village point of interest type (MoveToPOIGoalDefinition's
 // POIType, in schema order).
 type POIKind int32
@@ -31,6 +33,7 @@ type POI struct {
 // the DwellerComponent and its village.
 type Dweller interface {
 	Mob
+	PathProber
 	// IsDweller reports a DwellerComponent.
 	IsDweller() bool
 	// POI is the dweller's own POI of the kind in its village (
@@ -76,7 +79,7 @@ type moveToPOI struct {
 	// box is: the POI is a box, and goalBox is it grown by the radius.
 	box     bool
 	goalBox Box
-	// sameY is: a path whose end is not at the POI's height fails.
+	// sameY is: a complete path whose end is not at the POI's height fails.
 	sameY bool
 	find  poiLookup
 }
@@ -116,8 +119,7 @@ func (g *moveToPOI) canUse() bool {
 
 // begin is: aim at the POI and see whether it can be reached.
 func (g *moveToPOI) begin(kind POIKind) bool {
-	n := g.mob.Nav()
-	if n == nil {
+	if g.mob.Nav() == nil {
 		return false
 	}
 	poi, ok := g.find.lookup(kind)
@@ -140,14 +142,18 @@ func (g *moveToPOI) begin(kind POIKind) bool {
 		g.reached = true
 		return true
 	}
-	end, ok := n.PathToPoint(g.aim)
-	if !ok || g.sameY && end.Y != floorInt(g.aim.Y) {
+	p, ok := g.d.ProbePath(g.aim)
+	if !ok || p.Nodes == 0 {
 		return false
 	}
-	// BDS takes a complete path (status 1) as reaching the POI; the end
-	// block being the POI's stands in for that status here.
-	if end == blockOf(g.aim) {
+	// As in BDS a partial path always does, wherever it ends: the mob walks it and searches on from
+	// there. Only a complete path has to end at the POI.
+	if p.Status == path.StatusPartial {
 		return true
+	}
+	end := p.End
+	if g.sameY && end.Y != floorInt(g.aim.Y) {
+		return false
 	}
 	c := Vec3{X: float32(end.X) + 0.5, Y: float32(end.Y) + 0.5, Z: float32(end.Z) + 0.5}
 	if !g.box {

@@ -1,6 +1,10 @@
 package behavior
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/helix-bedrock/entity/path"
+)
 
 // vWorld adds the village facts to flatWorld.
 type vWorld struct {
@@ -21,6 +25,8 @@ func (w *vWorld) Players(dst []Actor) []Actor { return append(dst, w.players...)
 
 // villager is fakeMob with every village hook.
 type villager struct {
+	// probe is the path to its POI, nil for a complete one.
+	probe *PathProbe
 	*fakeMob
 	pois     map[POIKind]POI
 	results  []bool
@@ -118,7 +124,7 @@ func (m *villager) MatchesItem(a, b Item) bool { return a.Name == b.Name }
 func TestMoveToPOIReachesTheBed(t *testing.T) {
 	w := newVWorld(&seqRandom{floats: []float32{0}})
 	m := newVillager(w, 1, Vec3{X: 0.5, Y: 64, Z: 0.5})
-	m.pois[POIBed] = POI{Pos: Pos{X: 5, Y: 64}}
+	m.pois[POIBed] = POI{Pos: Pos{X: 5, Y: 64}, Radius: 1}
 	g := NewMoveToPOI(w, m, DefaultMoveToPOI())
 	if !g.CanUse() {
 		t.Fatal("no path to the bed")
@@ -347,5 +353,35 @@ func TestMoveThroughVillageNeverRuns(t *testing.T) {
 	g := NewMoveThroughVillage(w, newVillager(w, 1, Vec3{}), DefaultMoveThroughVillage())
 	if g.CanUse() || g.CanContinueToUse() {
 		t.Fatal("move_through_village ran")
+	}
+}
+
+func (m *villager) ProbePath(to Vec3) (PathProbe, bool) {
+	if m.probe != nil {
+		return *m.probe, true
+	}
+	return PathProbe{End: blockOf(to), Nodes: 1, Status: path.StatusComplete}, true
+}
+
+// TestMoveToPOIPath checks which paths send a villager to its bed or job site: any that goes part of
+// the way, but a complete one only when it ends there.
+func TestMoveToPOIPath(t *testing.T) {
+	far := Pos{X: 1, Y: 64, Z: 1}
+	for name, c := range map[string]struct {
+		probe PathProbe
+		want  bool
+	}{
+		"partial":      {PathProbe{End: far, Nodes: 3, Status: path.StatusPartial}, true},
+		"empty":        {PathProbe{Status: path.StatusEmpty}, false},
+		"complete far": {PathProbe{End: far, Nodes: 3, Status: path.StatusComplete}, false},
+	} {
+		w := newVWorld(&seqRandom{floats: []float32{0}})
+		m := newVillager(w, 1, Vec3{X: 0.5, Y: 64, Z: 0.5})
+		m.pois[POIBed] = POI{Pos: Pos{X: 9, Y: 64}}
+		g := NewMoveToPOI(w, m, DefaultMoveToPOI())
+		m.probe = &c.probe
+		if got := g.CanUse(); got != c.want {
+			t.Errorf("%s: CanUse %v, want %v", name, got, c.want)
+		}
 	}
 }
