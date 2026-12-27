@@ -2,6 +2,7 @@ package physics
 
 import (
 	"math"
+	"slices"
 
 	"github.com/helix-bedrock/entity/path"
 )
@@ -234,17 +235,39 @@ const (
 // Depenetration is an actor's depenetration state, as BDS keeps it for every actor that moves through blocks: a mob's
 // body and things that are no mob, such as lit TNT and falling blocks. While it allows it, a move pushes the actor out
 // of a block box it is less than a block deep in, the shortest way out (x before y before z on a tie); after it was
-// pushed out two ticks running it is no longer pushed until a move ends free of every box. The zero value is a new
-// actor's. Runs: the actor's owner.
+// pushed out two ticks running it is no longer pushed until a move ends free of every box. Nor is it pushed out while
+// it is inside a one-way block (a door or trapdoor), or ever if its kind has always one-way collision. The zero value
+// is a new actor's. Runs: the actor's owner.
 type Depenetration struct {
 	// bits are the state bits above.
 	bits uint8
+	// oneWay are the boxes of the one-way blocks the actor was found inside (DepenetrationComponent's one-way list).
+	oneWay []Box
+}
+
+// AlwaysOneWay gives the actor always one-way collision, as BDS gives minecarts, end crystals and armour stands: no
+// move pushes it out of a block it is in.
+func (d *Depenetration) AlwaysOneWay() { d.bits |= depenHeld }
+
+// InOneWay records that the actor is inside the one-way block whose box, in world space, is b (BDS's entity inside
+// step): until it no longer overlaps it (see DropOneWay), no move pushes it out of a block. A box held already is not
+// added again.
+func (d *Depenetration) InOneWay(b Box) {
+	if !slices.Contains(d.oneWay, b) {
+		d.oneWay = append(d.oneWay, b)
+	}
+}
+
+// DropOneWay is UpdateOnewayCollisionsSystem: a one-way block box no longer strictly overlaps (touching drops it)
+// stops counting. BDS runs it only for actors that move; one that does not, such as a stuck arrow, keeps them.
+func (d *Depenetration) DropOneWay(box Box) {
+	d.oneWay = slices.DeleteFunc(d.oneWay, func(s Box) bool { return !overlaps(s, box) })
 }
 
 // limit is ConfigureDepenetration's per-axis depth past which a box is ignored: depenEps, or 0 while the state, or
-// held (the actor is inside a one-way block), keeps it from being pushed out, unless the always bit is set.
-func (d Depenetration) limit(held bool) float32 {
-	if d.bits&depenAlways == 0 && (held || d.bits&(depenHeld|depenTwice|depenToward) != 0) {
+// a one-way block the actor is inside, keeps it from being pushed out, unless the always bit is set.
+func (d Depenetration) limit() float32 {
+	if d.bits&depenAlways == 0 && (len(d.oneWay) > 0 || d.bits&(depenHeld|depenTwice|depenToward) != 0) {
 		return 0
 	}
 	return depenEps
@@ -266,7 +289,7 @@ func (d *Depenetration) settle(depth float32) {
 // each axis against every box from the last to the first, pushing it out of the boxes it is in as the state allows.
 // It returns how far the box went and where it is then; an axis it went less far on than delta hit something.
 func (d *Depenetration) Move(box Box, delta Vec3, shapes []Box) (Vec3, Box) {
-	e := d.limit(false)
+	e := d.limit()
 	steps := [3]Vec3{{Y: delta.Y}, {X: delta.X}, {Z: delta.Z}}
 	done, depth, box := sweep(box, steps[:], shapes, Vec3{X: e, Y: e, Z: e})
 	d.settle(depth)
@@ -300,7 +323,7 @@ func (b *Body) moveCollide(w World) {
 	}
 
 	b.AutoStepped = false
-	b.dropOneWay()
+	b.depen.DropOneWay(b.Box)
 	epsv := b.depenLimit()
 	start := b.Box
 	req := b.delta
@@ -342,24 +365,12 @@ func (b *Body) gather(w World, area Box) {
 	}
 }
 
-// dropOneWay is UpdateOnewayCollisionsSystem: a one-way block the box no
-// longer overlaps stops counting.
-func (b *Body) dropOneWay() {
-	kept := b.DepenOneWay[:0]
-	for _, s := range b.DepenOneWay {
-		if overlaps(s, b.Box) {
-			kept = append(kept, s)
-		}
-	}
-	b.DepenOneWay = kept
-}
-
 // depenLimit is ConfigureDepenetration: the per-axis depth past which a
 // shape is ignored. It is 1, or 0 while the mob is inside a one-way block
 // or its state blocks it, unless the always bit is set; the component's
 // minimum and the one-tick override raise it.
 func (b *Body) depenLimit() Vec3 {
-	e := b.depen.limit(len(b.DepenOneWay) > 0)
+	e := b.depen.limit()
 	v := Vec3{X: max(e, b.DepenMin.X), Y: max(e, b.DepenMin.Y), Z: max(e, b.DepenMin.Z)}
 	if o := b.DepenOverride; o != nil {
 		v = Vec3{X: max(v.X, o.X), Y: max(v.Y, o.Y), Z: max(v.Z, o.Z)}

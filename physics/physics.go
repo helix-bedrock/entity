@@ -263,8 +263,7 @@ type Body struct {
 	// Trace, when set, records the velocity after each step of the movement pipeline.
 	// DepenMin is DepenetrationComponent's per-axis minimum depenetration
 	// limit, and DepenOverride its one-tick override, cleared after the
-	// move. DepenOneWay are the one-way blocks the mob is inside: while
-	// there are any, the mob is not pushed out (limit 0).
+	// move. Depen is the rest of that component.
 	// AutoStepped reports that the last move stepped up. BDS then sends the
 	// mob's position to every player that tick (HasAutoSteppedComponent).
 	AutoStepped bool
@@ -275,7 +274,6 @@ type Body struct {
 
 	DepenMin      Vec3
 	DepenOverride *Vec3
-	DepenOneWay   []Box
 
 	Trace *trace.Log
 
@@ -291,6 +289,9 @@ type Body struct {
 	delta, done     Vec3
 	shapes, low     []Box
 }
+
+// Depen returns the mob's depenetration state, which its moves use and change, and so does a piston's push.
+func (b *Body) Depen() *Depenetration { return &b.depen }
 
 // Travel returns the travel type sensed in the last tick.
 func (b *Body) Travel() Travel { return b.travel }
