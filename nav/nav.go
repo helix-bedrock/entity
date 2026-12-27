@@ -200,10 +200,6 @@ type World interface {
 	// BorderBlock reports whether the column x, z has a border block, and
 	// whether its chunk is loaded.
 	BorderBlock(x, z int32) (border, loaded bool)
-	// BlocksMotion is the climbing navigation's test for a block in its way:
-	// the block stops movement, or has block property bit 0x4000 (property
-	// byte 266, bit 0x40).
-	BlocksMotion(b path.Block) bool
 	// SwimClear reports whether a block clip from a to b, as the swimming
 	// navigation casts it, hits nothing.
 	SwimClear(a, b path.Vec3) bool

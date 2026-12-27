@@ -148,9 +148,9 @@ func walkDirectly(w World, m *Mob, from, to path.Vec3, sx, sy, sz int32, loose b
 
 // boxFree checks a box of sx, sy, sz blocks centred on column cx, cz from
 // height cy: the blocks ahead must be pathable, and stand on a floor unless
-// the mob flies. With loose, a block is in the way when it blocks motion,
-// or is lava and the mob is not fire immune, instead of when it is not
-// pathable.
+// the mob flies. With loose, which is for mobs that climb what they bump
+// into, only blocks that hurt are in the way, so walls are not, and the
+// floor may be missing.
 func boxFree(w World, m *Mob, cx, cy, cz, sx, sy, sz int32, dx, dz float32, from path.Vec3, loose bool) bool {
 	x0, z0 := cx-sx/2, cz-sz/2
 	corner := path.Pos{X: x0, Y: cy, Z: z0}
@@ -181,7 +181,7 @@ func boxFree(w World, m *Mob, cx, cy, cz, sx, sy, sz int32, dx, dz float32, from
 			}
 			b := w.Block(path.Pos{X: x, Y: cy - 1, Z: z})
 			in := w.Info(b)
-			if in.Kind == path.KindAir || in.Props&path.PropDoor != 0 || !floorOK(w, m, b) {
+			if !loose && in.Kind == path.KindAir || in.Props&path.PropDoor != 0 || !floorOK(w, m, b) {
 				return false
 			}
 		}
@@ -193,8 +193,9 @@ func passable(w World, m *Mob, b path.Block, corner, p path.Pos, loose bool) boo
 	if !loose {
 		return w.Pathable(b, corner, p)
 	}
-	if w.Info(b).Material == path.MaterialLava {
+	in := w.Info(b)
+	if in.Material == path.MaterialLava {
 		return m.FireImmune
 	}
-	return !w.BlocksMotion(b)
+	return in.Props&(path.PropHurts|path.PropHurtsOnContact) == 0
 }
