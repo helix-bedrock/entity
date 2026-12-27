@@ -9,10 +9,13 @@ import (
 
 // The farm goal numbers that are pure maths.
 const (
-	farmLook        = 10 // the yaw limit of the farm goals' look
-	bookshelfLook   = 40
-	raidRetry       = 10 // ticks before raid_garden tries again after a lost target
-	bookshelfSides  = 4
+	farmLook       = 10 // the yaw limit of the farm goals' look
+	bookshelfLook  = 40
+	raidRetry      = 10 // ticks before raid_garden tries again after a lost target
+	bookshelfSides = 4
+	// farmRest is the farm goals' wait after getting stuck: none. Only canStart counts the wait
+	// down, which they never call, so any other would end them for good.
+	farmRest        = 0
 	farmTaskNone    = -1
 	farmTaskHarvest = 0
 	farmTaskPlant   = 1
@@ -111,6 +114,7 @@ func NewHarvestFarmBlock(w World, f Farmer, c HarvestFarmBlockConfig) *HarvestFa
 		searchWait:   int32(c.SearchCooldownMaxSeconds * ticksPerSecond),
 		newTask:      int32(c.SecondsUntilNewTask * ticksPerSecond)}
 	g.init(w, f, c.MoveToConfig, flagsMoveLook|flagsJump, g)
+	g.restTime = farmRest
 	return g
 }
 
@@ -218,6 +222,7 @@ type FertilizeFarmBlock struct {
 func NewFertilizeFarmBlock(w World, f Farmer, c FertilizeFarmBlockConfig) *FertilizeFarmBlock {
 	g := &FertilizeFarmBlock{f: f, cfg: c, slot: farmTaskNone, searchWait: int32(c.SearchCooldownMaxSeconds * ticksPerSecond)}
 	g.init(w, f, c.MoveToConfig, flagsMoveLook|flagsJump, g)
+	g.restTime = farmRest
 	return g
 }
 
