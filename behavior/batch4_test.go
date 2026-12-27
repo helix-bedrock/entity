@@ -275,3 +275,17 @@ func TestSlimeAttackPathsAndTires(t *testing.T) {
 type eyedMob struct{ *b3Mob }
 
 func (m *eyedMob) Eyes() Vec3 { return Vec3{X: m.pos.X, Y: m.pos.Y + 1.62, Z: m.pos.Z} }
+
+// roofWorld has a roof far above the water: the top of the column is not the pool's floor.
+type roofWorld struct{ *b4World }
+
+func (roofWorld) AboveTopSolid(int32, int32) int32 { return 113 }
+
+// TestSwimRangeUnderRoof keeps a squid of a cave or a covered pool in its depth range.
+func TestSwimRangeUnderRoof(t *testing.T) {
+	w := newB4World(&seqRandom{})
+	w.waterColumn(60, 69)
+	if lo, hi := swimRange(roofWorld{w}, Vec3{X: 0.5, Y: 65, Z: 0.5}); lo != 65 || hi != 68.5 {
+		t.Fatalf("range %v to %v under a roof, want 65 to 68.5", lo, hi)
+	}
+}

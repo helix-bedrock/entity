@@ -67,7 +67,7 @@ func nextBool(r Random) bool { return r.NextInt(nextBoolRange) >= nextBoolBit }
 // under the first non-water block above it, kept above the top solid block.
 func swimRange(w World, p Vec3) (lo, hi float32) {
 	b := blockOf(p)
-	top := float32(w.AboveTopSolid(b.X, b.Z))
+	top := float32(w.AboveTopSolidAt(b))
 	y := b.Y
 	for y < w.MaxHeight() && w.Block(Pos{X: b.X, Y: y, Z: b.Z}).Material == path.MaterialWater {
 		y++
