@@ -17,6 +17,22 @@ const scoreFloor = -99999
 // ignored.
 const homeSlack = 4
 
+// footing is whether a random position is snapped to the ground below or above it.
+type footing uint8
+
+const (
+	// footingByMob leaves a spot in the air for a mob that can fly.
+	footingByMob footing = iota
+	// footingGround snaps for every mob, footingAir for none.
+	footingGround
+	footingAir
+)
+
+// inAir reports that m gets spots in the air.
+func (f footing) inAir(m Mob) bool {
+	return f == footingAir || f == footingByMob && m.Flag(FlagCanFly)
+}
+
 // posSearch is the arguments of BDS's random position helper.
 type posSearch struct {
 	h, v int32
@@ -28,8 +44,8 @@ type posSearch struct {
 	// when snapping to the ground.
 	collision bool
 	tries     int32
-	// air treats the mob as a flier: no snapping to the ground.
-	air bool
+	// footing says whether a spot is snapped to the ground.
+	footing footing
 	// hover lifts a snapped spot by a random number of free blocks in
 	// [Min, Max) (random_hover's hover_height).
 	hover Range[int32]
@@ -78,7 +94,7 @@ func randomPos(w World, m Mob, s posSearch) (Vec3, bool) {
 	// BDS's wrappers draw from the mob's random.
 	r := w.ThreadRandom()
 	res := restrict(m, s.h)
-	flier, swimmer := s.air || m.Flag(FlagCanFly), m.Flag(FlagCanSwim)
+	flier, swimmer := s.footing.inAir(m), m.Flag(FlagCanSwim)
 	mp := m.Pos()
 	base := blockOf(mp)
 	radius2 := int64(res.radius * res.radius)

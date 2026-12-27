@@ -51,7 +51,8 @@ func (g *RandomHover) CanUse() bool {
 
 // find is the path search: a spot on the ground lifted by the
 // hover height, then a spot in the air, each kept only when a path to it
-// exists.
+// exists. The first is on the ground for a mob that can fly too: that keeps an
+// allay near it.
 func (g *RandomHover) find() {
 	g.have = false
 	n := g.mob.Nav()
@@ -59,10 +60,10 @@ func (g *RandomHover) find() {
 		return
 	}
 	dir := viewDir(g.mob)
-	for _, air := range [...]bool{false, true} {
+	for _, f := range [...]footing{footingGround, footingAir} {
 		p, ok := randomPos(g.world, g.mob, posSearch{
 			h: g.cfg.XZDist, v: g.cfg.YDist, yOffset: g.cfg.YOffset, dir: &dir,
-			tries: hoverTries, air: air, hover: g.cfg.HoverHeight,
+			tries: hoverTries, footing: f, hover: g.cfg.HoverHeight,
 		})
 		if ok && n.CanPathTo(p) {
 			g.to, g.have = p, true
