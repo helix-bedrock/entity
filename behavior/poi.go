@@ -88,7 +88,7 @@ type moveToPOI struct {
 func (g *moveToPOI) initPOI(w World, d Dweller, c MoveToPOIConfig, h moveToHooks, f poiLookup) {
 	g.init(w, d, MoveToConfig{SpeedMultiplier: c.SpeedMultiplier, GoalRadius: c.GoalRadius}, flagsMove, h)
 	g.restTime = int32(abs32(c.TimeoutCooldown)) * ticksPerSecond
-	g.useAim = true
+	g.useAim, g.sameY = true, true
 	g.d, g.kind, g.find = d, c.POIType, f
 }
 

@@ -73,6 +73,7 @@ func NewMingle(w World, m Mingler, c MingleConfig) *Mingle {
 	// The meeting area is the goal's own: the JSON has no kind for it.
 	c.POIType = POIMeetingArea
 	g.initPOI(w, m, c.MoveToPOIConfig, g, g)
+	g.sameY = false
 	g.flags = flagsMoveLook | flagsBit3
 	return g
 }

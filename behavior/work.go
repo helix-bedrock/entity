@@ -57,7 +57,7 @@ type workGoal struct {
 
 func (g *workGoal) initWork(w World, m Worker, c WorkConfig, step workStep, h moveToHooks) {
 	g.initPOI(w, m, MoveToPOIConfig{SpeedMultiplier: c.SpeedMultiplier, POIType: POIJobSite}, h, g)
-	g.w, g.cfg, g.step, g.sameY = m, c, step, true
+	g.w, g.cfg, g.step = m, c, step
 	g.flags = flagsMoveLook
 }
 
