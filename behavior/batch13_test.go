@@ -192,7 +192,7 @@ func TestMinglePairsTwoVillagers(t *testing.T) {
 	a := newVillager(w, 1, Vec3{X: 0.5, Y: 64, Z: 0.5})
 	b := newVillager(w, 2, Vec3{X: 1.5, Y: 64, Z: 0.5})
 	w.entities = []Actor{a, b}
-	a.pois[POIBed] = POI{Pos: Pos{Y: 64}, Radius: 4}
+	a.pois[POIMeetingArea] = POI{Pos: Pos{Y: 64}, Radius: 4}
 	a.mingles[2] = MingleState{State: mingleSearching, Partner: NoID, Last: NoID}
 	c := DefaultMingle()
 	c.MinglePartnerType = "minecraft:villager_v2"
@@ -208,6 +208,20 @@ func TestMinglePairsTwoVillagers(t *testing.T) {
 	}
 	if s := a.mingles[2]; s.State != minglePartnered || s.Partner != 1 {
 		t.Fatalf("theirs %+v", s)
+	}
+}
+
+// TestMingleGoesToTheMeetingArea checks mingling villagers walk to their bell, not to their bed.
+func TestMingleGoesToTheMeetingArea(t *testing.T) {
+	w := newVWorld(&seqRandom{floats: []float32{0}})
+	m := newVillager(w, 1, Vec3{X: 0.5, Y: 64, Z: 0.5})
+	bell := Pos{X: 9, Y: 64}
+	m.pois[POIBed] = POI{Pos: Pos{Z: -9, Y: 64}, Radius: 1}
+	m.pois[POIMeetingArea] = POI{Pos: bell, Radius: 1}
+	g := NewMingle(w, m, DefaultMingle())
+	g.canUse()
+	if g.aim != vecOf(bell) {
+		t.Errorf("walks to %v, want the bell at %v", g.aim, bell)
 	}
 }
 

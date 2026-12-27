@@ -70,6 +70,8 @@ type Mingle struct {
 func NewMingle(w World, m Mingler, c MingleConfig) *Mingle {
 	g := &Mingle{m: m, cfg: c, cooldown: int32(c.CooldownTime * ticksPerSecond),
 		duration: int32(c.Duration * ticksPerSecond), dist2: c.MingleDistance * c.MingleDistance}
+	// The meeting area is the goal's own: the JSON has no kind for it.
+	c.POIType = POIMeetingArea
 	g.initPOI(w, m, c.MoveToPOIConfig, g, g)
 	g.flags = flagsMoveLook | flagsBit3
 	return g
