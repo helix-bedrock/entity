@@ -299,6 +299,9 @@ func TestHarvestPlantsEmptyFarmland(t *testing.T) {
 		t.Fatalf("no planting task (%d)", g.task)
 	}
 	g.Start()
+	if want := (Vec3{X: float32(g.target.X), Y: float32(g.target.Y) + farmlandTop, Z: float32(g.target.Z)}); m.nav.to != want {
+		t.Fatalf("walks to %v, want the top of the farmland %v", m.nav.to, want)
+	}
 	g.reached = true
 	g.target = Pos{Y: 63}
 	m.pos = Vec3{X: 0.5, Y: 63.5, Z: 0.5}

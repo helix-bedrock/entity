@@ -67,6 +67,16 @@ type Farmer interface {
 	UseFertilizer(slot int32, p Pos) bool
 }
 
+// farmlandTop is the height of farmland, which is lower than a full block.
+const farmlandTop = 15.0 / 16
+
+// initFarm sets up a goal that walks to farmland. It aims at the top of the farmland, which is inside the
+// farmland's own block, as is a mob that stands on it: so the way can end right there and not only beside it.
+func (g *moveTo) initFarm(w World, f Farmer, c MoveToConfig, h moveToHooks) {
+	g.init(w, f, c, flagsMoveLook|flagsJump, h)
+	g.offset, g.restTime = Vec3{Y: farmlandTop}, farmRest
+}
+
 // lookAtFarm is the farm goals' look at the target block's top.
 func lookAtFarm(m Mob, t Pos) {
 	if !m.LookBusy() {
@@ -113,8 +123,7 @@ func NewHarvestFarmBlock(w World, f Farmer, c HarvestFarmBlockConfig) *HarvestFa
 		beforeSearch: int32(c.MaxSecondsBeforeSearch * ticksPerSecond),
 		searchWait:   int32(c.SearchCooldownMaxSeconds * ticksPerSecond),
 		newTask:      int32(c.SecondsUntilNewTask * ticksPerSecond)}
-	g.init(w, f, c.MoveToConfig, flagsMoveLook|flagsJump, g)
-	g.restTime = farmRest
+	g.initFarm(w, f, c.MoveToConfig, g)
 	return g
 }
 
@@ -221,8 +230,7 @@ type FertilizeFarmBlock struct {
 // NewFertilizeFarmBlock makes the goal.
 func NewFertilizeFarmBlock(w World, f Farmer, c FertilizeFarmBlockConfig) *FertilizeFarmBlock {
 	g := &FertilizeFarmBlock{f: f, cfg: c, slot: farmTaskNone, searchWait: int32(c.SearchCooldownMaxSeconds * ticksPerSecond)}
-	g.init(w, f, c.MoveToConfig, flagsMoveLook|flagsJump, g)
-	g.restTime = farmRest
+	g.initFarm(w, f, c.MoveToConfig, g)
 	return g
 }
 
