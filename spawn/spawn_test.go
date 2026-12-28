@@ -92,6 +92,7 @@ func (m *fakeMob) Box() path.Box {
 	return path.Box{Min: path.Vec3{X: m.pos.X - 0.45, Y: m.pos.Y, Z: m.pos.Z - 0.45},
 		Max: path.Vec3{X: m.pos.X + 0.45, Y: m.pos.Y + 1.4, Z: m.pos.Z + 0.45}}
 }
+func (m *fakeMob) Obstructed() bool   { return solidIn(m.w, m.Box()) }
 func (m *fakeMob) Pos() path.Vec3     { return m.pos }
 func (m *fakeMob) SetPos(p path.Vec3) { m.pos = p }
 func (m *fakeMob) FireImmune() bool   { return false }

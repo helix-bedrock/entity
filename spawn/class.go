@@ -252,7 +252,7 @@ func feet(m Mob) path.Pos {
 // FailMobCheck.
 func mobWhy(w World, lv *Level, typ string, m Mob) Outcome {
 	p := feet(m)
-	if solidIn(w, m.Box()) && w.EntitiesIn(m.Box()) > 0 {
+	if solidIn(w, m.Box()) && m.Obstructed() {
 		return FailNoSpace
 	}
 	if !m.FireImmune() {

@@ -170,8 +170,11 @@ type ShulkerMob interface {
 
 // Mob is a mob the spawner made and may add to the world.
 type Mob interface {
-	// Box returns the mob's collision box where it stands.
+	// Box returns the mob's collision box where it stands, as big as its type starts: a slime's
+	// size comes only with the event that runs once it may spawn.
 	Box() path.Box
+	// Obstructed reports whether Box meets the shape of a block.
+	Obstructed() bool
 	// Pos returns the mob's position.
 	Pos() path.Vec3
 	// SetPos moves the mob, and its box with it.
