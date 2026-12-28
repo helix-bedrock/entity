@@ -320,8 +320,23 @@ func nameOnly(raw json.RawMessage) (string, bool) {
 	return name, true
 }
 
-// aliasGrass is the old name of the grass block, which the files still use.
-const aliasGrass = identifier.Prefix + "grass"
+// The old names of blocks which the files still use.
+const (
+	aliasGrass     = identifier.Prefix + "grass"
+	aliasTallGrass = identifier.Prefix + "tallgrass"
+)
+
+// blockAliases are the blocks BDS takes the old names for.
+var blockAliases = map[string]string{aliasGrass: blockname.GrassBlock, aliasTallGrass: blockname.ShortGrass}
+
+// blockNamed is the full name of the block a file calls name.
+func blockNamed(name string) string {
+	name = identifier.Full(name)
+	if now, old := blockAliases[name]; old {
+		return now
+	}
+	return name
+}
 
 // BlockDescriptors reads a list of block descriptors. A bare name takes the minecraft
 // namespace, as a BDS BlockDescriptor resolves it, so "dirt" matches minecraft:dirt.
@@ -329,11 +344,7 @@ func (c *Context) BlockDescriptors(j Object, k string) []string {
 	list := c.Descriptors(j, k)
 	for i, d := range list {
 		if d != "" && d[0] != '{' {
-			list[i] = identifier.Full(d)
-		}
-		// BDS's block aliases: the files still call the grass block "grass".
-		if list[i] == aliasGrass {
-			list[i] = blockname.GrassBlock
+			list[i] = blockNamed(d)
 		}
 	}
 	return list

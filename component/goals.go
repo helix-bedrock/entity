@@ -742,6 +742,9 @@ func vanillaGoals() map[string]GoalFactory {
 					c.Warn(errUnknown(jsonkey.SuccessChance))
 				}
 			}
+			for i, p := range cfg.Pairs {
+				cfg.Pairs[i] = behavior.EatAndReplace{Eat: blockNamed(p.Eat), Replace: blockNamed(p.Replace)}
+			}
 			cfg.OnEat = c.Triggers(j, jsonkey.OnEat)
 		}, behavior.NewEatBlock),
 		componentname.BehaviorEatMob: configured(behavior.DefaultEatMob, func(c *Context, j Object, cfg *behavior.EatMobConfig) {
