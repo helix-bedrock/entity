@@ -313,7 +313,10 @@ type GardenRaider interface {
 // RaidGardenConfig is the JSON of minecraft:behavior.raid_garden.
 type RaidGardenConfig struct {
 	MoveToConfig
-	MaxToEat        int32    `json:"max_to_eat"`
+	// MaxToEat is how many bites fill the mob, 0 for any number.
+	MaxToEat int32 `json:"max_to_eat"`
+	// FullDelay, EatDelay and InitialEatDelay are the seconds a full mob waits, those between two
+	// bites and those before the first.
 	FullDelay       int32    `json:"full_delay"`
 	EatDelay        int32    `json:"eat_delay"`
 	InitialEatDelay int32    `json:"initial_eat_delay"`
@@ -322,7 +325,7 @@ type RaidGardenConfig struct {
 
 // DefaultRaidGarden returns the goal's BDS defaults (TypeSchema).
 func DefaultRaidGarden() RaidGardenConfig {
-	return RaidGardenConfig{MoveToConfig: MoveToConfig{SpeedMultiplier: 1, GoalRadius: 0.5}}
+	return RaidGardenConfig{MoveToConfig: DefaultMoveTo(), MaxToEat: 6, FullDelay: 100, EatDelay: 2}
 }
 
 // RaidGarden is RaidGardenGoal: a mob eats crops until it is full.
@@ -367,7 +370,7 @@ func (g *RaidGarden) CanContinueToUse() bool { return !g.full() && g.keep() }
 // Start implements goal.Goal.
 func (g *RaidGarden) Start() {
 	g.moveTo.Start()
-	g.eat, g.filled = g.cfg.InitialEatDelay, g.cfg.FullDelay
+	g.eat, g.filled = g.cfg.InitialEatDelay*ticksPerSecond, g.cfg.FullDelay*ticksPerSecond
 	if g.eaten >= g.cfg.MaxToEat {
 		g.eaten = 0
 	}
@@ -390,7 +393,7 @@ func (g *RaidGarden) Tick() {
 	}
 	g.m.RaidBlock(above(g.target))
 	g.eaten++
-	g.eat = g.cfg.EatDelay
+	g.eat = g.cfg.EatDelay * ticksPerSecond
 }
 
 // InspectBookshelfConfig is the JSON of
