@@ -48,8 +48,21 @@ type Hopper struct {
 	// takeOff marks the jump request the hop's take-off made: the jump control passes it
 	// on without turning it into a take-off jump, so the jump keeps the hop's kind.
 	takeOff bool
-	// Animation is the jump animation the last jump asked for.
+	// Animation is how many ticks the last jump's animation takes, 0 once it is over: clients
+	// are sent it as the mob's jump duration.
 	Animation int8
+	// animated is how many of those ticks have passed.
+	animated int8
+}
+
+// TickAnimation counts a jump's animation, every tick after the controls: it is over on the tick
+// after its last.
+func (h *Hopper) TickAnimation() {
+	if h.animated < h.Animation {
+		h.animated++
+		return
+	}
+	h.Animation, h.animated = 0, 0
 }
 
 // doJump starts a jump of the current type. Like BDS, it sets the speed
@@ -60,7 +73,7 @@ func (h *Hopper) doJump(d *Dynamic, c *Control) {
 	c.Speed = h.SpeedModifier
 	h.SpeedSet = true
 	if !d.NoAnimation {
-		h.Animation = in.Animation
+		h.Animation, h.animated = in.Animation, 0
 	}
 }
 
