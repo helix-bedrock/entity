@@ -411,7 +411,7 @@ func TestShareItemsThrowsOnceNear(t *testing.T) {
 		t.Fatal("did not pick the hungry villager")
 	}
 	g.Start()
-	if m.slots[0].Name != "minecraft:bread" || g.timer != 20 {
+	if !m.slots[0].Empty() || g.timer != 20 {
 		t.Fatalf("start: hand %v timer %d", m.slots[0], g.timer)
 	}
 	for i := 0; i < 20; i++ {
