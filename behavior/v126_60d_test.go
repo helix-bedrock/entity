@@ -13,6 +13,7 @@ type knightMob struct {
 
 func (m *knightMob) Nav() Navigator   { return pathNav{m.nav} }
 func (m *knightMob) Swing()           {}
+func (m *knightMob) RestartAngry()    {}
 func (m *knightMob) HasAttack() bool  { return true }
 func (m *knightMob) Ignite(ID, int32) {}
 func (m *knightMob) Slot(int) Item    { return Item{} }
