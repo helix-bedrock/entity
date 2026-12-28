@@ -83,7 +83,7 @@ func (m *villager) Eyes() Vec3                           { return add(m.pos, Vec
 func (m *villager) AttachPos(int) Vec3                   { return add(m.pos, Vec3{Y: 1}) }
 func (m *villager) PlaySoundAt(int, Vec3)                { m.sounds = append(m.sounds, "level") }
 func (m *villager) RainingAt(Pos) bool                   { return false }
-func (m *villager) PlayWorkSound(s string, _ Vec3)               { m.sounds = append(m.sounds, s) }
+func (m *villager) PlayWorkSound(s string, _ Vec3)       { m.sounds = append(m.sounds, s) }
 func (m *villager) StampWork()                           { m.stamps++ }
 func (m *villager) Mingle(id ID) (MingleState, bool)     { s, ok := m.mingles[id]; return s, ok }
 func (m *villager) SetMingle(id ID, s MingleState)       { m.mingles[id] = s }
