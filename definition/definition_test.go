@@ -324,6 +324,32 @@ func TestOrder(t *testing.T) {
 	}
 }
 
+// TestOrderByRank checks that each group's ranked components come in rank order, before the
+// unranked ones, and that a later group's still follow the earlier ones.
+func TestOrderByRank(t *testing.T) {
+	rank := map[string]int{"minecraft:z": 0, "minecraft:c": 1, "minecraft:b": 2}
+	p := NewParser()
+	p.ComponentRank = func(name string) (int, bool) {
+		r, ok := rank[name]
+		return r, ok
+	}
+	def, _, err := p.Parse([]byte(`{"format_version": "1.26.60", "minecraft:entity": {
+		"description": {"identifier": "test:rank"},
+		"components": {"minecraft:a": {}, "minecraft:c": {}, "minecraft:z": {}},
+		"component_groups": {"g1": {"minecraft:b": {}, "minecraft:y": {}}}
+	}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := New(def, &host{}, InitLoaded, "")
+	in.AddGroup("g1")
+	in.Refresh(tester{}, nil)
+	want := []string{"minecraft:z", "minecraft:c", "minecraft:a", "minecraft:b", "minecraft:y"}
+	if got := in.Order(); !slices.Equal(got, want) {
+		t.Fatalf("order %v, want %v", got, want)
+	}
+}
+
 func TestNumericFilterInputs(t *testing.T) {
 	f, err := NewParser().ParseFilter(json.RawMessage(`{"test": "is_family", "subject": 1, "operator": 1, "value": "x"}`))
 	if err != nil {

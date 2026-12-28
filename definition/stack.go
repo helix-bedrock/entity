@@ -136,11 +136,11 @@ func (s *stack) components() Group {
 }
 
 // order appends the folded components' names to dst in the order they were
-// added. BDS keeps them in an entt map whose removals swap the last entry
+// added, each group's in the order BDS adds them (componentOrder). BDS keeps them in an entt map whose removals swap the last entry
 // into the gap; that order is not modelled.
 func (s *stack) order(dst []string) []string {
 	for _, e := range s.entries {
-		names := sortedKeys(e.group)
+		names := s.def.componentOrder(e.group)
 		if e.added {
 			for _, n := range names {
 				if !slices.Contains(dst, n) {

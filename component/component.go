@@ -98,6 +98,8 @@ type GoalFactory func(c *Context, j Object) (goal.Goal, error)
 // swap the copy in.
 type Registry struct {
 	goals map[string]GoalFactory
+	// rank is each goal component's place in BDS's registration order (SetOrder).
+	rank map[string]int
 }
 
 // NewRegistry returns an empty Registry.
@@ -105,6 +107,24 @@ func NewRegistry() *Registry { return &Registry{goals: map[string]GoalFactory{}}
 
 // Set makes f the factory of the component name, replacing any earlier one.
 func (r *Registry) Set(name string, f GoalFactory) { r.goals[name] = f }
+
+// SetOrder sets the order BDS registers its goal components in, first
+// first: BDS adds the goals of one component group in this order, whatever
+// their order in the file or their priority. Helix reads it from helix-data
+// (data.ReadGoalOrder).
+func (r *Registry) SetOrder(names []string) {
+	r.rank = make(map[string]int, len(names))
+	for i, n := range names {
+		r.rank[n] = i
+	}
+}
+
+// Rank gives the component's place in the order SetOrder set, and false
+// for a component outside it. It fits definition.Parser.ComponentRank.
+func (r *Registry) Rank(name string) (int, bool) {
+	i, ok := r.rank[name]
+	return i, ok
+}
 
 // Delete removes the component name; mobs then go without that goal.
 func (r *Registry) Delete(name string) { delete(r.goals, name) }

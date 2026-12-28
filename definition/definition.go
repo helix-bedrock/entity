@@ -18,6 +18,7 @@ package definition
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -56,6 +57,12 @@ type Parser struct {
 	// ValidPropertyName reports whether a property name is allowed. Nil
 	// accepts names with a namespace: a ':' with text on both sides.
 	ValidPropertyName func(name string) bool
+	// ComponentRank gives a component's place in the order BDS adds the
+	// components of one group (lower first), and false for a component it
+	// gives none. BDS walks its registered goal components in a fixed order
+	// for each group, whatever the JSON order. Nil, and unranked
+	// components, keep byte order.
+	ComponentRank func(name string) (rank int, ok bool)
 }
 
 // NewParser returns a Parser with DefaultConfig and no hooks.
@@ -88,6 +95,8 @@ type Definition struct {
 	// Groups are the component groups events add and remove.
 	Groups map[string]Group
 	Events map[string]*Event
+	// rank is the parser's ComponentRank.
+	rank func(name string) (int, bool)
 }
 
 // Parse reads one entity file. Content problems BDS logs and skips are
@@ -109,7 +118,7 @@ func (p *Parser) Parse(data []byte) (def *Definition, warnings []error, err erro
 		return nil, nil, fmt.Errorf("definition: no minecraft:entity object")
 	}
 	e := file.Entity
-	def = &Definition{FormatVersion: file.FormatVersion, Groups: map[string]Group{}, Events: map[string]*Event{}}
+	def = &Definition{FormatVersion: file.FormatVersion, Groups: map[string]Group{}, Events: map[string]*Event{}, rank: p.ComponentRank}
 	warn := func(err error) { warnings = append(warnings, err) }
 	if err := p.parseDescription(&def.Description, e.Description, warn); err != nil {
 		return nil, warnings, err
@@ -224,6 +233,29 @@ func kindOf(raw json.RawMessage) jsonKind {
 		return kindNull
 	}
 	return kindNumber
+}
+
+// componentOrder returns g's component names in the order BDS adds them:
+// ranked ones by rank before the others, ties and the others in byte order.
+func (d *Definition) componentOrder(g Group) []string {
+	names := sortedKeys(g)
+	if d.rank == nil {
+		return names
+	}
+	slices.SortStableFunc(names, func(a, b string) int {
+		ra, oka := d.rank(a)
+		rb, okb := d.rank(b)
+		switch {
+		case oka && okb:
+			return cmp.Compare(ra, rb)
+		case oka:
+			return -1
+		case okb:
+			return 1
+		}
+		return 0
+	})
+	return names
 }
 
 // sortedKeys returns m's keys in byte order, the order BDS's JSON objects
