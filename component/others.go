@@ -475,6 +475,13 @@ func (c *Context) SpawnEntityConfig(j Object) state.SpawnEntityConfig {
 }
 
 func (c *Context) readSocial(s, prev *state.Set, read func(string) (Object, bool), same func(...string) bool, r behavior.Random) {
+	if j, ok := read(FlockingName); ok {
+		if s.Flocking = prev.Flocking; s.Flocking == nil || !same(FlockingName) {
+			var f state.FlockingConfig
+			c.Into(j, &f)
+			s.Flocking = state.NewFlock(f, r)
+		}
+	}
 	if j, ok := read(TrustingName); ok {
 		t := state.DefaultTrusting()
 		t.Probability = c.Float(j, jsonkey.Probability, t.Probability)
@@ -724,11 +731,6 @@ func (c *Context) readEngine(s *state.Set, read func(string) (Object, bool)) {
 		var d state.DwellerConfig
 		c.Into(j, &d)
 		s.Dweller = &d
-	}
-	if j, ok := read(FlockingName); ok {
-		var f state.FlockingConfig
-		c.Into(j, &f)
-		s.Flocking = &f
 	}
 	if j, ok := read(GameEventMovementTrackingName); ok {
 		g := state.DefaultGameEventMovementTracking()

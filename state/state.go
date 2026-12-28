@@ -191,6 +191,9 @@ type Env struct {
 	// An engine whose friends are read-only views while a mob ticks needs it.
 	// Nil sets the target at once on friends that are behavior.Mob.
 	Alert func(friend behavior.Actor, target behavior.ID)
+	// Flockmate is the mob with the ID as its flock changes it, nil for none
+	// here; nil turns flocking off.
+	Flockmate func(id behavior.ID) FlockMember
 	// Crops is the engine's crops, for minecraft:grows_crop; nil grows none.
 	Crops CropGrower
 	// Trace, when set, records the triggers the components fire and their decisions.

@@ -542,7 +542,7 @@ type Mob interface {
 	// NoActionTime is the ticks since the mob last did something
 	// (NoActionTimeComponent).
 	NoActionTime() int32
-	// ResetFlock clears the mob's flocking state, as swim_idle's start
+	// ResetFlock makes the mob's flock head nowhere, as swim_idle's start
 	// does to FlockingComponent.
 	ResetFlock()
 	// LeashStretched reports a leash pulled past its distance.

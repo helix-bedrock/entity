@@ -128,6 +128,10 @@ const (
 	BehaviorFloatWander = "minecraft:behavior.float_wander"
 	// BehaviorFollowCaravan is the "minecraft:behavior.follow_caravan" component.
 	BehaviorFollowCaravan = "minecraft:behavior.follow_caravan"
+	// BehaviorFollowFlock is the name of the follow flock goal, which fish have in code and no file names.
+	BehaviorFollowFlock = "minecraft:behavior.follow_flock"
+	// RiverFollowing is the name of the river following goal, which salmon have in code and no file names.
+	RiverFollowing = "minecraft:river_following"
 	// BehaviorFollowMob is the "minecraft:behavior.follow_mob" component.
 	BehaviorFollowMob = "minecraft:behavior.follow_mob"
 	// BehaviorFollowOwner is the "minecraft:behavior.follow_owner" component.

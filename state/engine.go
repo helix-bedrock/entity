@@ -359,8 +359,7 @@ type DwellerConfig struct {
 	DwellingBoundsTolerance int32  `json:"dwelling_bounds_tolerance"`
 }
 
-// FlockingConfig is minecraft:flocking. BDS's neighbourhood and steering
-// are not ported.
+// FlockingConfig is minecraft:flocking (see Flock).
 type FlockingConfig struct {
 	InWater                bool    `json:"in_water"`
 	MatchVariants          bool    `json:"match_variants"`

@@ -617,6 +617,8 @@ func vanillaGoals() map[string]GoalFactory {
 		}, behavior.NewCircleAroundAnchor),
 		componentname.BehaviorGuardianAttack:            configured(behavior.DefaultGuardianAttack, nil, behavior.NewGuardianAttack),
 		componentname.BehaviorWitherRandomAttackPosGoal: configured(behavior.DefaultWitherRandomAttackPos, nil, behavior.NewWitherRandomAttackPos),
+		componentname.RiverFollowing:                    configured(behavior.DefaultRiverFollowing, nil, behavior.NewRiverFollowing),
+		componentname.BehaviorFollowFlock:               configured(behavior.DefaultFollowFlock, nil, behavior.NewFollowFlock),
 		componentname.BehaviorVexRandomMove:             configured(behavior.DefaultVexRandomMove, nil, behavior.NewVexRandomMove),
 		componentname.BehaviorSendEvent: configured(behavior.DefaultSendEvent, func(c *Context, j Object, cfg *behavior.SendEventConfig) {
 			cfg.EventChoices = eventChoices(c, j)

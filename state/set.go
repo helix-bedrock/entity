@@ -122,7 +122,7 @@ type Set struct {
 	Insomnia                  *InsomniaConfig
 	GrowsCrop                 *GrowsCrop
 	Dweller                   *DwellerConfig
-	Flocking                  *FlockingConfig
+	Flocking                  *Flock
 	GameEventMovementTracking *GameEventMovementTrackingConfig
 	// Raw are the Passthrough components, as written.
 	Raw RawComponents
