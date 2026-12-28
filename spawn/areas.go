@@ -85,7 +85,7 @@ func areaRule(id string, pool Pool, herdMin, herdMax int32, event string, underw
 	return r
 }
 
-// DefaultAreaSpawns is BDS 1.21.3's structure spawning: the fortress's blazes, zombified
+// DefaultAreaSpawns is the vanilla structure spawning: the fortress's blazes, zombified
 // piglins, magma cubes, skeletons and wither skeletons; the swamp hut's witches; the
 // monument's guardians; the outpost's pillagers and captains (half each), at most 7
 // pillagers and 1 captain around.
@@ -97,7 +97,7 @@ func DefaultAreaSpawns() AreaSpawns {
 	}
 	return AreaSpawns{
 		AreaFortress: {Mobs: []AreaMob{
-			fortress(entityname.Blaze, 10, 1, 2),
+			fortress(entityname.Blaze, 10, 2, 3),
 			fortress(entityname.ZombiePigman, 5, 2, 3),
 			fortress(entityname.MagmaCube, 3, 2, 3),
 			fortress(entityname.Skeleton, 2, 2, 3),
