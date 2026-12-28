@@ -138,8 +138,8 @@ const (
 	BehaviorFollowOwner = "minecraft:behavior.follow_owner"
 	// BehaviorFollowParent is the "minecraft:behavior.follow_parent" component.
 	BehaviorFollowParent = "minecraft:behavior.follow_parent"
-	// BehaviorFollowTargetCaptain is the "minecraft:behavior.follow_target_captain" component.
-	BehaviorFollowTargetCaptain = "minecraft:behavior.follow_target_captain"
+	// BehaviorFollowTargetLeader is the "minecraft:behavior.follow_target_leader" component.
+	BehaviorFollowTargetLeader = "minecraft:behavior.follow_target_leader"
 	// BehaviorGoAndGiveItemsToNoteblock is the "minecraft:behavior.go_and_give_items_to_noteblock"
 	// component.
 	BehaviorGoAndGiveItemsToNoteblock = "minecraft:behavior.go_and_give_items_to_noteblock"

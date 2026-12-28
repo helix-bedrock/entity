@@ -438,7 +438,7 @@ func vanillaGoals() map[string]GoalFactory {
 			cfg.EntityCount = c.Int(j, jsonkey.EntityCount, cfg.EntityCount)
 			cfg.EntityTypes = c.FilterList(j, jsonkey.EntityTypes)
 		}, behavior.NewFollowCaravan),
-		componentname.BehaviorFollowTargetCaptain: configured(behavior.DefaultFollowTargetLeader, func(c *Context, j Object, cfg *behavior.FollowTargetLeaderConfig) {
+		componentname.BehaviorFollowTargetLeader: configured(behavior.DefaultFollowTargetLeader, func(c *Context, j Object, cfg *behavior.FollowTargetLeaderConfig) {
 			cfg.SpeedMultiplier = c.Float(j, jsonkey.SpeedMultiplier, cfg.SpeedMultiplier)
 			cfg.WithinRadius = c.Float(j, jsonkey.WithinRadius, cfg.WithinRadius)
 			cfg.FollowDistance = c.Float(j, jsonkey.FollowDistance, cfg.FollowDistance)
