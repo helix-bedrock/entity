@@ -28,6 +28,8 @@ const (
 	FromPlayerWeathered = "minecraft:from_player_weathered"
 	// OnSheared is fired on a sheep, a snow golem or a sulfur cube a dispenser shears.
 	OnSheared = "minecraft:on_sheared"
+	// SetTrap is fired on a skeleton horse that waits for a player to spring its trap.
+	SetTrap = "minecraft:set_trap"
 	// SpawnAsIllagerCaptain is fired on a pillager that spawns as the captain of its patrol or outpost.
 	SpawnAsIllagerCaptain = "minecraft:spawn_as_illager_captain"
 	// SpawnMedium is fired on a sulfur cube poured from a bucket that keeps nothing of one.
