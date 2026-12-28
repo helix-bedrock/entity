@@ -3,6 +3,7 @@ package component
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -38,11 +39,8 @@ func States(c Context, env *state.Env, prev *state.Set, prevComps, comps definit
 	if prev == nil {
 		prev = &state.Set{}
 	}
-	same := func(names ...string) bool {
+	unchanged := func(names ...string) bool {
 		for _, n := range names {
-			if c.Readded != nil && c.Readded(n) {
-				return false
-			}
 			old, ok := prevComps[n]
 			now, ok2 := comps[n]
 			if ok != ok2 || string(old) != string(now) {
@@ -50,6 +48,9 @@ func States(c Context, env *state.Env, prev *state.Set, prevComps, comps definit
 			}
 		}
 		return true
+	}
+	same := func(names ...string) bool {
+		return !(c.Readded != nil && slices.ContainsFunc(names, c.Readded)) && unchanged(names...)
 	}
 	read := func(name string) (Object, bool) {
 		raw, ok := comps[name]
@@ -122,7 +123,9 @@ func States(c Context, env *state.Env, prev *state.Set, prevComps, comps definit
 		s.AddRider = &a
 	}
 	if j, ok := read(TransformationName); ok {
-		if s.Transformation = prev.Transformation; s.Transformation == nil || !same(TransformationName) {
+		// BDS keeps a transformation that runs when its group is added again: a
+		// zombie in powder snow is told to freeze again halfway through.
+		if s.Transformation = prev.Transformation; s.Transformation == nil || !unchanged(TransformationName) {
 			s.Transformation = state.NewTransformation(c.TransformationConfig(j), env.Self, r)
 		}
 	}
