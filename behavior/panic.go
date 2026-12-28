@@ -194,7 +194,7 @@ func (g *Panic) Tick() {
 	}
 }
 
-// playSound is the sound timer the panic, tempt and avoid goals share.
+// playSound is the sound timer the panic, tempt and avoid goals share; the sound comes from the head.
 func playSound(w World, m Mob, sound int, interval Range[float32], now uint64, next *uint64) {
 	playSoundFrom(w.Random(), m, sound, interval, now, next)
 }
@@ -205,7 +205,7 @@ func playSoundFrom(r Random, m Mob, sound int, interval Range[float32], now uint
 		return
 	}
 	if sound != NoSound && !m.Flag(FlagSilent) {
-		m.PlaySound(sound)
+		m.PlaySoundAt(sound, m.AttachPos(attachHead))
 	}
 	*next = now + randomTicks(r, interval)
 }
