@@ -14,6 +14,7 @@ type b11bMob struct {
 	seeBlock  bool
 	wreck     Pos
 	hasWreck  bool
+	seekTicks int
 	resets    int
 	motion    map[ID]Vec3
 	loot      int
@@ -34,8 +35,15 @@ func (m *b11bMob) CarriedBlock() (PlacedBlock, bool) {
 	return PlacedBlock{Name: m.carried}, m.carried != ""
 }
 func (m *b11bMob) CanSeeBlock(Pos) bool { return m.seeBlock }
-func (m *b11bMob) NearestStructure(k string, _ Pos) (Pos, bool) {
-	return m.wreck, m.hasWreck && k == structureShipwreck
+func (m *b11bMob) SeekTreasure(Pos)     {}
+func (m *b11bMob) TreasureSites() ([]Pos, bool) {
+	if m.seekTicks--; m.seekTicks >= 0 {
+		return nil, false
+	}
+	if !m.hasWreck {
+		return nil, true
+	}
+	return []Pos{m.wreck}, true
 }
 func (m *b11bMob) LootChest(Box) (Pos, bool)         { return Pos{}, false }
 func (m *b11bMob) FollowRange() float32              { return 16 }
@@ -132,11 +140,17 @@ func TestFindUnderwaterTreasureHeadsForTheWreck(t *testing.T) {
 	m.wreck, m.hasWreck = Pos{X: 100, Y: 40}, true
 	c := DefaultFindUnderwaterTreasure()
 	c.StopDistance = 50
+	m.seekTicks = 3
 	g := NewFindUnderwaterTreasure(w, m, c)
 	if !g.CanUse() {
 		t.Fatal("a fed dolphin would not look for treasure")
 	}
 	g.Start()
+	for g.seeking {
+		if g.Tick(); !g.CanContinueToUse() {
+			t.Fatal("gave up before the wreck was found")
+		}
+	}
 	if !g.CanContinueToUse() {
 		t.Fatal("found no wreck")
 	}
