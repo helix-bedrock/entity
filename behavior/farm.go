@@ -1,7 +1,6 @@
 package behavior
 
 import (
-	"github.com/helix-bedrock/entity/componentname"
 	"github.com/helix-bedrock/entity/path"
 
 	"github.com/helix-bedrock/helix-data/blockname"
@@ -319,13 +318,11 @@ type RaidGardenConfig struct {
 	EatDelay        int32    `json:"eat_delay"`
 	InitialEatDelay int32    `json:"initial_eat_delay"`
 	Blocks          []string `json:"blocks"`
-	// Raidable is the block tag a raided block must have.
-	Raidable string `json:"-"`
 }
 
 // DefaultRaidGarden returns the goal's BDS defaults (TypeSchema).
 func DefaultRaidGarden() RaidGardenConfig {
-	return RaidGardenConfig{MoveToConfig: MoveToConfig{SpeedMultiplier: 1, GoalRadius: 0.5}, Raidable: componentname.IsRaidable}
+	return RaidGardenConfig{MoveToConfig: MoveToConfig{SpeedMultiplier: 1, GoalRadius: 0.5}}
 }
 
 // RaidGarden is RaidGardenGoal: a mob eats crops until it is full.
@@ -333,23 +330,19 @@ type RaidGarden struct {
 	moveTo
 	m                  GardenRaider
 	cfg                RaidGardenConfig
-	tag                []string
 	eaten, eat, filled int32
 }
 
 // NewRaidGarden makes the goal.
 func NewRaidGarden(w World, m GardenRaider, c RaidGardenConfig) *RaidGarden {
-	g := &RaidGarden{m: m, cfg: c, tag: []string{c.Raidable}}
+	g := &RaidGarden{m: m, cfg: c}
 	g.init(w, m, c.MoveToConfig, flagsMove|flagsJump, g)
 	return g
 }
 
-// valid is isValidTarget: the block above is raidable and one
-// of the goal's blocks.
-func (g *RaidGarden) valid(p Pos) bool {
-	up := above(p)
-	return g.m.MatchesBlock(up, g.tag) && g.m.MatchesBlock(up, g.cfg.Blocks)
-}
+// valid is isValidTarget: the block above is one of the goal's blocks. BDS also asks it for the
+// is_raidable component, which every block the entity files name here has.
+func (g *RaidGarden) valid(p Pos) bool { return g.m.MatchesBlock(above(p), g.cfg.Blocks) }
 
 // find is the base search.
 func (g *RaidGarden) find() bool { return g.findBlock() }
