@@ -38,6 +38,8 @@ func (f *flat) Loaded(path.Pos) bool                        { return true }
 func (f *flat) TickedRecently(int32, int32) bool            { return true }
 func (f *flat) InAncientCity(path.Pos) bool                 { return false }
 func (f *flat) StructureSpawns(path.Pos) bool               { return false }
+func (f *flat) SeesSky(p path.Pos) bool                     { return p.Y > ground }
+func (f *flat) SeaLevel() int32                             { return ground + 1 }
 func (f *flat) SpawnAreas(int32, int32) []Area              { return f.areas }
 func (f *flat) MobEvent(string) bool                        { return true }
 func (f *flat) PlayerInVillage(path.Pos, int32, int32) bool { return false }

@@ -115,6 +115,11 @@ type World interface {
 	HeightRange() (minY, maxY int32)
 	// Light returns the sky and block light at p, each 0 to 15.
 	Light(p path.Pos) (sky, block uint8)
+	// SeesSky reports whether nothing above p dims the light: p lies at the column's height or
+	// above it.
+	SeesSky(p path.Pos) bool
+	// SeaLevel returns the height just above the sea's highest block.
+	SeaLevel() int32
 	// Loaded reports whether the chunk holding p is loaded and ready.
 	Loaded(p path.Pos) bool
 	// TickedRecently reports whether chunk (cx, cz) ticked in this tick or

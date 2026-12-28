@@ -151,9 +151,7 @@ func checkWhy(w World, lv *Level, r Rand, typ string, m Mob) Outcome {
 		if r.Int(20) == 0 {
 			return Spawned
 		}
-		// BDS asks whether the position sees the sky.
-		sky, _ := w.Light(floorPos(m.Pos()))
-		return pass(sky < 15, FailBright)
+		return pass(!openWater(w, floorPos(m.Pos())), FailBright)
 	case classPigZombie:
 		return pass(w.EntitiesIn(m.Box()) == 0, FailNoSpace)
 	case classMushroomCow:
@@ -185,6 +183,21 @@ func checkWhy(w World, lv *Level, r Rand, typ string, m Mob) Outcome {
 		return pass(!near, FailTooClose)
 	}
 	return monsterWhy(w, lv, typ, c, m)
+}
+
+// openWater is BDS's test for the sky above a spot in water: above the sea the spot itself must
+// see the sky, below it the column at sea level must, with the sea's top block a liquid.
+func openWater(w World, p path.Pos) bool {
+	sea := w.SeaLevel()
+	if p.Y >= sea {
+		return w.SeesSky(p)
+	}
+	top := path.Pos{X: p.X, Y: sea - 1, Z: p.Z}
+	if !w.SeesSky(path.Pos{X: p.X, Y: sea, Z: p.Z}) {
+		return false
+	}
+	m := w.Block(top).Material
+	return top.Y <= p.Y || m == MaterialWater || m == MaterialLava
 }
 
 // flatSlimeOdds is the one in how many slimes a flat world lets live.
