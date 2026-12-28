@@ -2,12 +2,11 @@ package definition
 
 import (
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"slices"
 	"testing"
 
 	"github.com/helix-bedrock/entity/componentname"
+	vanilla "github.com/helix-bedrock/helix-data/data"
 )
 
 // tester answers tests by name from a table; a missing name is unresolved.
@@ -264,12 +263,8 @@ func TestStackPrune(t *testing.T) {
 // TestVanilla parses every vanilla entity file of helix-data, next to this
 // repo in the workspace.
 func TestVanilla(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "helix-data", "data", "1.26.60", "entities.json"))
+	files, err := vanilla.Entities()
 	if err != nil {
-		t.Skip("helix-data is not next to this repo:", err)
-	}
-	var files map[string]json.RawMessage
-	if err := json.Unmarshal(data, &files); err != nil {
 		t.Fatal(err)
 	}
 	p := NewParser()

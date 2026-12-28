@@ -3,8 +3,6 @@ package component
 import (
 	"encoding/json"
 	"errors"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -13,6 +11,7 @@ import (
 	"github.com/helix-bedrock/entity/definition"
 	"github.com/helix-bedrock/entity/goal"
 	"github.com/helix-bedrock/entity/nav"
+	vanilla "github.com/helix-bedrock/helix-data/data"
 )
 
 // testMob is a mob with no parts beyond behavior.Mob; calling it panics,
@@ -250,18 +249,14 @@ func TestNavigationAndMovement(t *testing.T) {
 }
 
 // TestVanilla builds the goals of every component of every vanilla
-// 1.26.60 entity file in helix-data, next to this repo. Every
+// entity file of helix-data (its data module). Every
 // minecraft:behavior.* name must have a factory, and reading the JSON must
 // raise no warning. Goals that need more of the mob than the test mob has
 // are skipped for that, and so are the two constructors (float_wander, nap)
 // that read the mob or world, which are nil here.
 func TestVanilla(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "helix-data", "data", "1.26.60", "entities.json"))
+	files, err := vanilla.Entities()
 	if err != nil {
-		t.Skipf("helix-data not found: %v", err)
-	}
-	var files map[string]json.RawMessage
-	if err := json.Unmarshal(data, &files); err != nil {
 		t.Fatal(err)
 	}
 	r := Vanilla()

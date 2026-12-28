@@ -2,13 +2,12 @@ package component
 
 import (
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/definition"
 	"github.com/helix-bedrock/entity/state"
+	vanilla "github.com/helix-bedrock/helix-data/data"
 )
 
 func TestStateReaders(t *testing.T) {
@@ -116,15 +115,11 @@ type stateMob struct {
 func (m *stateMob) SetFlag(n int, on bool)    { m.flags[n] = on }
 func (m *stateMob) SetAirSupply(int16, int16) {}
 
-// TestVanillaStates reads every state component of every vanilla 1.26.60
+// TestVanillaStates reads every state component of every vanilla
 // entity file; none may raise a warning.
 func TestVanillaStates(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "helix-data", "data", "1.26.60", "entities.json"))
+	files, err := vanilla.Entities()
 	if err != nil {
-		t.Skipf("helix-data not found: %v", err)
-	}
-	var files map[string]json.RawMessage
-	if err := json.Unmarshal(data, &files); err != nil {
 		t.Fatal(err)
 	}
 	p := definition.NewParser()
