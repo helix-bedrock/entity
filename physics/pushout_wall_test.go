@@ -17,14 +17,18 @@ func (w boxWorld) CollisionBoxes(dst []Box, area Box) []Box {
 	return dst
 }
 
-// TestPushOutStopsAtWall has a piston's arm push a mob out of itself while a hit throws it the
-// same way: together further than the move looked for blocks, but the wall there still stops it.
-func TestPushOutStopsAtWall(t *testing.T) {
-	arm := Box{Min: Vec3{X: 2, Y: 0, Z: 1}, Max: Vec3{X: 2.25, Y: 1, Z: 2}}
-	wall := Box{Min: Vec3{X: 3, Y: 0, Z: 1}, Max: Vec3{X: 4, Y: 1, Z: 3}}
-	b := &Body{Box: Box{Min: Vec3{X: 2, Y: 0, Z: 1.7}, Max: Vec3{X: 2.6, Y: 1.8, Z: 2.3}}, delta: Vec3{X: 0.325, Y: 0.4, Z: -0.2325}}
-	b.moveCollide(boxWorld{boxes: []Box{arm, wall}})
-	if b.Box.Max.X > wall.Min.X+eps {
-		t.Errorf("the mob went %v into the wall", b.Box.Max.X-wall.Min.X)
+// TestPushOutOfPit has sand land on a cow in a glass pit one block wide. As measured on BDS 1.26.70 the sand
+// pushes it out into the glass, the glass pushes it back in the next tick, and there it stays.
+func TestPushOutOfPit(t *testing.T) {
+	block := func(x float32) Box {
+		return Box{Min: Vec3{X: x, Y: 0, Z: 4}, Max: Vec3{X: x + 1, Y: 1, Z: 5}}
+	}
+	pit := boxWorld{boxes: []Box{block(3), block(4), block(5)}}
+	b := &Body{Box: Box{Min: Vec3{X: 4.05, Y: 0, Z: 4.05}, Max: Vec3{X: 4.95, Y: 1.4, Z: 4.95}}}
+	for tick, want := range []float32{5.45, 4.55, 4.55} {
+		b.moveCollide(pit)
+		if d := b.Pos.X - want; d > eps || d < -eps {
+			t.Errorf("tick %d: the cow is at %v, want %v", tick, b.Pos.X, want)
+		}
 	}
 }
