@@ -160,10 +160,6 @@ func (s *State) TickChunk(w World, lv *Level, r Rand, cx, cz int32) {
 	if !w.Loaded(p) {
 		return
 	}
-	// The structure areas spawn first, from the same column's conditions (BDS 1.21.3).
-	if found {
-		s.structureSpawn(w, lv, r, cx, cz, &c)
-	}
 	if found && !w.StructureSpawns(p) && !w.InAncientCity(p) {
 		s.cluster(w, lv, r, &c)
 	} else if found {
@@ -189,6 +185,9 @@ func (s *State) TickChunk(w World, lv *Level, r Rand, cx, cz int32) {
 		c.lava = m == MaterialLava
 		s.cluster(w, lv, r, &c)
 	}
+	// The structure areas come last (1.26.70; 1.21.3 had them first), so what the clusters just
+	// spawned counts against their caps.
+	s.structureSpawn(w, lv, r, cx, cz, x, z)
 }
 
 // PostProcess is BDS's postProcessSpawnMobs (1.26.60

@@ -130,17 +130,22 @@ func (s *Spawner) AreaSpawns() AreaSpawns {
 // runs: each tick reads the set in use when it starts.
 func (s *Spawner) SetAreaSpawns(a AreaSpawns) { s.areas.Store(&a) }
 
-// structureSpawn is the structure step of a chunk's tick, before its normal cluster: up to
+// structureSpawn is the structure step of a chunk's tick, after its normal clusters: up to
 // half the chunk's areas (at least one), each picked at random, try to spawn at their
-// middle column. c is the tick's random column, whose water every area goes by.
-func (s *State) structureSpawn(w World, lv *Level, r Rand, cx, cz int32, c *conditions) {
+// middle column. The first try whose spot is refused ends the step. x and z are the tick's
+// random column, whose water every area goes by.
+func (s *State) structureSpawn(w World, lv *Level, r Rand, cx, cz, x, z int32) {
 	areas := w.SpawnAreas(cx, cz)
 	n := int32(len(areas))
 	if n == 0 {
 		return
 	}
 	spawns := s.AreaSpawns()
-	minY, _ := w.HeightRange()
+	minY, maxY := w.HeightRange()
+	top := path.Pos{X: x, Y: maxY, Z: z}
+	findFloor(w, &top, false, minY)
+	water := w.Block(path.Pos{X: x, Y: top.Y + 1, Z: z}).Material == MaterialWater &&
+		w.Block(path.Pos{X: x, Y: top.Y + 2, Z: z}).Material == MaterialWater
 	for range max(1, n/2) {
 		a := &areas[r.Int(n)]
 		as, ok := spawns[a.Type]
@@ -148,10 +153,12 @@ func (s *State) structureSpawn(w World, lv *Level, r Rand, cx, cz int32, c *cond
 			continue
 		}
 		p := path.Pos{X: a.MinX + (a.MaxX-a.MinX+1)/2, Y: a.MaxY - as.Drop, Z: a.MinZ + (a.MaxZ-a.MinZ+1)/2}
-		if !areaGround(w, &p, c.water, minY) {
+		if !areaGround(w, &p, water, minY) {
 			continue
 		}
-		s.areaSpawn(w, lv, r, a, &as, p)
+		if !s.areaSpawn(w, lv, r, a, &as, p) {
+			return
+		}
 	}
 }
 
@@ -171,10 +178,11 @@ func areaGround(w World, p *path.Pos, water bool, minY int32) bool {
 	return false
 }
 
-// areaSpawn spawns one herd of a's mobs standing on ground.
-func (s *State) areaSpawn(w World, lv *Level, r Rand, a *Area, as *AreaSpawn, ground path.Pos) {
+// areaSpawn spawns one herd of a's mobs standing on ground. It reports whether the chunk's next
+// area may try: not after a refused spot, but after one outside the area or a full cap.
+func (s *State) areaSpawn(w World, lv *Level, r Rand, a *Area, as *AreaSpawn, ground path.Pos) bool {
 	if ground.Y < a.MinY || w.Block(ground).Material == MaterialAir || len(as.Mobs) == 0 {
-		return
+		return true
 	}
 	var total int32
 	for i := range as.Mobs {
@@ -191,7 +199,7 @@ func (s *State) areaSpawn(w World, lv *Level, r Rand, a *Area, as *AreaSpawn, gr
 		}
 	}
 	if m == nil {
-		return
+		return true
 	}
 	rule := &m.Rule
 	herd := Herd{Min: 1, Max: 1}
@@ -204,17 +212,17 @@ func (s *State) areaSpawn(w World, lv *Level, r Rand, a *Area, as *AreaSpawn, gr
 		b := rawBrightness(w, ground, lv.SkyDarken) - m.WeatherDarken
 		if b < rule.BrightnessMin || b > rule.BrightnessMax {
 			s.trackUp(ground, rule.Identifier, FailBright)
-			return
+			return false
 		}
 	}
 	up := path.Pos{X: ground.X, Y: ground.Y + 1, Z: ground.Z}
 	if n <= 0 {
 		s.track(up, rule.Identifier, FailDensity)
-		return
+		return false
 	}
 	if o := s.placement(w, lv, rule, up); o != Spawned {
 		s.track(up, rule.Identifier, o)
-		return
+		return false
 	}
 	// The rule says on which side its mobs count, not the tick's column: a fortress lies under
 	// the Nether's roof, whose surface holds no monsters.
@@ -256,6 +264,7 @@ func (s *State) areaSpawn(w World, lv *Level, r Rand, a *Area, as *AreaSpawn, gr
 		s.density[si][rule.Identifier]++
 		s.herdTotal++
 	}
+	return true
 }
 
 // areaCapOK is the pool cap as the area spawn applies it: one more than a cluster may
