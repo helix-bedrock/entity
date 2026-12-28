@@ -35,8 +35,8 @@ func EventComponents() []string {
 
 // Sensors makes a mob's sensors from its components. A sensor whose JSON
 // is the same in prevComps keeps its state from prev, so a timer is not
-// restarted by an unrelated group change; BDS's rule for this was not
-// read. env is used to start new timers.
+// restarted by an unrelated group change, unless c.Readded reports that an
+// event added its group again: that starts it afresh, as in States. env is used to start new timers.
 func Sensors(c Context, env *sensor.Env, prev *sensor.Set, prevComps, comps definition.Group) (*sensor.Set, []error) {
 	var errs []error
 	c.warn = func(e error) { errs = append(errs, e) }
@@ -45,7 +45,7 @@ func Sensors(c Context, env *sensor.Env, prev *sensor.Set, prevComps, comps defi
 	}
 	same := func(name string) bool {
 		old, ok := prevComps[name]
-		return ok && bytes.Equal(old, comps[name])
+		return ok && bytes.Equal(old, comps[name]) && (c.Readded == nil || !c.Readded(name))
 	}
 	read := func(name string) (Object, bool) {
 		raw, ok := comps[name]
