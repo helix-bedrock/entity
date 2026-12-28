@@ -64,8 +64,9 @@ func NewPanic(w World, m Mob, c PanicConfig) *Panic {
 	return g
 }
 
-func (g *Panic) hurtRecently(tick uint64) bool {
-	return g.world.CurrentTick()-tick <= panicHurtTicks
+// hurtRecently reports that the last hurt, by an entity or not (fire, a cactus), still makes the mob panic.
+func (g *Panic) hurtRecently() bool {
+	return g.world.CurrentTick()-g.mob.LastHurtTime() <= panicHurtTicks
 }
 
 // CanUse implements goal.Goal.
@@ -105,10 +106,10 @@ func (g *Panic) triggered() bool {
 	if g.mob.Nav() == nil {
 		return false
 	}
-	id, tick := g.mob.LastHurtBy()
+	id, _ := g.mob.LastHurtBy()
 	if id != NoID && g.world.Actor(id) != nil {
 		g.attacker = id
-		return !g.cfg.IgnoreMobDamage && g.hurtRecently(tick)
+		return !g.cfg.IgnoreMobDamage && g.hurtRecently()
 	}
 	g.mob.ClearLastHurtBy()
 	g.attacker = NoID
@@ -120,7 +121,7 @@ func (g *Panic) triggered() bool {
 	} else if !contains(g.cfg.DamageSources, cause) {
 		return false
 	}
-	return g.hurtRecently(tick)
+	return g.hurtRecently()
 }
 
 // waterTarget is prefer_water: away from the attacker while in water,

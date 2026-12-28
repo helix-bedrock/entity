@@ -479,6 +479,8 @@ type Mob interface {
 	// LastHurtBy is the entity that last hurt the mob and the tick it did.
 	LastHurtBy() (id ID, tick uint64)
 	ClearLastHurtBy()
+	// LastHurtTime is the tick of the last hurt that landed, by an entity or not.
+	LastHurtTime() uint64
 	// LastDamageCause is the cause of the last damage, -1 for none.
 	LastDamageCause() int
 	// PlaySound plays a level sound event at the mob's eyes.

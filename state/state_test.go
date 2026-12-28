@@ -122,6 +122,7 @@ func (m *mob) Despawn()                            { m.despawned = true }
 func (m *mob) AttachPos(int) behavior.Vec3         { return m.pos }
 func (m *mob) PlaySoundAt(s int, _ behavior.Vec3)  { m.sounds = append(m.sounds, s) }
 func (m *mob) LastHurtMob() (behavior.ID, int32)   { return behavior.NoID, -100 }
+func (m *mob) LastHurtTime() uint64                { return m.hurtAt }
 func (m *mob) LastHurtBy() (behavior.ID, uint64)   { return m.hurtBy, m.hurtAt }
 func (m *mob) FriendlyAnger(behavior.Actor)        { m.alerted = true }
 
