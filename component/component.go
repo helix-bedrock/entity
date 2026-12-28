@@ -45,8 +45,11 @@ type Resolver interface {
 	// that looks for a target runs it for every entity in reach, so the
 	// engine should reuse what it tests with.
 	Eval(f *definition.Filter, self, other behavior.Actor, block *behavior.Pos) bool
+	// ItemNamed is the full name an item goes by now, for a name in an entity file, which may be one of long
+	// ago ("fish" is raw cod).
+	ItemNamed(name string) string
 	// HoldsItem reports that the actor holds an item one of the
-	// descriptors matches.
+	// descriptors ItemDescriptors read matches.
 	HoldsItem(a behavior.Actor, items []string) bool
 	// Molang compiles an expression; ok is false when it cannot be.
 	Molang(expr string) (eval func(m behavior.Mob) float32, ok bool)

@@ -350,6 +350,17 @@ func (c *Context) BlockDescriptors(j Object, k string) []string {
 	return list
 }
 
+// ItemDescriptors reads a list of item descriptors, each bare name as the one the item goes by now.
+func (c *Context) ItemDescriptors(j Object, k string) []string {
+	list := c.Descriptors(j, k)
+	for i, d := range list {
+		if d != "" && d[0] != '{' {
+			list[i] = c.Resolver.ItemNamed(d)
+		}
+	}
+	return list
+}
+
 // Sound reads a level sound event name member.
 func (c *Context) Sound(j Object, k string, def int) int {
 	name := c.String(j, k, "")

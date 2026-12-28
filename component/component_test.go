@@ -31,6 +31,8 @@ func (r *testResolver) Eval(f *definition.Filter, self, other behavior.Actor, bl
 	return f.Eval(passTester{})
 }
 
+func (r *testResolver) ItemNamed(name string) string { return "minecraft:" + name }
+
 func (r *testResolver) HoldsItem(a behavior.Actor, items []string) bool { return len(items) > 0 }
 
 func (r *testResolver) Molang(expr string) (func(behavior.Mob) float32, bool) {

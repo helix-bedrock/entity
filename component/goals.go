@@ -154,7 +154,7 @@ func readMoveToBlock(c *Context, j Object, cfg *behavior.MoveToBlockConfig) {
 }
 
 func readTempt(c *Context, j Object, cfg *behavior.TemptConfig) {
-	items := c.Descriptors(j, jsonkey.Items)
+	items := c.ItemDescriptors(j, jsonkey.Items)
 	r := c.Resolver
 	cfg.Tempts = func(p behavior.Actor) bool { return r.HoldsItem(p, items) }
 	cfg.Sound = c.Sound(j, jsonkey.TemptSound, cfg.Sound)
@@ -453,7 +453,7 @@ func vanillaGoals() map[string]GoalFactory {
 		componentname.BehaviorFindMount:          configured(behavior.DefaultFindMount, nil, behavior.NewFindMount),
 		componentname.BehaviorPetSleepWithOwner:  configured(behavior.DefaultPetSleepWithOwner, nil, behavior.NewPetSleepWithOwner),
 		componentname.BehaviorBeg: configured(behavior.DefaultBeg, func(c *Context, j Object, cfg *behavior.BegConfig) {
-			cfg.Items = c.Descriptors(j, jsonkey.Items)
+			cfg.Items = c.ItemDescriptors(j, jsonkey.Items)
 			cfg.LookTime = c.RangeTicks(j, jsonkey.LookTime, cfg.LookTime)
 		}, behavior.NewBeg),
 		componentname.BehaviorPlay: configured(behavior.DefaultPlay, func(c *Context, j Object, cfg *behavior.PlayConfig) {
@@ -672,10 +672,10 @@ func vanillaGoals() map[string]GoalFactory {
 			cfg.EntityTypes = c.FilterList(j, jsonkey.EntityTypes)
 		}, behavior.NewShareItems),
 		componentname.BehaviorChargeHeldItem: configured(func() behavior.ChargeHeldItemConfig { return behavior.ChargeHeldItemConfig{} }, func(c *Context, j Object, cfg *behavior.ChargeHeldItemConfig) {
-			cfg.Items = c.Descriptors(j, jsonkey.Items)
+			cfg.Items = c.ItemDescriptors(j, jsonkey.Items)
 		}, behavior.NewChargeHeldItem),
 		componentname.BehaviorSnacking: configured(behavior.DefaultSnacking, func(c *Context, j Object, cfg *behavior.SnackingConfig) {
-			cfg.Items = c.Descriptors(j, jsonkey.Items)
+			cfg.Items = c.ItemDescriptors(j, jsonkey.Items)
 		}, behavior.NewSnacking),
 		componentname.BehaviorEatCarriedItem: configured(func() behavior.EatCarriedItemConfig { return behavior.EatCarriedItemConfig{} }, func(c *Context, j Object, cfg *behavior.EatCarriedItemConfig) {
 			cfg.DelayBeforeEating = uint64(c.Float(j, jsonkey.DelayBeforeEating, 0))
