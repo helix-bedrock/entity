@@ -63,6 +63,8 @@ const (
 	InLava = "in_lava"
 	// InNether asks whether it is in the Nether.
 	InNether = "in_nether"
+	// InOverworld asks whether it is in the overworld.
+	InOverworld = "in_overworld"
 	// InWater asks whether it is in water.
 	InWater = "in_water"
 	// InWaterOrRain asks whether it is in water or rain.
