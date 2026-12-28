@@ -209,6 +209,16 @@ func TestWorkGivesUpBelowTheJobSite(t *testing.T) {
 	}
 }
 
+// TestPOISearchInterval checks how long a goal that walks to a job site waits between two searches.
+func TestPOISearchInterval(t *testing.T) {
+	w := newVWorld(&seqRandom{ints: []int32{5}})
+	g := NewWork(w, newVillager(w, 1, Vec3{X: 3.5, Y: 64, Z: 0.5}), DefaultWork())
+	g.CanUse()
+	if g.nextStart != poiInterval+5 {
+		t.Errorf("next search in %d ticks, want %d", g.nextStart, poiInterval+5)
+	}
+}
+
 func TestMinglePairsTwoVillagers(t *testing.T) {
 	w := newVWorld(&seqRandom{floats: []float32{0}})
 	a := newVillager(w, 1, Vec3{X: 0.5, Y: 64, Z: 0.5})

@@ -61,6 +61,9 @@ type MoveToPOIConfig struct {
 	POIType         POIKind `json:"poi_type"`
 }
 
+// poiInterval is the ticks between two searches of a goal that walks to a bed, a job site or the meeting place.
+const poiInterval = 60
+
 // DefaultMoveToPOI returns the goal's BDS defaults (TypeSchema).
 func DefaultMoveToPOI() MoveToPOIConfig {
 	return MoveToPOIConfig{SpeedMultiplier: 1, TimeoutCooldown: 8}
@@ -88,6 +91,7 @@ type moveToPOI struct {
 func (g *moveToPOI) initPOI(w World, d Dweller, c MoveToPOIConfig, h moveToHooks, f poiLookup) {
 	g.init(w, d, MoveToConfig{SpeedMultiplier: c.SpeedMultiplier, GoalRadius: c.GoalRadius}, flagsMove, h)
 	g.restTime = int32(abs32(c.TimeoutCooldown)) * ticksPerSecond
+	g.interval = poiInterval
 	g.useAim, g.sameY = true, true
 	g.d, g.kind, g.find = d, c.POIType, f
 }
