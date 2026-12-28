@@ -305,3 +305,29 @@ func TestRangeJSON(t *testing.T) {
 		t.Error("one number should fail")
 	}
 }
+
+// navlessMob is a mob without navigation, as the phantom.
+type navlessMob struct{ *v60Mob }
+
+func (navlessMob) Nav() Navigator { return nil }
+
+func TestAvoidWithoutNavigationSteersMoveControl(t *testing.T) {
+	w := &flatWorld{r: &seqRandom{ints: []int32{20, 10, 3}}}
+	m := navlessMob{newV60Mob(w, 1, Vec3{X: 3.5, Y: 64, Z: 0.5})}
+	cat := newMob(w, 2, Vec3{X: 0.5, Y: 64, Z: 0.5}, "minecraft:cat")
+	w.entities = []Actor{m, cat}
+	c := DefaultAvoid()
+	c.MaxDist, c.IgnoreVisibility = 16, true
+	c.Types = []AvoidType{{Filters: func(_ Mob, o Actor) bool { return o.Type() == "minecraft:cat" }, WalkSpeed: 1, SprintSpeed: 1}}
+	g := NewAvoid(w, m, c)
+	if !g.CanUse() {
+		t.Fatal("avoid did not start")
+	}
+	g.Start()
+	if !m.wanted || m.wantedAt != g.pos {
+		t.Fatalf("move control wanted %v at %+v, want the flee position %+v", m.wanted, m.wantedAt, g.pos)
+	}
+	if dist2(cat.Pos(), m.wantedAt) <= dist2(cat.Pos(), m.Pos()) {
+		t.Fatalf("flee position %+v is not away from the cat", m.wantedAt)
+	}
+}

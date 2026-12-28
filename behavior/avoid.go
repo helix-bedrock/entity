@@ -213,8 +213,11 @@ func (g *Avoid) Start() {
 	if g.cfg.RemoveTarget {
 		g.mob.SetTarget(NoID)
 	}
+	// Without navigation the move control flies or glides straight to the flee position.
 	if n := g.mob.Nav(); n != nil {
 		n.MoveTo(g.pos, g.walk)
+	} else {
+		g.mob.SetMoveWanted(g.pos, g.walk)
 	}
 	g.mob.SetFlag(FlagAvoidingMobs, true)
 }
