@@ -10,6 +10,7 @@ import (
 const (
 	farmLook       = 10 // the yaw limit of the farm goals' look
 	bookshelfLook  = 40
+	raidInterval   = 30 // the ticks between raid_garden's searches, plus up to as many again
 	raidRetry      = 10 // ticks before raid_garden tries again after a lost target
 	bookshelfSides = 4
 	// farmRest is the farm goals' wait after getting stuck: none. Only canStart counts the wait
@@ -340,6 +341,7 @@ type RaidGarden struct {
 func NewRaidGarden(w World, m GardenRaider, c RaidGardenConfig) *RaidGarden {
 	g := &RaidGarden{m: m, cfg: c}
 	g.init(w, m, c.MoveToConfig, flagsMove|flagsJump, g)
+	g.interval = raidInterval
 	return g
 }
 
