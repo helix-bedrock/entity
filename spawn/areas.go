@@ -44,13 +44,15 @@ type Area struct {
 // AreaMob is one mob an area type may spawn.
 type AreaMob struct {
 	// Rule holds the mob's identifier, pool, herd size (one Herds entry, its Event run on
-	// every mob of the herd), whether it spawns under water, and the player distances
-	// the position check uses (BDS: 24 to 128, capped at 44 at a tick range of 4).
+	// every mob of the herd), whether it spawns under water, whether it counts among the
+	// surface's mobs or those underground (Surface), wherever it comes, and the player
+	// distances the position check uses (BDS: 24 to 128, capped at 44 at a tick range of 4).
 	Rule Rule
 	// Weight is the mob's share of the area's weighted pick.
 	Weight int32
-	// Cap is the most mobs of this identifier, counted in the 9×9 chunks around the
-	// ticking chunk, for an area to add more; 0 is no cap of its own.
+	// Cap is the most mobs of this identifier on the rule's side, surface or underground,
+	// counted in the 9×9 chunks around the ticking chunk, for an area to add more; 0 is no
+	// cap of its own.
 	Cap int32
 	// WeatherBrightness, when on, refuses the spawn in a thunderstorm (rain times thunder
 	// above 0.9) unless the ground's brightness less WeatherDarken is within
@@ -74,8 +76,9 @@ type AreaSpawn struct {
 type AreaSpawns map[AreaType]AreaSpawn
 
 // areaRule is a rule for an area mob with BDS's hardcoded settings.
-func areaRule(id string, pool Pool, herdMin, herdMax int32, event string, underwater bool) Rule {
+func areaRule(id string, pool Pool, herdMin, herdMax int32, event string, underwater, surface bool) Rule {
 	r := defaultRule(id, pool)
+	r.Surface, r.Underground = surface, !surface
 	r.Herds = []Herd{{Min: herdMin, Max: herdMax, Event: event}}
 	r.Underwater = underwater
 	r.BrightnessMax = 8
@@ -88,7 +91,7 @@ func areaRule(id string, pool Pool, herdMin, herdMax int32, event string, underw
 // pillagers and 1 captain around.
 func DefaultAreaSpawns() AreaSpawns {
 	fortress := func(id string, w, lo, hi int32) AreaMob {
-		r := areaRule(id, PoolMonster, lo, hi, "", false)
+		r := areaRule(id, PoolMonster, lo, hi, "", false, false)
 		r.BrightnessMax = 15
 		return AreaMob{Rule: r, Weight: w}
 	}
@@ -101,15 +104,15 @@ func DefaultAreaSpawns() AreaSpawns {
 			fortress(entityname.WitherSkeleton, 8, 2, 3),
 		}},
 		AreaSwampHut: {Drop: 3, Mobs: []AreaMob{{
-			Rule: areaRule(entityname.Witch, PoolMonster, 1, 1, "", false), Weight: 1,
+			Rule: areaRule(entityname.Witch, PoolMonster, 1, 1, "", false, true), Weight: 1,
 			WeatherBrightness: true, WeatherDarken: 10,
 		}}},
 		AreaMonument: {Mobs: []AreaMob{{
-			Rule: areaRule(entityname.Guardian, PoolMonster, 2, 4, "", true), Weight: 1, Cap: 40,
+			Rule: areaRule(entityname.Guardian, PoolMonster, 2, 4, "", true, false), Weight: 1, Cap: 40,
 		}}},
 		AreaOutpost: {Drop: 3, Mobs: []AreaMob{
-			{Rule: areaRule(entityname.Pillager, PoolPillager, 1, 2, "", false), Weight: 1, Cap: 7},
-			{Rule: areaRule(entityname.Pillager, PoolPillager, 1, 1, eventname.SpawnAsIllagerCaptain, false), Weight: 1, Cap: 1},
+			{Rule: areaRule(entityname.Pillager, PoolPillager, 1, 2, "", false, true), Weight: 1, Cap: 7},
+			{Rule: areaRule(entityname.Pillager, PoolPillager, 1, 1, eventname.SpawnAsIllagerCaptain, false, true), Weight: 1, Cap: 1},
 		}},
 	}
 }
@@ -128,7 +131,7 @@ func (s *Spawner) SetAreaSpawns(a AreaSpawns) { s.areas.Store(&a) }
 
 // structureSpawn is the structure step of a chunk's tick, before its normal cluster: up to
 // half the chunk's areas (at least one), each picked at random, try to spawn at their
-// middle column. c is the tick's random column, whose conditions every area uses.
+// middle column. c is the tick's random column, whose water every area goes by.
 func (s *State) structureSpawn(w World, lv *Level, r Rand, cx, cz int32, c *conditions) {
 	areas := w.SpawnAreas(cx, cz)
 	n := int32(len(areas))
@@ -147,7 +150,7 @@ func (s *State) structureSpawn(w World, lv *Level, r Rand, cx, cz int32, c *cond
 		if !areaGround(w, &p, c.water, minY) {
 			continue
 		}
-		s.areaSpawn(w, lv, r, a, &as, p, c)
+		s.areaSpawn(w, lv, r, a, &as, p)
 	}
 }
 
@@ -168,7 +171,7 @@ func areaGround(w World, p *path.Pos, water bool, minY int32) bool {
 }
 
 // areaSpawn spawns one herd of a's mobs standing on ground.
-func (s *State) areaSpawn(w World, lv *Level, r Rand, a *Area, as *AreaSpawn, ground path.Pos, c *conditions) {
+func (s *State) areaSpawn(w World, lv *Level, r Rand, a *Area, as *AreaSpawn, ground path.Pos) {
 	if ground.Y < a.MinY || w.Block(ground).Material == MaterialAir || len(as.Mobs) == 0 {
 		return
 	}
@@ -212,10 +215,11 @@ func (s *State) areaSpawn(w World, lv *Level, r Rand, a *Area, as *AreaSpawn, gr
 		s.track(up, rule.Identifier, o)
 		return
 	}
-	si := surfaceIndex(c.surface)
+	// The rule says on which side its mobs count, not the tick's column: a fortress lies under
+	// the Nether's roof, whose surface holds no monsters.
+	si := surfaceIndex(rule.Surface)
 	if m.Cap > 0 {
-		have := s.density[0][rule.Identifier] + s.density[1][rule.Identifier]
-		n = min(n, m.Cap-have)
+		n = min(n, m.Cap-s.density[si][rule.Identifier])
 	}
 	if s.herdTotal+n >= maxHerdTotal+1 {
 		n = max(maxHerdTotal-s.herdTotal, 0)
@@ -231,7 +235,7 @@ func (s *State) areaSpawn(w World, lv *Level, r Rand, a *Area, as *AreaSpawn, gr
 			s.track(up, rule.Identifier, FailMobCap)
 			continue
 		}
-		mob := w.NewMob(rule.Identifier, pos, c.surface)
+		mob := w.NewMob(rule.Identifier, pos, rule.Surface)
 		if mob == nil {
 			s.track(up, rule.Identifier, FailNoMob)
 			continue
