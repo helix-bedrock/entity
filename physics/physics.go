@@ -267,8 +267,9 @@ type Body struct {
 	// AutoStepped reports that the last move stepped up. BDS then sends the
 	// mob's position to every player that tick (HasAutoSteppedComponent).
 	AutoStepped bool
-	// Bounced reports that the mob bounced off the block at BouncePos this
-	// tick. BDS then plays the bounce sound and sends a bounce game event.
+	// Bounced reports that the mob came down on the block at BouncePos this tick, one with a bounce of
+	// its own: slime, a bed, or honey, which lets nothing bounce. BDS then plays the bounce sound and
+	// sends a bounce game event.
 	Bounced   bool
 	BouncePos path.Pos
 

@@ -528,6 +528,7 @@ func (b *Body) blockRestitution(w World, rest Vec3, has bool) (Vec3, bool) {
 	if abs32(r) <= eps {
 		return rest, has
 	}
+	b.Bounced, b.BouncePos = true, p
 	if r == -1 && rest.Y > 0 {
 		rest.Y = 0
 		if abs32(rest.X) < eps && abs32(rest.Z) < eps {
@@ -540,9 +541,6 @@ func (b *Body) blockRestitution(w World, rest Vec3, has bool) (Vec3, bool) {
 		rest = Vec3{}
 	}
 	rest.Y = max(y, rest.Y)
-	if y > 0 {
-		b.Bounced, b.BouncePos = true, p
-	}
 	return rest, true
 }
 
