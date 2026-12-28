@@ -17,13 +17,13 @@ type NoteblockListener interface {
 // ItemGiver is a mob that carries items to someone and throws them.
 type ItemGiver interface {
 	Mob
-	// Inventory is the mob's ContainerComponent, nil without one.
-	Inventory() Container
-	// ThrowItem spawns the stack as an item entity at the mob's throw
+	// Carries is the mob's ContainerComponent, nil without one.
+	Carries() Container
+	// HandOver spawns the stack as an item entity at the mob's throw
 	// point with velocity v, and runs the item's drop events and
 	// achievements (BDS gives the owner one for a cake thrown at a note
 	// block). ok is false when no entity was made.
-	ThrowItem(it Item, v Vec3, toNoteblock bool) bool
+	HandOver(it Item, v Vec3, toNoteblock bool) bool
 }
 
 // noteblockDescriptors is the block BDS compares the heard spot with.
@@ -182,7 +182,7 @@ func throwAll(w World, m ItemGiver, c *GiveItemsConfig, inv Container, to Vec3, 
 		inv.SetSlot(k, rest)
 		d := normalize(sub(to, m.Pos()))
 		v := Vec3{X: d.X * c.ThrowForce, Y: d.Y * c.VerticalThrowMul * c.ThrowForce, Z: d.Z * c.ThrowForce}
-		if !m.ThrowItem(it.one(), v, toNoteblock) {
+		if !m.HandOver(it.one(), v, toNoteblock) {
 			continue
 		}
 		if c.SoundEvery > 0 && w.CurrentTick()%c.SoundEvery == 0 && w.IRandom().NextFloat() < c.SoundChance {
@@ -250,7 +250,7 @@ func (g *GiveToNoteblock) SetConfig(c GiveToNoteblockConfig) { g.cfg = c }
 // CanUse implements goal.Goal: items, a heard note block and a path to it.
 func (g *GiveToNoteblock) CanUse() bool {
 	n := g.m.Nav()
-	if n == nil || !hasItems(g.m.Inventory()) {
+	if n == nil || !hasItems(g.m.Carries()) {
 		return false
 	}
 	p, ok := heardNoteblock(g.world, g.m, g.cfg.ListenTime, g.cfg.Noteblock)
@@ -263,7 +263,7 @@ func (g *GiveToNoteblock) CanUse() bool {
 
 // CanContinueToUse implements goal.Goal.
 func (g *GiveToNoteblock) CanContinueToUse() bool {
-	if g.done || !hasItems(g.m.Inventory()) {
+	if g.done || !hasItems(g.m.Carries()) {
 		return false
 	}
 	n := g.m.Nav()
@@ -288,7 +288,7 @@ func (g *GiveToNoteblock) Stop() {
 // Tick implements goal.Goal: walk until within reach, then throw at the
 // top of the block.
 func (g *GiveToNoteblock) Tick() {
-	n, inv := g.m.Nav(), g.m.Inventory()
+	n, inv := g.m.Nav(), g.m.Carries()
 	if n == nil || inv == nil {
 		g.done = true
 		return
@@ -357,7 +357,7 @@ func (g *GiveToOwner) owner() Actor {
 func (g *GiveToOwner) CanUse() bool {
 	o := g.owner()
 	n := g.m.Nav()
-	if o == nil || n == nil || !hasItems(g.m.Inventory()) {
+	if o == nil || n == nil || !hasItems(g.m.Carries()) {
 		return false
 	}
 	_, path := n.PathTo(o)
@@ -367,7 +367,7 @@ func (g *GiveToOwner) CanUse() bool {
 
 // CanContinueToUse implements goal.Goal.
 func (g *GiveToOwner) CanContinueToUse() bool {
-	if g.done || g.actor(g.m.Owner()) == nil || !hasItems(g.m.Inventory()) {
+	if g.done || g.actor(g.m.Owner()) == nil || !hasItems(g.m.Carries()) {
 		return false
 	}
 	n := g.m.Nav()
@@ -404,7 +404,7 @@ func (g *GiveToOwner) Tick() {
 	if o == nil {
 		return
 	}
-	if inv := g.m.Inventory(); g.cfg.ReachDistance > length(sub(g.m.Pos(), o.Pos())) {
+	if inv := g.m.Carries(); g.cfg.ReachDistance > length(sub(g.m.Pos(), o.Pos())) {
 		if inv != nil {
 			throwAll(g.world, g.m, &g.cfg.GiveItemsConfig, inv, add(o.Pos(), Vec3{Y: 1}), false)
 		}

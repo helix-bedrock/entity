@@ -387,13 +387,13 @@ func (m *allayMob) HeardNoteblock() (Pos, uint64, bool) {
 }
 func (m *allayMob) ForgetNoteblock()                    { m.heard = nil }
 func (m *allayMob) MatchesBlock(p Pos, _ []string) bool { return m.noteblocks[p] }
-func (m *allayMob) Inventory() Container {
+func (m *allayMob) Carries() Container {
 	if m.inv == nil {
 		return nil
 	}
 	return m.inv
 }
-func (m *allayMob) ThrowItem(it Item, v Vec3, _ bool) bool {
+func (m *allayMob) HandOver(it Item, v Vec3, _ bool) bool {
 	m.throws = append(m.throws, thrown{it, v})
 	return true
 }
