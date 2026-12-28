@@ -90,18 +90,19 @@ func areaRule(id string, pool Pool, herdMin, herdMax int32, event string, underw
 // monument's guardians; the outpost's pillagers and captains (half each), at most 7
 // pillagers and 1 captain around.
 func DefaultAreaSpawns() AreaSpawns {
-	fortress := func(id string, w, lo, hi int32) AreaMob {
-		r := areaRule(id, PoolMonster, lo, hi, "", false, false)
+	// A fortress picks each of its kinds as often as the others.
+	fortress := func(id string) AreaMob {
+		r := areaRule(id, PoolMonster, 2, 3, "", false, false)
 		r.BrightnessMax = 15
-		return AreaMob{Rule: r, Weight: w}
+		return AreaMob{Rule: r, Weight: 1}
 	}
 	return AreaSpawns{
 		AreaFortress: {Mobs: []AreaMob{
-			fortress(entityname.Blaze, 10, 2, 3),
-			fortress(entityname.ZombiePigman, 5, 2, 3),
-			fortress(entityname.MagmaCube, 3, 2, 3),
-			fortress(entityname.Skeleton, 2, 2, 3),
-			fortress(entityname.WitherSkeleton, 8, 2, 3),
+			fortress(entityname.Blaze),
+			fortress(entityname.ZombiePigman),
+			fortress(entityname.MagmaCube),
+			fortress(entityname.Skeleton),
+			fortress(entityname.WitherSkeleton),
 		}},
 		AreaSwampHut: {Drop: 3, Mobs: []AreaMob{{
 			Rule: areaRule(entityname.Witch, PoolMonster, 1, 1, "", false, true), Weight: 1,
