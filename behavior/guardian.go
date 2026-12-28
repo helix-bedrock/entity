@@ -17,9 +17,8 @@ type GuardianAttacker interface {
 	// is false when it has none.
 	AttackDamage() (lo, hi float32, ok bool)
 	// HurtBy hurts a with a damage source of the cause from the mob, unless
-	// a is invulnerable to it. ignoreCooldown is the target's hurt
-	// cooldown bypass that BDS holds on for the magic hit.
-	HurtBy(a Actor, cause int, damage float32, ignoreCooldown bool)
+	// a is invulnerable to it. The target's hurt time counts as for any hurt.
+	HurtBy(a Actor, cause int, damage float32)
 	// EntityEvent broadcasts an entity event for the mob.
 	EntityEvent(id int)
 	// ResetAttack zeroes the guardian's attack field when
@@ -166,7 +165,7 @@ func (g *GuardianAttack) Tick() {
 	if !ok {
 		return
 	}
-	g.m.HurtBy(t, g.cfg.AttackCause, g.world.ThreadRandom().NextFloat()*(hi-lo)+lo, false)
+	g.m.HurtBy(t, g.cfg.AttackCause, g.world.ThreadRandom().NextFloat()*(hi-lo)+lo)
 	magic := g.cfg.MagicDamage
 	if g.m.Difficulty() == difficultyHard {
 		magic += g.cfg.HardModeExtraMagicDamage
@@ -174,7 +173,9 @@ func (g *GuardianAttack) Tick() {
 	if g.m.Flag(FlagElder) {
 		magic += g.cfg.ElderExtraMagicDamage
 	}
-	g.m.HurtBy(t, g.cfg.MagicCause, float32(magic), true)
+	// The magic lands in the hurt time of the attack above, so it only takes what it has
+	// over the attack's damage: nothing with the vanilla numbers, unless the attack failed.
+	g.m.HurtBy(t, g.cfg.MagicCause, float32(magic))
 	g.m.SetTarget(NoID)
 	g.m.ResetAttack()
 }
