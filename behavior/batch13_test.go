@@ -187,6 +187,28 @@ func TestWorkArrivesStampsAndPlaysTheSound(t *testing.T) {
 	}
 }
 
+// TestWorkGivesUpBelowTheJobSite checks that a villager whose way ends short of its job site stops
+// working after a few ticks and rests, not only after the longest walk.
+func TestWorkGivesUpBelowTheJobSite(t *testing.T) {
+	w := newVWorld(&seqRandom{floats: []float32{0}})
+	m := newVillager(w, 1, Vec3{X: 3.5, Y: 64, Z: 0.5})
+	m.pois[POIJobSite] = POI{Pos: Pos{X: 3, Y: 70}, Radius: 1}
+	m.probe = &PathProbe{Status: path.StatusPartial, Nodes: 1, End: blockOf(m.pos)}
+	m.nav.done = true
+	g := NewWork(w, m, DefaultWork())
+	if !g.CanUse() {
+		t.Fatal("did not go to work")
+	}
+	g.Start()
+	n := 0
+	for ; n < moveToGiveUp && g.CanContinueToUse(); n++ {
+		g.Tick()
+	}
+	if n > 2 || g.cooldown != g.restTime || g.restTime != moveToCooldown*ticksPerSecond {
+		t.Errorf("gave up after %d ticks with a rest of %d of %d", n, g.cooldown, g.restTime)
+	}
+}
+
 func TestMinglePairsTwoVillagers(t *testing.T) {
 	w := newVWorld(&seqRandom{floats: []float32{0}})
 	a := newVillager(w, 1, Vec3{X: 0.5, Y: 64, Z: 0.5})
