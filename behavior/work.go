@@ -13,8 +13,8 @@ type Worker interface {
 	// RainingAt reports rain on p: the biome there has rain, the level
 	// rains harder than 0.2 and the rain reaches p.
 	RainingAt(p Pos) bool
-	// PlayWorkSound plays the job site's sound event.
-	PlayWorkSound(sound string)
+	// PlayWorkSound plays the job site's sound event at p, the corner of its block.
+	PlayWorkSound(sound string, p Vec3)
 	// StampWork tells the village the dweller worked.
 	StampWork()
 }
@@ -180,7 +180,7 @@ func (g *Work) atWork() {
 	if g.soundTime > g.soundDelay {
 		g.soundDelay = randomInt(g.world.ThreadRandom(), g.cfg.SoundDelayMin, g.cfg.SoundDelayMax)
 		g.soundTime = 0
-		g.w.PlayWorkSound(g.sound)
+		g.w.PlayWorkSound(g.sound, g.aim)
 	}
 	g.soundTime++
 }
@@ -267,7 +267,7 @@ func (g *WorkComposter) atWork() {
 		}
 	}
 	if !used {
-		g.w.PlayWorkSound(g.sound)
+		g.w.PlayWorkSound(g.sound, g.aim)
 	}
 	g.uses++
 	g.nextUse = now + g.useTime()
