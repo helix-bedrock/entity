@@ -1,8 +1,10 @@
 package behavior
 
+import "github.com/helix-bedrock/helix-data/blockname"
+
 // The stomp_turtle_egg numbers.
 const (
-	turtleEggName = "minecraft:turtle_egg"
+	turtleEggName = blockname.TurtleEgg
 	stompInterval = 120
 	stompBreakAt  = 61   // ticks of stomping before the egg breaks
 	stompBeat     = 6    // the mob jumps on the egg once in this many ticks

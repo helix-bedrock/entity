@@ -1,6 +1,9 @@
 package behavior
 
-import "github.com/helix-bedrock/entity/nav"
+import (
+	"github.com/helix-bedrock/entity/goal"
+	"github.com/helix-bedrock/entity/nav"
+)
 
 // The actor flags that keep a mob from using the door goals: DoorBreaker
 // and DoorOpener. A mob with minecraft:annotation.open_door has DoorOpener
@@ -411,12 +414,14 @@ func (g *RestrictOpenDoor) Stop() {
 
 // PlayerRideTamed is PlayerVehicleTamedGoal (BDS 1.26.60 canUse,
 // canContinueToUse; start and tick are empty, stop is BaseGoal's):
-// a tamed mob with a rider does nothing else.
+// a tamed mob with a rider does nothing else. It holds Move and Look (BDS
+// 1.21.3's constructor), so lower goals that move the mob, such as a
+// harnessed happy ghast's float_wander, wait while it is ridden.
 type PlayerRideTamed struct{ base }
 
 // NewPlayerRideTamed makes the goal.
 func NewPlayerRideTamed(w World, m Mob) *PlayerRideTamed {
-	return &PlayerRideTamed{base: base{mob: m, world: w}}
+	return &PlayerRideTamed{base: base{mob: m, world: w, flags: goal.FlagMove | goal.FlagLook}}
 }
 
 // CanUse implements goal.Goal.

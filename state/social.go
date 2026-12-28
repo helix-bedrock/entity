@@ -7,7 +7,7 @@ import (
 	"github.com/helix-bedrock/entity/definition"
 )
 
-// TrustingConfig is minecraft:trusting (1.21.3 schema 0x14062F2C0).
+// TrustingConfig is minecraft:trusting (1.21.3 schema).
 type TrustingConfig struct {
 	Probability float32
 	Items       []string
@@ -20,7 +20,7 @@ type TrustingConfig struct {
 
 // DefaultTrusting is the BDS default.
 func DefaultTrusting() TrustingConfig {
-	return TrustingConfig{InteractText: "action.interact.feed", TrustEvent: EventTameSuccess}
+	return TrustingConfig{InteractText: textFeed, TrustEvent: EventTameSuccess}
 }
 
 // TrustingInteraction matches BDS (1.26.60):
@@ -50,7 +50,7 @@ func TryTrust(env *Env, c *TrustingConfig) bool {
 	return true
 }
 
-// BecomeTrusting matches BDS (0x1406240D0): the
+// BecomeTrusting matches BDS: the
 // mob turns persistent, broadcasts the event, raises the trusting flag
 // and runs trust_event.
 func BecomeTrusting(env *Env, c *TrustingConfig) {
@@ -63,16 +63,17 @@ func BecomeTrusting(env *Env, c *TrustingConfig) {
 	env.fire(c.OnTrust, env.tester(m, nil))
 }
 
-// AlleleRange is an inclusive allele range; -1 bounds mean unset.
+// AlleleRange is an allele range; -1 bounds mean unset. Alleles fit both bounds, but a drawn
+// one is below Max (BDS 1.26.60).
 type AlleleRange struct{ Min, Max int32 }
 
 func (r AlleleRange) set() bool        { return r.Min >= 0 && r.Max >= 0 }
 func (r AlleleRange) has(v int32) bool { return v >= r.Min && v <= r.Max }
 func (r AlleleRange) draw(rnd behavior.Random) int32 {
-	if r.Max <= r.Min || rnd == nil {
+	if r.Min >= r.Max-1 || rnd == nil {
 		return r.Min
 	}
-	return r.Min + rnd.NextInt(r.Max-r.Min+1)
+	return r.Min + rnd.NextInt(r.Max-r.Min)
 }
 
 // GeneticVariant is one of a gene's genetic_variants: the birth event run
@@ -93,7 +94,7 @@ type Gene struct {
 	MutationRate float32
 }
 
-// GeneticsConfig is minecraft:genetics (1.21.3 schema 0x1405AC0A0).
+// GeneticsConfig is minecraft:genetics (1.21.3 schema).
 type GeneticsConfig struct {
 	MutationRate float32
 	Genes        []Gene
@@ -102,9 +103,8 @@ type GeneticsConfig struct {
 // Alleles is a gene's main and hidden allele.
 type Alleles struct{ Main, Hidden int32 }
 
-// Genetics is the running component (1.21.3 initialize 0x1405B46E0,
-// initializeGenesFromParents 0x1405B4AD0, _crossParentGenes 0x1405A0BE0,
-// fireGeneEvents 0x1405B0250).
+// Genetics is the running component (BDS 1.21.3: genes at spawn, from the
+// parents, crossed, and the gene events).
 type Genetics struct {
 	cfg   GeneticsConfig
 	genes []Alleles
@@ -139,6 +139,14 @@ func (g *Genetics) Find(name string) (Alleles, bool) {
 		}
 	}
 	return Alleles{}, false
+}
+
+// Clone is a copy that keeps its alleles when the original's change; nil for nil.
+func (g *Genetics) Clone() *Genetics {
+	if g == nil {
+		return nil
+	}
+	return &Genetics{cfg: g.cfg, genes: append([]Alleles(nil), g.genes...)}
 }
 
 // FromParents gives a baby its genes from its parents (nil for a parent
@@ -244,8 +252,8 @@ type AngerSound struct {
 	Sound     int
 }
 
-// AngerLevelConfig is minecraft:anger_level (1.21.3 schema 0x140560900;
-// defaults were not read and are zero).
+// AngerLevelConfig is minecraft:anger_level (1.21.3 schema; defaults were
+// not read and are zero).
 type AngerLevelConfig struct {
 	AngryThreshold, AngryBoost, MaxAnger int32
 	// DecrementInterval is in ticks.
@@ -492,31 +500,36 @@ type WeightedTrigger struct {
 	Trigger *definition.Trigger
 }
 
-// RavagerBlockedConfig is minecraft:ravager_blocked. Its 1.26.60 parser
-// and the code that runs it were not read: Blocked picks a
-// reaction by weight.
+// RavagerBlockedConfig is minecraft:ravager_blocked. A
+// melee hit a shield blocked runs a reaction picked by weight and pushes
+// the blocker by 0.4 times the strength.
 type RavagerBlockedConfig struct {
 	KnockbackStrength float32
 	Reactions         []WeightedTrigger
 }
 
-// Blocked runs a reaction picked by weight; the knockback is the
-// engine's.
-func (c *RavagerBlockedConfig) Blocked(env *Env) {
+// Blocked runs a reaction picked by weight, with the blocker as
+// the other subject, and returns the strength of the push on the blocker:
+// half as hard when the reaction has an event. Matches BDS 1.26.60.
+func (c *RavagerBlockedConfig) Blocked(env *Env, blocker behavior.Actor) float32 {
 	total := int32(0)
 	for _, r := range c.Reactions {
 		total += max(r.Weight, 0)
 	}
 	if total <= 0 {
-		return
+		return c.KnockbackStrength
 	}
 	pick := env.World.Random().NextInt(total)
 	for _, r := range c.Reactions {
 		if pick -= max(r.Weight, 0); pick < 0 {
-			env.fire(r.Trigger, env.tester(env.Self, nil))
-			return
+			if r.Trigger == nil || r.Trigger.Event == "" {
+				break
+			}
+			env.fire(r.Trigger, env.tester(env.Self, blocker))
+			return c.KnockbackStrength * 0.5
 		}
 	}
+	return c.KnockbackStrength
 }
 
 // SpellEffect is one of spell_effects' add_effects.

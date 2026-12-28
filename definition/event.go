@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+
+	"github.com/helix-bedrock/entity/jsonkey"
 )
 
 // Kind is what an event node does.
@@ -60,7 +62,7 @@ type Response struct {
 // leafMembers are the members of an event node that are not responses.
 func isNodeMember(name string) bool {
 	switch name {
-	case "weight", "filters", "randomize", "sequence", "first_valid", "trigger", "add", "remove":
+	case jsonkey.Weight, jsonkey.Filters, jsonkey.Randomize, jsonkey.Sequence, jsonkey.FirstValid, jsonkey.Trigger, jsonkey.Add, jsonkey.Remove:
 		return true
 	}
 	return false
@@ -76,13 +78,13 @@ func (p *Parser) parseEvent(raw json.RawMessage, warn func(error)) *Event {
 		warn(fmt.Errorf("event is not a JSON object"))
 		return ev
 	}
-	if w, ok := obj["weight"]; ok {
+	if w, ok := obj[jsonkey.Weight]; ok {
 		var f float64
 		if json.Unmarshal(w, &f) == nil {
 			ev.Weight = float32(math.Abs(f))
 		}
 	}
-	if f, ok := obj["filters"]; ok {
+	if f, ok := obj[jsonkey.Filters]; ok {
 		var err error
 		if ev.Filters, err = p.parseFilter(f); err != nil {
 			warn(err)
@@ -91,13 +93,13 @@ func (p *Parser) parseEvent(raw json.RawMessage, warn func(error)) *Event {
 	for _, list := range []struct {
 		name string
 		kind Kind
-	}{{"randomize", KindRandomize}, {"sequence", KindSequence}, {"first_valid", KindFirstValid}} {
+	}{{jsonkey.Randomize, KindRandomize}, {jsonkey.Sequence, KindSequence}, {jsonkey.FirstValid, KindFirstValid}} {
 		children, ok := obj[list.name]
 		if !ok {
 			continue
 		}
 		if list.kind == KindRandomize {
-			if _, both := obj["sequence"]; both {
+			if _, both := obj[jsonkey.Sequence]; both {
 				warn(fmt.Errorf("event has both randomize and sequence; sequence is ignored"))
 			}
 		}
@@ -108,11 +110,11 @@ func (p *Parser) parseEvent(raw json.RawMessage, warn func(error)) *Event {
 		return ev
 	}
 	ev.Kind = KindLeaf
-	if t, ok := obj["trigger"]; ok {
+	if t, ok := obj[jsonkey.Trigger]; ok {
 		ev.Trigger = p.parseTrigger(t, warn)
 	}
-	ev.Add = groupList(obj["add"], warn)
-	ev.Remove = groupList(obj["remove"], warn)
+	ev.Add = groupList(obj[jsonkey.Add], warn)
+	ev.Remove = groupList(obj[jsonkey.Remove], warn)
 	for _, name := range sortedKeys(obj) {
 		if isNodeMember(name) {
 			continue
@@ -201,7 +203,7 @@ func groupList(raw json.RawMessage, warn func(error)) []string {
 		warn(fmt.Errorf("add or remove is not a JSON object"))
 		return nil
 	}
-	groups := obj["component_groups"]
+	groups := obj[jsonkey.ComponentGroups]
 	switch kindOf(groups) {
 	case kindString:
 		var s string

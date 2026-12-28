@@ -10,8 +10,8 @@ import (
 // CauseNone is None.
 const CauseNone = -1
 
-// DamageOverTimeConfig is minecraft:damage_over_time (1.21.3 schema
-// 0x1405A9220: damage_per_hurt 1, time_between_hurt 0 seconds).
+// DamageOverTimeConfig is minecraft:damage_over_time (1.21.3 schema:
+// damage_per_hurt 1, time_between_hurt 0 seconds).
 type DamageOverTimeConfig struct {
 	DamagePerHurt int32
 	// TimeBetweenHurt is in ticks.
@@ -25,8 +25,8 @@ func DefaultDamageOverTime() DamageOverTimeConfig {
 	return DamageOverTimeConfig{DamagePerHurt: 1, Cause: CauseNone}
 }
 
-// DamageOverTime is the running component (1.21.3 initialize 0x1405B3D10
-// starts the timer full, _tickDamageOverTimeComponent 0x1406C4180).
+// DamageOverTime is the running component (BDS 1.21.3 starts the timer
+// full).
 type DamageOverTime struct {
 	cfg  DamageOverTimeConfig
 	left int32
@@ -58,8 +58,8 @@ func (d *DamageOverTime) Tick(env *Env) {
 	d.left = left
 }
 
-// DryingOutTimerConfig is minecraft:drying_out_timer (1.21.3 schema
-// 0x1405AA050; both times default 0, in seconds there and ticks here).
+// DryingOutTimerConfig is minecraft:drying_out_timer (1.21.3 schema;
+// both times default 0, in seconds there and ticks here).
 type DryingOutTimerConfig struct {
 	TotalTime, WaterBottleRefillTime int32
 	DriedOut, StoppedDryingOut       *definition.Trigger
@@ -73,8 +73,7 @@ const (
 	InWater
 )
 
-// DryingOutTimer is the running component (1.21.3 initialize 0x1405B3F60,
-// _tickDryingOutTimerComponent 0x14015CF40).
+// DryingOutTimer is the running component (BDS 1.21.3).
 type DryingOutTimer struct {
 	cfg   DryingOutTimerConfig
 	left  int32
@@ -94,6 +93,12 @@ func (d *DryingOutTimer) SetConfig(c DryingOutTimerConfig) { d.cfg = c }
 
 // State is DryingOut, DriedOut or InWater.
 func (d *DryingOutTimer) State() int { return d.state }
+
+// Left is the ticks until the mob has dried out.
+func (d *DryingOutTimer) Left() int32 { return d.left }
+
+// SetProgress puts back the ticks left and the state the mob was saved with.
+func (d *DryingOutTimer) SetProgress(left int32, dry int) { d.left, d.state = left, dry }
 
 // Tick runs the timer. In water or rain the mob stops drying out for good
 // (the state stays InWater until the component is added again). A water
@@ -129,16 +134,16 @@ func (d *DryingOutTimer) Tick(env *Env, splashed bool) {
 	}
 }
 
-// InstantDespawnConfig is minecraft:instant_despawn (1.21.3 schema
-// 0x1405AD710: remove_child_entities, default false).
+// InstantDespawnConfig is minecraft:instant_despawn (1.21.3 schema:
+// remove_child_entities, default false).
 type InstantDespawnConfig struct {
 	RemoveChildEntities bool
 }
 
-// InstantDespawn matches BDS (1.21.3 0x1405BC500):
+// InstantDespawn matches BDS 1.21.3:
 // the mob despawns as soon as the chunks around it are loaded. With
-// remove_child_entities, onDespawn (0x1405B7250) also removes the mobs it
-// leashes; that is the engine's when the mob despawns.
+// remove_child_entities, BDS also removes the mobs it leashes; that is the
+// engine's when the mob despawns.
 func InstantDespawn(env *Env, chunks Chunks) {
 	if chunks == nil {
 		return
@@ -153,8 +158,7 @@ func posOf(v behavior.Vec3) behavior.Pos {
 	return behavior.Pos{X: floor(v.X), Y: floor(v.Y), Z: floor(v.Z)}
 }
 
-// PeekConfig is minecraft:peek (1.21.3 schema 0x14062B9A0,
-// tickPeekComponent 0x140182530).
+// PeekConfig is minecraft:peek (BDS 1.21.3).
 type PeekConfig struct {
 	OnOpen, OnClose, OnTargetOpen *definition.Trigger
 	// OpenChance is 1 in this many ticks; Duration is the ticks a random
@@ -169,13 +173,19 @@ type PeekConfig struct {
 	OpenEvent, CloseEvent string
 }
 
+// The game events a mob that peeks out of its shell makes, for sculk sensors.
+const (
+	eventContainerOpen  = "container_open"
+	eventContainerClose = "container_close"
+)
+
 // DefaultPeek is the BDS default.
 func DefaultPeek() PeekConfig {
 	return PeekConfig{
 		OpenChance: 40, Duration: 20, DurationSteps: 3,
 		Peek: 30, PeekTarget: 100, Closed: 0,
 		OpenSound: 119, CloseSound: 120,
-		OpenEvent: "container_open", CloseEvent: "container_close",
+		OpenEvent: eventContainerOpen, CloseEvent: eventContainerClose,
 	}
 }
 
@@ -249,10 +259,9 @@ type AmbientSound struct {
 	Event     string
 }
 
-// AmbientSoundIntervalConfig is minecraft:ambient_sound_interval (1.21.3
-// initialize 0x1406387F0, AmbientSoundServerSystem
-// _tickAmbientSoundComponent 0x1406C2BD0). The client plays the sound
-// from the three data values; the server only picks the event name.
+// AmbientSoundIntervalConfig is minecraft:ambient_sound_interval (BDS
+// 1.21.3). The client plays the sound from the three data values; the
+// server only picks the event name.
 type AmbientSoundIntervalConfig struct {
 	// Value and Range are the seconds between sounds and their random
 	// extra, written to actor data 108 and 109.
@@ -263,10 +272,13 @@ type AmbientSoundIntervalConfig struct {
 	Epsilon float32
 }
 
+// soundAmbient is the sound event of a mob that makes its idle sound.
+const soundAmbient = "ambient"
+
 // DefaultAmbientSoundInterval is the BDS default. Value 8, range 16 and
-// "ambient" were not read (the definition's constructor was not found).
+// soundAmbient were not read (the definition's constructor was not found).
 func DefaultAmbientSoundInterval() AmbientSoundIntervalConfig {
-	return AmbientSoundIntervalConfig{Value: 8, Range: 16, Event: "ambient", Epsilon: 1.1920929e-7}
+	return AmbientSoundIntervalConfig{Value: 8, Range: 16, Event: soundAmbient, Epsilon: 1.1920929e-7}
 }
 
 // AmbientSoundInterval is the running component.
@@ -320,10 +332,10 @@ func (a *AmbientSoundInterval) Tick(env *Env) {
 	setString(m, DataAmbientEvent, ev)
 }
 
-// HeartbeatConfig is minecraft:heartbeat (1.21.3 schema 0x1405AD2E0,
-// initialize 0x1405B48A0): the interval Molang and the sound written to
-// actor data 126. The system that writes the interval (data 125) each
-// tick was not found; the interval is taken as seconds, written as ticks.
+// HeartbeatConfig is minecraft:heartbeat (BDS 1.21.3): the interval Molang
+// and the sound written to actor data 126. The system that writes the
+// interval (data 125) each tick was not found; the interval is taken as
+// seconds, written as ticks.
 type HeartbeatConfig struct {
 	Interval func(behavior.Mob) float32
 	Sound    int
@@ -339,7 +351,7 @@ func (c HeartbeatConfig) Tick(m Mob) {
 	}
 }
 
-// BribeableConfig is minecraft:bribeable (1.21.3 schema 0x1405635E0:
+// BribeableConfig is minecraft:bribeable (1.21.3 schema:
 // bribe_cooldown 2 seconds).
 type BribeableConfig struct {
 	Cooldown int32
@@ -356,10 +368,9 @@ func DefaultBribeable() BribeableConfig {
 	return BribeableConfig{Cooldown: 2 * ticksPerSecond, BribeTime: 200, Flag: behavior.FlagTreasure}
 }
 
-// Bribeable is the running component (BDS 1.26.60: getInteraction,
-// item check, callback, BDS's code).
-// The engine runs the interaction: Bribe checks and bribes, and
-// the engine shows the mob eating the item and uses it up.
+// Bribeable is the running component (BDS 1.26.60: the interaction, the
+// item check and the bribe). The engine runs the interaction: Bribe checks
+// and bribes, and the engine shows the mob eating the item and uses it up.
 type Bribeable struct {
 	cfg      BribeableConfig
 	time     int32
@@ -374,6 +385,12 @@ func (b *Bribeable) Config() BribeableConfig { return b.cfg }
 
 // SetConfig replaces the settings.
 func (b *Bribeable) SetConfig(c BribeableConfig) { b.cfg = c }
+
+// Time is how many ticks of the bribe are left.
+func (b *Bribeable) Time() int32 { return b.time }
+
+// SetTime sets how many ticks of the bribe are left.
+func (b *Bribeable) SetTime(ticks int32) { b.time = ticks }
 
 // CanBribe reports that the bribe time and the cooldown are both over
 func (b *Bribeable) CanBribe() bool { return b.time <= 0 && b.cooldown <= 0 }
@@ -402,9 +419,9 @@ func (b *Bribeable) Bribe(m Mob) {
 	m.SetFlag(b.cfg.Flag, true)
 }
 
-// Bribed starts the cooldown, as BDS's client does when a bribe runs out
-// (client only; the server never starts it).
-func (b *Bribeable) Bribed() { b.cooldown = b.cfg.Cooldown }
+// End ends the bribe and starts the cooldown, in which the mob takes no other: as measured on BDS,
+// a dolphin eats its next fish 2 seconds after its hunt for treasure ended.
+func (b *Bribeable) End() { b.time, b.cooldown = 0, b.cfg.Cooldown }
 
 // Tick matches BDS on the server: the
 // bribe time counts down, and a running cooldown clears it. The flag stays
@@ -420,8 +437,7 @@ func (b *Bribeable) Tick() {
 	}
 }
 
-// CelebrateHuntConfig is minecraft:celebrate_hunt (1.21.3 schema
-// 0x140563900).
+// CelebrateHuntConfig is minecraft:celebrate_hunt (1.21.3 schema).
 type CelebrateHuntConfig struct {
 	Broadcast bool
 	Radius    float32
@@ -431,15 +447,17 @@ type CelebrateHuntConfig struct {
 	Sound    int
 	// SoundInterval is in seconds.
 	SoundInterval behavior.Range[float32]
-	// Family is the actor type that plays the sound (BDS: type 256, the
-	// piglins); the engine answers HasType.
+	// SpecialOdds is the 1-in-n roll of a kill for the special celebration
+	// (BDS 1.26.60: 10, a code constant).
+	SpecialOdds int32
+	// Family is unused: BDS plays the sound for any Mob (type bit 256),
+	// which the engine answers in TickInput.CelebrationSound.
 	Family string
 }
 
-// CelebrateHunt is the running component (1.21.3 CelebrateHuntSystem
-// _tickCelebrateHuntComponent 0x1406C3940). The kill that starts it is a
-// BDS callback that was not read: the engine calls Start when the mob
-// kills a target that matches Targets, and broadcasts it when asked.
+// CelebrateHunt is the running component (BDS 1.26.60 CelebrateHuntSystem).
+// A kill starts it: the engine calls Start on the killer when the victim
+// passes Targets, and on the killer's kind around it when Broadcast is set.
 type CelebrateHunt struct {
 	cfg       CelebrateHuntConfig
 	active    bool
@@ -458,48 +476,63 @@ func (c *CelebrateHunt) SetConfig(cfg CelebrateHuntConfig) { c.cfg = cfg }
 // Celebrating reports an active celebration.
 func (c *CelebrateHunt) Celebrating() bool { return c.active }
 
-// Start begins celebrating until the duration is over
-// (startCelebrating 0x14056F950; that it raises the celebrating flag was
-// not read).
-func (c *CelebrateHunt) Start(env *Env) {
-	now := env.World.CurrentTick()
-	c.active, c.end = true, now+uint64(c.cfg.Duration)
-	c.setNext(env, now)
-	env.Self.SetFlag(FlagCelebrating, true)
+// DefaultCelebrateSpecialOdds is SpecialOdds's BDS 1.26.60 value.
+func DefaultCelebrateSpecialOdds() int32 { return 10 }
+
+// RollSpecial is the kill's roll for the special celebration (BDS 1.26.60:
+// the level's thread random, nextInt(odds) == 1); one roll covers the
+// killer and every mob the kill is broadcast to.
+func (c *CelebrateHunt) RollSpecial(env *Env) bool {
+	return c.cfg.SpecialOdds > 0 && env.World.ThreadRandom().NextInt(c.cfg.SpecialOdds) == 1
+}
+
+// Start begins celebrating for the duration and raises the celebrating
+// flag, or the special one. The next sound time is left as it was, so a
+// mob that never celebrated plays its first sound on its next tick, as BDS.
+func (c *CelebrateHunt) Start(env *Env, special bool) {
+	c.active, c.end = true, env.World.CurrentTick()+uint64(max(c.cfg.Duration, 0))
+	if special {
+		env.Self.SetFlag(FlagCelebratingSpecial, true)
+	} else {
+		env.Self.SetFlag(FlagCelebrating, true)
+	}
 }
 
 func (c *CelebrateHunt) setNext(env *Env, now uint64) {
 	r := c.cfg.SoundInterval
-	s := r.Min + (r.Max-r.Min)*env.World.Random().NextFloat()
-	c.next = now + uint64(int32(s*ticksPerSecond))
+	s := r.Min + (r.Max-r.Min)*env.World.ThreadRandom().NextFloat()
+	c.next = now + uint64(max(int32(s*ticksPerSecond), 0))
 }
 
-// Tick stops the celebration when it is over or the mob has a target, and
-// plays the sound now and then.
+// Tick stops the celebration when it is over or the mob has a target that
+// still exists, and plays the sound at the mob's head now and then. plays
+// is the engine's answer to BDS's type check (the Mob bit).
 func (c *CelebrateHunt) Tick(env *Env, plays bool) {
 	if !c.active {
 		return
 	}
 	m, now := env.Self, env.World.CurrentTick()
-	if now > c.end || m.Target() != behavior.NoID {
+	if now > c.end {
+		c.Stop(m)
+	}
+	if t := m.Target(); t != behavior.NoID && env.World.Actor(t) != nil {
 		c.Stop(m)
 	}
 	if plays && c.next < now {
-		m.PlaySound(c.cfg.Sound)
+		m.PlaySoundAt(c.cfg.Sound, m.AttachPos(AttachHead))
 		c.setNext(env, now)
 	}
 }
 
-// Stop is _stopCelebrating (0x1406C22B0): both celebrating flags drop.
+// Stop drops both celebrating flags.
 func (c *CelebrateHunt) Stop(m behavior.Mob) {
-	c.active = false
+	c.active, c.end = false, 0
 	m.SetFlag(FlagCelebrating, false)
 	m.SetFlag(FlagCelebratingSpecial, false)
 }
 
-// ExplodeConfig is minecraft:explode. Defaults are 1.21.3's
-// ExplodeDefinition constructor (0x1405994C0); the members new since then
-// (damage_scaling, knockback_scaling, negates_fall_damage,
+// ExplodeConfig is minecraft:explode. Defaults are 1.21.3's; the members
+// new since then (damage_scaling, knockback_scaling, negates_fall_damage,
 // particle_effect, sound_effect, toggles_blocks) go to the engine as read.
 type ExplodeConfig struct {
 	// FuseLength is in ticks.
@@ -561,7 +594,13 @@ func (e *Explode) Light(on bool) { e.lit = on }
 // Fuse is the ticks left.
 func (e *Explode) Fuse() int32 { return e.fuse }
 
-// Tick is _tickExplodeComponent (1.21.3 0x14015D7E0): the ignited flag
+// Lit reports whether the fuse burns.
+func (e *Explode) Lit() bool { return e.lit }
+
+// SetFuse puts back the ticks left and whether the fuse burns.
+func (e *Explode) SetFuse(ticks int32, lit bool) { e.fuse, e.lit = ticks, lit }
+
+// Tick is minecraft:explode's tick (BDS 1.21.3): the ignited flag
 // follows the fuse; a lit fuse counts down and the mob explodes at its
 // body (attach point 5) when it runs out, unless a TNT fuse meets the
 // tntexplodes rule turned off, which only removes it. The fuse is written
@@ -592,7 +631,7 @@ func (e *Explode) Tick(env *Env, a Actions) {
 // shrinks back.
 func ExplodeRemoved(m behavior.Mob) { m.SetFlag(FlagIgnited, false) }
 
-// Detonate matches BDS (1.21.3 0x1405AFFF0): fire and
+// Detonate matches BDS 1.21.3: fire and
 // block breaking obey mobGriefing when asked to, then the mob is removed.
 func (e *Explode) Detonate(env *Env, a Actions, at behavior.Vec3) {
 	grief := env.World.MobGriefing()

@@ -28,8 +28,10 @@ type world struct {
 
 func (w *world) CurrentTick() uint64     { return w.tick }
 func (w *world) Random() behavior.Random { return w.r }
-func (w *world) DefaultGameMode() int    { return 0 }
-func (w *world) Peaceful() bool          { return w.peaceful }
+
+func (w *world) ThreadRandom() behavior.Random { return w.r }
+func (w *world) DefaultGameMode() int          { return 0 }
+func (w *world) Peaceful() bool                { return w.peaceful }
 func (w *world) Players(dst []behavior.Actor) []behavior.Actor {
 	return append(dst, w.players...)
 }
@@ -77,6 +79,7 @@ type mob struct {
 	medium     Medium
 	under      bool
 	air        int16
+	bubbles    []int32
 	day        bool
 	vehicle    behavior.ID
 }
@@ -119,6 +122,7 @@ func (m *mob) Despawn()                            { m.despawned = true }
 func (m *mob) AttachPos(int) behavior.Vec3         { return m.pos }
 func (m *mob) PlaySoundAt(s int, _ behavior.Vec3)  { m.sounds = append(m.sounds, s) }
 func (m *mob) LastHurtMob() (behavior.ID, int32)   { return behavior.NoID, -100 }
+func (m *mob) LastHurtTime() uint64                { return m.hurtAt }
 func (m *mob) LastHurtBy() (behavior.ID, uint64)   { return m.hurtBy, m.hurtAt }
 func (m *mob) FriendlyAnger(behavior.Actor)        { m.alerted = true }
 
@@ -163,6 +167,38 @@ func newEnv(m *mob, w *world) (*Env, *events) {
 	}, ev
 }
 
+// TestAgeablePause: an item in both pause and reset lists toggles, each time restarting the
+// time as a baby; a paused baby does not age but feeding still moves its age (BDS 1.26.60).
+func TestAgeablePause(t *testing.T) {
+	m := newMob(1)
+	env, ev := newEnv(m, &world{})
+	c := DefaultAgeable()
+	c.Duration = 1
+	c.FeedItems = []FeedItem{{Item: Item{Item: "snowball"}, Growth: 0.5}}
+	c.PauseGrowthItems, c.ResetGrowthItems = []string{"golden_dandelion"}, []string{"golden_dandelion"}
+	c.OnPauseGrowth, c.OnResetGrowth = trig("paused"), trig("resumed")
+	a := NewAgeable(c, m)
+	for range 5 {
+		a.Tick(env)
+	}
+	if u, _ := a.Feed(env, nil, hand("golden_dandelion")); u != GrowthPause || !a.Paused() || a.Age() != -20 {
+		t.Fatalf("pause: paused %v age %d", a.Paused(), a.Age())
+	}
+	a.Tick(env)
+	if a.Age() != -20 {
+		t.Fatalf("paused baby aged to %d", a.Age())
+	}
+	if u, _ := a.Feed(env, nil, hand("snowball")); u != GrowthFed || a.Age() != -10 {
+		t.Fatalf("paused feed: age %d", a.Age())
+	}
+	if u, _ := a.Feed(env, nil, hand("golden_dandelion")); u != GrowthReset || a.Paused() || a.Age() != -20 {
+		t.Fatalf("reset: paused %v age %d", a.Paused(), a.Age())
+	}
+	if len(ev.fired) != 2 || ev.fired[0] != "paused" || ev.fired[1] != "resumed" {
+		t.Fatalf("events %v", ev.fired)
+	}
+}
+
 func TestAgeable(t *testing.T) {
 	m := newMob(1)
 	env, ev := newEnv(m, &world{})
@@ -175,11 +211,14 @@ func TestAgeable(t *testing.T) {
 	if a.Age() != -20 || !m.flags[behavior.FlagBaby] {
 		t.Fatalf("start age %d baby %v", a.Age(), m.flags[behavior.FlagBaby])
 	}
-	if a.Feed(env, nil, hand("carrot")) != -1 || a.Feed(env, nil, hand("wheat")) != 0 || a.Age() != -10 {
+	if u, _ := a.Feed(env, nil, hand("carrot")); u != GrowthNone {
+		t.Fatal("carrot taken")
+	}
+	if u, i := a.Feed(env, nil, hand("wheat")); u != GrowthFed || i != 0 || a.Age() != -10 {
 		t.Fatalf("feed: age %d", a.Age())
 	}
 	m.flags[behavior.FlagAngry] = true
-	if a.Feed(env, nil, hand("wheat")) != -1 {
+	if u, _ := a.Feed(env, nil, hand("wheat")); u != GrowthNone {
 		t.Error("an angry mob was fed")
 	}
 	for range 9 {
@@ -214,19 +253,19 @@ func TestBreedable(t *testing.T) {
 	c.BreedItems = []Item{{Item: "wheat"}}
 	c.BreedsWith = []BreedType{{Mate: "minecraft:wolf", Baby: "minecraft:wolf", Event: trig("bred")}}
 	ba, bb := NewBreedable(c), NewBreedable(c)
-	if ba.Feed(env, p, hand("bone"), true) != -1 {
+	if ba.Feed(env, p, hand("bone")) != -1 {
 		t.Fatal("wrong item fed")
 	}
-	if ba.Feed(env, p, hand("wheat"), true) != 0 || ba.Love() != 600 || !a.flags[behavior.FlagInLove] || ba.LoveCause() != 9 {
+	if ba.Feed(env, p, hand("wheat")) != 0 || ba.Love() != 600 || !a.flags[behavior.FlagInLove] || ba.LoveCause() != 9 {
 		t.Fatalf("feed: love %d", ba.Love())
 	}
-	if ba.Feed(env, p, hand("wheat"), true) != -1 {
+	if ba.Feed(env, p, hand("wheat")) != -1 {
 		t.Error("fed while in love")
 	}
 	if ba.CanMate(a, b, bb) {
 		t.Error("mated with a mob not in love")
 	}
-	bb.Feed(envB, p, hand("wheat"), true)
+	bb.Feed(envB, p, hand("wheat"))
 	for range 8 {
 		ba.Tick(env)
 		bb.Tick(envB)
@@ -242,7 +281,7 @@ func TestBreedable(t *testing.T) {
 		t.Error("mated a tame mob with a wild one")
 	}
 	a.flags[behavior.FlagTamed] = false
-	births := ba.Mate(env, b, bb, nil)
+	births := ba.Mate(env, b, bb, true, nil)
 	if len(births) != 1 || births[0].Baby != "minecraft:wolf" || births[0].LoveCause != 9 || births[0].Tame {
 		t.Fatalf("births %+v", births)
 	}
@@ -253,7 +292,7 @@ func TestBreedable(t *testing.T) {
 	if !slices.Equal(ev.fired, []string{"bred"}) {
 		t.Errorf("fired %v", ev.fired)
 	}
-	if ba.Feed(env, p, hand("wheat"), true) != -1 {
+	if ba.Feed(env, p, hand("wheat")) != -1 {
 		t.Error("fed while cooling down")
 	}
 
@@ -261,7 +300,7 @@ func TestBreedable(t *testing.T) {
 	c.ExtraBabyChance = 1
 	ba2 := NewBreedable(c)
 	a.flags[behavior.FlagInLove] = true
-	if n := len(ba2.Mate(env, b, nil, nil)); n != 16 {
+	if n := len(ba2.Mate(env, b, nil, true, nil)); n != 16 {
 		t.Errorf("%d extra babies, want 16", n)
 	}
 
@@ -269,16 +308,19 @@ func TestBreedable(t *testing.T) {
 	c.CausesPregnancy = true
 	ba3 := NewBreedable(c)
 	a.flags[behavior.FlagInLove] = true
-	if births := ba3.Mate(env, b, nil, nil); len(births) != 0 || !a.flags[FlagPregnant] {
+	if births := ba3.Mate(env, b, nil, true, nil); len(births) != 0 || !a.flags[FlagPregnant] {
 		t.Error("pregnancy")
 	}
 
-	// Environment requirements refuse with a sound.
+	// Environment requirements do not stop feeding; mating refuses with a sound.
 	c.Environment = []EnvironmentRequirement{{Blocks: []string{"bamboo"}, Count: 8, Radius: 5}}
 	ba4 := NewBreedable(c)
 	a.flags[behavior.FlagInLove], a.flags[FlagPregnant] = false, false
-	if ba4.Feed(env, p, hand("wheat"), false) != -1 || !slices.Contains(a.sounds, c.RefuseSound) {
-		t.Error("environment requirements not checked")
+	if ba4.Feed(env, p, hand("wheat")) != 0 {
+		t.Error("environment requirements stopped feeding")
+	}
+	if births := ba4.Mate(env, b, nil, false, nil); len(births) != 0 || !slices.Contains(a.sounds, c.RefuseSound) || a.flags[behavior.FlagInLove] {
+		t.Error("environment requirements not checked at mating")
 	}
 }
 
@@ -302,6 +344,14 @@ func TestTameable(t *testing.T) {
 		t.Fatalf("failed try: events %v", m.events)
 	}
 	w.r.f = 0.1
+	// The engine refuses a roll that took: it fails as a lost roll does.
+	var asked behavior.Actor
+	env.CanTame = func(pl behavior.Actor) bool { asked = pl; return false }
+	if tm.Feed(env, p, hand("bone")) != 0 || m.flags[behavior.FlagTamed] || m.owner == 9 || asked != p ||
+		!slices.Equal(m.events, []int{EventTameFail, EventTameFail}) {
+		t.Fatalf("refused tame: owner %d events %v", m.owner, m.events)
+	}
+	env.CanTame = func(behavior.Actor) bool { return true }
 	tm.Feed(env, p, hand("bone"))
 	if !m.flags[behavior.FlagTamed] || m.owner != 9 || !m.persistent || m.target != behavior.NoID || !slices.Equal(ev.fired, []string{"tamed"}) {
 		t.Errorf("tame: owner %d target %d fired %v", m.owner, m.target, ev.fired)
@@ -486,6 +536,7 @@ func TestSetFlags(t *testing.T) {
 
 func (m *mob) Hurt(cause int, _ float32)   { m.hurts = append(m.hurts, cause) }
 func (m *mob) SetOnFire(s int32)           { m.fire = s }
+func (m *mob) OnFire() bool                { return m.fire > 0 }
 func (m *mob) CanSeeDaylight() bool        { return m.day }
 func (m *mob) InWaterOrRain() bool         { return false }
 func (m *mob) InPowderSnow() bool          { return false }
@@ -493,9 +544,14 @@ func (m *mob) SlotEmpty(string) bool       { return true }
 func (m *mob) Breath(_, _ []string) Medium { return m.medium }
 func (m *mob) Respiration() int32          { return 0 }
 func (m *mob) SetAirSupply(air, _ int16)   { m.air = air }
-func (m *mob) HasEffect(int) bool          { return false }
-func (m *mob) UnderWater() bool            { return m.under }
-func (m *mob) Vehicle() behavior.ID        { return m.vehicle }
+
+// LevelEventData keeps the data of each level event the mob sends (the bubbles).
+func (m *mob) LevelEventData(_ int32, _ behavior.Vec3, data int32) {
+	m.bubbles = append(m.bubbles, data)
+}
+func (m *mob) HasEffect(int) bool   { return false }
+func (m *mob) UnderWater() bool     { return m.under }
+func (m *mob) Vehicle() behavior.ID { return m.vehicle }
 
 func (w *world) IsDay() bool                             { return true }
 func (w *world) LevelEvent(int32, behavior.Vec3, string) {}

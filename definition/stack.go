@@ -20,6 +20,11 @@ type stack struct {
 	// rebuilt; unlock replays them in order.
 	locked  bool
 	pending []entry
+	// started holds, for each component of a group added or removed since
+	// the last Refresh, whether the last of those steps added it: BDS's
+	// added and removed definition groups. BDS sets an added group's
+	// components up again even when the actor already has them.
+	started map[string]bool
 }
 
 func newStack(def *Definition) stack {
@@ -40,6 +45,25 @@ func (s *stack) push(name string, added bool) {
 	s.entries = append(s.entries, entry{added: added, name: name, group: g})
 	s.prune()
 	s.changed = true
+	if s.started == nil {
+		s.started = map[string]bool{}
+	}
+	for n := range g {
+		s.started[n] = added
+	}
+}
+
+// takeStarted returns the components whose last group step since the last
+// call added them, and starts a new record.
+func (s *stack) takeStarted() map[string]bool {
+	out := map[string]bool{}
+	for n, added := range s.started {
+		if added {
+			out[n] = true
+		}
+	}
+	s.started = nil
+	return out
 }
 
 // prune is _updateStack: it drops entries a later step makes pointless.

@@ -47,8 +47,27 @@ const (
 	FlagCaptain   = 82
 )
 
-// AttachHead is the attach position sounds play at (BDS's location 3).
-const AttachHead = 3
+// The attach points of an actor's body, by number: where an item, a sound or a particle goes.
+const (
+	// AttachFeet is where the actor stands.
+	AttachFeet = 0
+	// AttachBody is the middle of the body.
+	AttachBody = 1
+	// AttachWeapon is where a held weapon is.
+	AttachWeapon = 2
+	// AttachHead is the head, where most sounds play.
+	AttachHead = 3
+	// AttachDrop is where dropped items come out.
+	AttachDrop = 4
+	// AttachExplosion is the middle of an explosion the actor makes.
+	AttachExplosion = 5
+	// AttachEyes is the eyes.
+	AttachEyes = 6
+	// AttachBreathing is where breath bubbles come out.
+	AttachBreathing = 7
+	// AttachMouth is the mouth.
+	AttachMouth = 8
+)
 
 // ParticleHeart is the particle type BDS spreads over a mob in love or
 // newly tamed (type 7).
@@ -66,33 +85,33 @@ const (
 // the mob's own tick or interaction.
 type Mob interface {
 	behavior.Mob
-	// Health is the current and maximum health, as BDS's integer
-	// BDS's code and getMaxHealth.
+	// Health is the current and maximum health, as BDS's integer health
+	// and maximum.
 	Health() (health, maxHealth int32)
 	// Heal adds health.
 	Heal(amount int32)
 	// SetOwner makes the entity the mob's owner.
 	SetOwner(id behavior.ID)
-	// Persistent reports BDS's code.
+	// Persistent reports whether the mob never despawns.
 	Persistent() bool
 	// ResetNoActionTime zeroes the inactivity timer.
 	ResetNoActionTime()
 	// ActorEvent broadcasts an actor event (EventTameFail and the rest).
 	ActorEvent(id int)
 	// DropItem spawns one of the item a descriptor names at the mob, as
-	// BDS's code; false when the descriptor names no item.
+	// BDS does; false when the descriptor names no item.
 	DropItem(item string) bool
 	// AddEffect gives the mob a mob effect by name.
 	AddEffect(name string, duration, amplifier int32)
-	// CanAttack is the mob's BDS's code(target, forced) test.
+	// CanAttack is the mob's can-attack test (target, forced), as BDS's.
 	CanAttack(target behavior.Actor, forced bool) bool
 	// Particles spreads count particles of a type over the mob's box, as
-	// BDS's code.
+	// BDS does.
 	Particles(kind, count int)
 	// MakeMad is the mount's refusal (call 496 on a failed
 	// taming ride; its name was not read): the engine's rear-up and sound.
 	MakeMad()
-	// Despawn removes the mob as BDS's code.
+	// Despawn removes the mob as BDS does.
 	Despawn()
 	// Hurt deals damage of an actor damage cause, as BDS.
 	Hurt(cause int, amount float32)
@@ -114,6 +133,9 @@ type Mob interface {
 	// SetAirSupply sets the air supply and the maximum (actor data 7 and
 	// 42).
 	SetAirSupply(air, maxAir int16)
+	// LevelEventData broadcasts a level event at p with data (the breathable
+	// component's bubbles).
+	LevelEventData(id int32, p behavior.Vec3, data int32)
 	// LeashHolder is the entity holding the mob's leash, behavior.NoID
 	// when it is not leashed; SetLeashHolder ties the leash to one.
 	LeashHolder() behavior.ID
@@ -159,6 +181,21 @@ type Env struct {
 	// CanRide is the passenger's own test that it can ride the vehicle;
 	// nil allows it.
 	CanRide func(passenger, vehicle behavior.Actor) bool
+	// CanTame is the engine's last word on a player taming Self once the
+	// roll took (a plugin may refuse it); refused, the try fails as a
+	// lost roll does, the item still used. Nil allows it.
+	CanTame func(player behavior.Actor) bool
+	// Alert, when set, angers a friend that minecraft:angry alerts: the engine
+	// sets the friend's target and fires its minecraft:on_friendly_anger
+	// (Alerted) with Self as the other subject, when it may change that mob.
+	// An engine whose friends are read-only views while a mob ticks needs it.
+	// Nil sets the target at once on friends that are behavior.Mob.
+	Alert func(friend behavior.Actor, target behavior.ID)
+	// Flockmate is the mob with the ID as its flock changes it, nil for none
+	// here; nil turns flocking off.
+	Flockmate func(id behavior.ID) FlockMember
+	// Crops is the engine's crops, for minecraft:grows_crop; nil grows none.
+	Crops CropGrower
 	// Trace, when set, records the triggers the components fire and their decisions.
 	Trace *trace.Log
 }
@@ -178,7 +215,7 @@ func (e *Env) fire(t *definition.Trigger, ctx definition.Tester) {
 	}
 	pass := t.Filters.Eval(ctx)
 	if e.Trace.Wants(trace.KindState) {
-		what := "trigger"
+		what := traceTrigger
 		if !pass {
 			what = "trigger filtered out"
 		}
@@ -207,7 +244,7 @@ type Item struct {
 // Hand is the item a player interacts with, answered by the engine.
 type Hand interface {
 	// Matches reports that the held item matches a descriptor, as
-	// BDS's code.
+	// BDS checks it.
 	Matches(item string) bool
 }
 
@@ -241,3 +278,6 @@ func randRange(r behavior.Random, lo, hi int32) int32 {
 	}
 	return lo + r.NextInt(hi-lo)
 }
+
+// traceTrigger is the trace text of a trigger that was reached.
+const traceTrigger = "trigger"

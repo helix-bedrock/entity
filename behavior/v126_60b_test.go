@@ -11,7 +11,6 @@ type hurt struct {
 	to     ID
 	cause  int
 	damage float32
-	ignore bool
 }
 
 // b2Mob is a v60Mob with the hooks of the second 1.26.60 batch.
@@ -52,8 +51,8 @@ func (m *b2Mob) ChasingDuringPlay(id ID) bool           { return m.chasing[id] }
 func (m *b2Mob) SetChasingDuringPlay(on bool)           { m.chasing[m.id] = on }
 func (m *b2Mob) Difficulty() int                        { return m.difficulty }
 func (m *b2Mob) AttackDamage() (float32, float32, bool) { return 4, 6, true }
-func (m *b2Mob) HurtBy(a Actor, c int, d float32, i bool) {
-	m.hurts = append(m.hurts, hurt{to: a.ID(), cause: c, damage: d, ignore: i})
+func (m *b2Mob) HurtBy(a Actor, c int, d float32) {
+	m.hurts = append(m.hurts, hurt{to: a.ID(), cause: c, damage: d})
 }
 func (m *b2Mob) EntityEvent(id int)               { m.entityEvents = append(m.entityEvents, id) }
 func (m *b2Mob) ResetAttack()                     {}
@@ -207,12 +206,11 @@ func TestPlayChanceToStart(t *testing.T) {
 
 func TestGuardianBeam(t *testing.T) {
 	for _, c := range []struct {
-		name   string
-		elder  bool
-		hard   bool
-		ticks  int
-		magic  float32
-		ignore bool
+		name  string
+		elder bool
+		hard  bool
+		ticks int
+		magic float32
 	}{
 		{name: "normal", ticks: 90, magic: 1},
 		{name: "hard", hard: true, ticks: 90, magic: 3},
@@ -245,7 +243,7 @@ func TestGuardianBeam(t *testing.T) {
 				t.Fatalf("entity events %v, want the beam sound once", m.entityEvents)
 			}
 			if len(m.hurts) != 2 || m.hurts[0] != (hurt{to: 2, cause: 2, damage: 5}) ||
-				m.hurts[1] != (hurt{to: 2, cause: 14, damage: c.magic, ignore: true}) {
+				m.hurts[1] != (hurt{to: 2, cause: 14, damage: c.magic}) {
 				t.Fatalf("hurts %+v", m.hurts)
 			}
 			if m.target != NoID {
@@ -389,13 +387,13 @@ func (m *allayMob) HeardNoteblock() (Pos, uint64, bool) {
 }
 func (m *allayMob) ForgetNoteblock()                    { m.heard = nil }
 func (m *allayMob) MatchesBlock(p Pos, _ []string) bool { return m.noteblocks[p] }
-func (m *allayMob) Inventory() Container {
+func (m *allayMob) Carries() Container {
 	if m.inv == nil {
 		return nil
 	}
 	return m.inv
 }
-func (m *allayMob) ThrowItem(it Item, v Vec3, _ bool) bool {
+func (m *allayMob) HandOver(it Item, v Vec3, _ bool) bool {
 	m.throws = append(m.throws, thrown{it, v})
 	return true
 }

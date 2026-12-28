@@ -1,5 +1,7 @@
 package behavior
 
+import "github.com/helix-bedrock/helix-data/blockname"
+
 // The random_fly numbers.
 const (
 	flyIdleLimit   = 99  // a mob idle longer than this does not take off
@@ -96,4 +98,4 @@ func (g *RandomFly) perch() (Vec3, bool) {
 }
 
 // airName is the air block's identifier.
-const airName = "minecraft:air"
+const airName = blockname.Air

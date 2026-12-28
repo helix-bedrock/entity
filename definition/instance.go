@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"slices"
 
+	"github.com/helix-bedrock/entity/eventname"
 	"github.com/helix-bedrock/entity/trace"
 )
 
@@ -30,9 +31,9 @@ const (
 
 // The built-in event names.
 const (
-	EventSpawned     = "minecraft:entity_spawned"
-	EventBorn        = "minecraft:entity_born"
-	EventTransformed = "minecraft:entity_transformed"
+	EventSpawned     = eventname.EntitySpawned
+	EventBorn        = eventname.EntityBorn
+	EventTransformed = eventname.EntityTransformed
 )
 
 // responseSetProperty is the one response entity runs itself, because the
@@ -73,7 +74,9 @@ type guardKey struct{ event, nameTag string }
 
 // StackEntry is one step of an actor's group stack, as BDS saves it.
 type StackEntry struct {
+	// Group is the component group's name, as the entity's file names it.
 	Group string
+	// Added is true when the step added the group, false when it removed it.
 	Added bool
 }
 
@@ -95,6 +98,7 @@ type Instance struct {
 	pending, pendingLocked map[int]Value
 	components             Group
 	order                  []string
+	readded                map[string]bool
 
 	// Trace, when set, records the events that run and the groups they add and remove.
 	Trace *trace.Log
@@ -108,6 +112,10 @@ func New(def *Definition, host Host, method InitMethod, initEvent string) *Insta
 // Definition returns the actor's definition.
 func (in *Instance) Definition() *Definition { return in.def }
 
+// Init reports how the actor came to be. During its first Refresh's rebuild an actor spawned
+// with an event already counts as spawned; after that Refresh it is InitUpdated.
+func (in *Instance) Init() InitMethod { return in.method }
+
 // Changed reports whether groups or properties changed since the last
 // Refresh. BDS refreshes changed actors once per tick.
 func (in *Instance) Changed() bool { return in.stack.changed }
@@ -115,13 +123,20 @@ func (in *Instance) Changed() bool { return in.stack.changed }
 // Components returns the components as of the last Refresh.
 func (in *Instance) Components() Group { return in.components }
 
+// Readded reports, during Refresh's rebuild, whether an event added a group
+// with the component since the previous Refresh. BDS sets such a component
+// up again, as if new, even when the actor already had it with the same
+// settings: a piglin's become_calm_event re-adding attack_cooldown starts a
+// fresh cooldown.
+func (in *Instance) Readded(name string) bool { return in.readded[name] }
+
 // Order returns the names of Components in the order they were added: the
 // base components sorted by name, then each added group's new components
 // sorted by name. A replaced component keeps its place. Goals of equal
 // priority start in this order.
 func (in *Instance) Order() []string { return in.order }
 
-// Refresh rebuilds the actor the way BDS's code does: on the first call
+// Refresh rebuilds the actor the way BDS does: on the first call
 // it sets the property defaults and runs the init event; then it folds the
 // group stack and calls rebuild with the components while further group and
 // property changes are queued, applies the pending property values, and
@@ -141,6 +156,7 @@ func (in *Instance) Refresh(ctx Tester, rebuild func(Group)) {
 	}
 	in.components = in.stack.components()
 	in.order = in.stack.order(nil)
+	in.readded = in.stack.takeStarted()
 	in.stack.changed = false
 	in.stack.lock()
 	for i, v := range in.pending {
@@ -154,6 +170,7 @@ func (in *Instance) Refresh(ctx Tester, rebuild func(Group)) {
 	if len(in.pending) > 0 {
 		in.stack.changed = true
 	}
+	in.readded = nil
 	in.stack.unlock()
 	in.method = InitUpdated
 }
@@ -275,13 +292,22 @@ func (in *Instance) RemoveGroup(name string) {
 }
 
 // Stack returns the groups added and removed after the base components, in
-// order.
+// order, in a new slice.
 func (in *Instance) Stack() []StackEntry {
-	out := make([]StackEntry, 0, len(in.stack.entries))
-	for _, e := range in.stack.entries[1:] {
-		out = append(out, StackEntry{Group: e.name, Added: e.added})
+	return in.AppendStack(make([]StackEntry, 0, len(in.stack.entries)))
+}
+
+// AppendStack appends the groups added and removed after the base components,
+// in order, to dst and returns it: Stack for a caller that reuses its buffer,
+// so it allocates only when dst grows.
+func (in *Instance) AppendStack(dst []StackEntry) []StackEntry {
+	if len(in.stack.entries) < 2 {
+		return dst
 	}
-	return out
+	for _, e := range in.stack.entries[1:] {
+		dst = append(dst, StackEntry{Group: e.name, Added: e.added})
+	}
+	return dst
 }
 
 // SetStack replaces the groups after the base components, as loading a save
@@ -304,6 +330,11 @@ func (in *Instance) Property(name string) (Value, bool) {
 	}
 	return in.props[i], true
 }
+
+// PropertyValues are the current values, in the order of the definition's
+// Properties; nil before the first Refresh. The slice is the instance's own:
+// read it, never keep or change it.
+func (in *Instance) PropertyValues() []Value { return in.props }
 
 // SetProperty queues a property value, applied at the next Refresh, the way
 // set_property does. It reports whether the value fits the property.
@@ -336,7 +367,8 @@ func (in *Instance) propertyIndex(name string) int {
 }
 
 // setProperties runs a set_property response: literal bools and numbers are
-// used as they are, strings go to the engine's Molang.
+// used as they are, a string naming one of an enum's values is that value, and
+// other strings go to the engine's Molang.
 func (in *Instance) setProperties(data json.RawMessage, ctx Tester) {
 	var obj map[string]json.RawMessage
 	if json.Unmarshal(data, &obj) != nil {
@@ -357,6 +389,14 @@ func (in *Instance) setProperties(data json.RawMessage, ctx Tester) {
 		case kindString:
 			var s string
 			_ = json.Unmarshal(raw, &s)
+			// An enum's value written as itself ("cold") is that value, as vanilla's
+			// spawn events use it; anything else is Molang.
+			if i := in.propertyIndex(name); i >= 0 {
+				if p := &in.def.Description.Properties[i]; p.Type == PropertyEnum && slices.Contains(p.Values, s) {
+					in.SetProperty(name, Value{String: s, IsString: true})
+					continue
+				}
+			}
 			var ok bool
 			if v, ok = in.host.Molang(s, ctx); !ok {
 				continue

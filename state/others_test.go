@@ -354,13 +354,11 @@ func TestCombatRegenerationAndTrust(t *testing.T) {
 	c := NewCombatRegeneration(DefaultCombatRegeneration())
 	c.Tick(env)
 	a := &actions{}
-	c.TargetKilled(env, a, 2, m)
-	if len(a.effects) != 0 {
+	if c.TargetKilled(env, a, 2, m) || len(a.effects) != 0 {
 		t.Fatal("buffed itself without apply_to_self")
 	}
 	c.Tick(env)
-	c.TargetKilled(env, a, 2, player)
-	if !slices.Equal(a.effects, []string{"regeneration"}) || a.left != 110 || !slices.Equal(a.removed, []string{"mining_fatigue"}) {
+	if !c.TargetKilled(env, a, 2, player) || !slices.Equal(a.effects, []string{"regeneration"}) || a.left != 110 || !slices.Equal(a.removed, []string{"mining_fatigue"}) {
 		t.Fatalf("effects %v ticks %d removed %v", a.effects, a.left, a.removed)
 	}
 
@@ -464,9 +462,9 @@ func TestRavagerSpellCelebrate(t *testing.T) {
 	w := &otherWorld{world: &world{tick: 10, r: random{n: 1}}}
 	env, ev := otherEnv(m, w)
 	r := RavagerBlockedConfig{Reactions: []WeightedTrigger{{Weight: 1, Trigger: trig("stun")}, {Weight: 1}}}
-	r.Blocked(env)
+	r.Blocked(env, nil)
 	w.r.n = 0
-	r.Blocked(env)
+	r.Blocked(env, nil)
 	if !slices.Equal(ev.fired, []string{"stun"}) {
 		t.Fatalf("fired %v", ev.fired)
 	}
@@ -478,7 +476,7 @@ func TestRavagerSpellCelebrate(t *testing.T) {
 		t.Errorf("effects %v removed %v", a.effects, a.removed)
 	}
 	c := NewCelebrateHunt(CelebrateHuntConfig{Duration: 5, Sound: 7})
-	c.Start(env)
+	c.Start(env, false)
 	w.tick = 12
 	c.Tick(env, true)
 	w.tick = 20

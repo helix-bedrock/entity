@@ -3,8 +3,12 @@ package state
 import (
 	"encoding/json"
 
+	"github.com/helix-bedrock/entity/attribute"
 	"github.com/helix-bedrock/entity/behavior"
+	"github.com/helix-bedrock/entity/componentname"
 	"github.com/helix-bedrock/entity/definition"
+
+	"github.com/helix-bedrock/helix-data/entityname"
 )
 
 // The components below do their work on the engine's side: items and
@@ -31,9 +35,12 @@ type InventoryConfig struct {
 	AdditionalSlotsPerStrength int32  `json:"additional_slots_per_strength"`
 }
 
+// containerNone is the container type of an inventory no screen shows.
+const containerNone = "none"
+
 // DefaultInventory returns minecraft:inventory's BDS defaults
 func DefaultInventory() InventoryConfig {
-	return InventoryConfig{ContainerType: "none", Size: 5}
+	return InventoryConfig{ContainerType: containerNone, Size: 5}
 }
 
 // EquipItemConfig is minecraft:equip_item (EquipItemDefinition, schema,
@@ -75,8 +82,18 @@ type EconomyTradeTableConfig struct {
 	MaxNearbyCuredDiscount int32 `json:"max_nearby_cured_discount"`
 }
 
-// BossConfig is minecraft:boss (1.21.3 schema 0x140563180: name,
-// should_darken_sky, hud_range).
+// DefaultEconomyTradeTable returns the component's defaults, matching BDS:
+// hero demand discount -4, nearby cured discount -20 down to -200, and the
+// trade screen shown.
+func DefaultEconomyTradeTable() EconomyTradeTableConfig {
+	return EconomyTradeTableConfig{
+		ShowTradeScreen: true, HeroDemandDiscount: -4,
+		NearbyCuredDiscount: -20, MaxNearbyCuredDiscount: -200,
+	}
+}
+
+// BossConfig is minecraft:boss (1.21.3 schema: name, should_darken_sky,
+// hud_range).
 type BossConfig struct {
 	Name            string `json:"name"`
 	HudRange        int32  `json:"hud_range"`
@@ -90,9 +107,11 @@ type ShooterProjectile struct {
 	AuxVal     int32
 	Filters    *definition.Filter
 	LoseTarget bool
+	// Chance is the chance the entry is tried at all, 1 when unset.
+	Chance float32
 }
 
-// ShooterConfig is minecraft:shooter (1.21.3 schema 0x14062D6F0).
+// ShooterConfig is minecraft:shooter (1.21.3 schema).
 type ShooterConfig struct {
 	Def         string
 	AuxVal      int32
@@ -102,12 +121,17 @@ type ShooterConfig struct {
 	Projectiles []ShooterProjectile
 }
 
-// Pick is the projectile to shoot at target: the first entry whose
-// filters pass, else the default def. BDS's code (1.21.3
-// 0x14063ADE0), which makes this choice, was not read.
-func (c *ShooterConfig) Pick(env *Env, target behavior.Actor) (def string, aux int32, loseTarget bool) {
+// Pick is the projectile to shoot at target, matching BDS: each entry in
+// order rolls its chance (a random float below it) and then its filters, with
+// target as other; the first that passes both is shot, else the default def.
+// lose_target makes the mob drop its target after the shot. rnd nil skips
+// the rolls.
+func (c *ShooterConfig) Pick(env *Env, target behavior.Actor, rnd behavior.Random) (def string, aux int32, loseTarget bool) {
 	ctx := env.tester(env.Self, target)
 	for _, p := range c.Projectiles {
+		if rnd != nil && !(p.Chance > rnd.NextFloat()) {
+			continue
+		}
 		if p.Filters == nil || p.Filters.Eval(ctx) {
 			return p.Def, p.AuxVal, p.LoseTarget
 		}
@@ -115,7 +139,7 @@ func (c *ShooterConfig) Pick(env *Env, target behavior.Actor) (def string, aux i
 	return c.Def, c.AuxVal, false
 }
 
-// BalloonableConfig is minecraft:balloonable (1.21.3 schema 0x140562530:
+// BalloonableConfig is minecraft:balloonable (1.21.3 schema:
 // soft_distance 2, max_distance 10, mass 1).
 type BalloonableConfig struct {
 	SoftDistance, MaxDistance, Mass float32
@@ -185,13 +209,24 @@ type ReflectProjectilesConfig struct {
 	Sound                                         int
 }
 
-// KnockbackPreset is one of minecraft:apply_knockback_rules' presets.
+// KnockbackPreset is one of minecraft:apply_knockback_rules' presets: the knockback the
+// mob's hits give. CheckImmersed (check_if_target_is_immersed_in_water) uses the preset
+// only on a target whose feet and head are both in a block that is not air, and BDS's
+// default knockback otherwise.
 type KnockbackPreset struct {
 	Filter                             *definition.Filter
 	HorizontalPower, VerticalPower     float32
 	VerticalVelocityCap, SlowdownScale float32
+	CheckImmersed                      bool
 	ScaleWithDamage                    bool
 	Mode, ExtraApproach                string
+}
+
+// DefaultKnockbackPreset is the values a preset leaves out, measured on BDS 1.26.70: a full block a tick
+// away, 0.4 up with a cap of 0.4, and half the old velocity kept. A hit with no preset at all pushes
+// only 0.4 away.
+func DefaultKnockbackPreset() KnockbackPreset {
+	return KnockbackPreset{HorizontalPower: 1, VerticalPower: 0.4, VerticalVelocityCap: 0.4, SlowdownScale: 0.5}
 }
 
 // KnockbackRulesConfig is minecraft:apply_knockback_rules.
@@ -230,20 +265,84 @@ func (c *MobEffectImmunityConfig) Immune(effect string) bool {
 	return false
 }
 
-// InsomniaConfig is minecraft:insomnia (1.21.3 schema 0x1405D9B20:
+// InsomniaConfig is minecraft:insomnia (1.21.3 schema:
 // days_until_insomnia 3).
 type InsomniaConfig struct {
+	// Days is after how many days without sleep phantoms may come.
 	Days float32 `json:"days_until_insomnia"`
 }
+
+// dayTicks is a day of the game in ticks.
+const dayTicks = 24000
+
+// Ticks is after how many ticks without sleep phantoms may come.
+func (c *InsomniaConfig) Ticks() int32 { return int32(c.Days * dayTicks) }
 
 // DefaultInsomnia is the BDS default.
 func DefaultInsomnia() InsomniaConfig { return InsomniaConfig{Days: 3} }
 
-// GrowsCropConfig is minecraft:grows_crop (bees). GrowCropSystem (1.21.3
-// tick 0x14077FDF0) was not read.
+// GrowsCropConfig is minecraft:grows_crop (bees).
 type GrowsCropConfig struct {
 	Charges int32   `json:"charges"`
 	Chance  float32 `json:"chance"`
+}
+
+// CropGrower is the engine's side of minecraft:grows_crop: which blocks are crops and growing
+// them. Entity knows no blocks.
+type CropGrower interface {
+	// IsCrop reports that the block at p is one the mob grows.
+	IsCrop(p behavior.Pos) bool
+	// GrowCrop grows the crop at p one step. False if it cannot grow (fully grown), which
+	// uses no charge.
+	GrowCrop(p behavior.Pos) bool
+}
+
+// GrowsCrop is the running component, matching BDS 1.26.60's grow crop system: each tick,
+// while charges are left, the crop at the mob's block, else the one below, grows a step with
+// the chance, never the one it grew last.
+type GrowsCrop struct {
+	cfg     GrowsCropConfig
+	charges int32
+	last    behavior.Pos
+	hasLast bool
+}
+
+// NewGrowsCrop makes the component with all its charges.
+func NewGrowsCrop(c GrowsCropConfig) *GrowsCrop { return &GrowsCrop{cfg: c, charges: c.Charges} }
+
+// Config returns the settings.
+func (g *GrowsCrop) Config() GrowsCropConfig { return g.cfg }
+
+// Charges is how many more crops the mob grows.
+func (g *GrowsCrop) Charges() int32 { return g.charges }
+
+// SetCharges sets how many more crops the mob grows.
+func (g *GrowsCrop) SetCharges(n int32) { g.charges = n }
+
+// Tick grows a crop under the mob. The last crop grown is never grown twice in a row (when
+// BDS sets it is inferred: on a growth).
+func (g *GrowsCrop) Tick(env *Env) {
+	if g.charges <= 0 || env.Crops == nil || env.World == nil {
+		return
+	}
+	p := posOf(env.Self.Pos())
+	if !env.Crops.IsCrop(p) {
+		p.Y--
+		if !env.Crops.IsCrop(p) {
+			return
+		}
+	}
+	if g.hasLast && p == g.last {
+		return
+	}
+	if g.cfg.Chance < env.World.Random().NextFloat() {
+		return
+	}
+	if !env.Crops.GrowCrop(p) {
+		return
+	}
+	g.last, g.hasLast = p, true
+	g.charges--
 }
 
 // DwellerConfig is minecraft:dweller: the mob's village membership, which
@@ -260,9 +359,7 @@ type DwellerConfig struct {
 	DwellingBoundsTolerance int32  `json:"dwelling_bounds_tolerance"`
 }
 
-// FlockingConfig is minecraft:flocking. FlockingComponent's neighbourhood
-// and steering (1.21.3 manageNeighborhood 0x1405B5770,
-// calculateFlockVector 0x1405AD850) are not ported.
+// FlockingConfig is minecraft:flocking (see Flock).
 type FlockingConfig struct {
 	InWater                bool    `json:"in_water"`
 	MatchVariants          bool    `json:"match_variants"`
@@ -286,7 +383,8 @@ type FlockingConfig struct {
 
 // GameEventMovementTrackingConfig is minecraft:game_event_movement_tracking:
 // which movement game events the engine posts for the mob. That the
-// members default to true was not read; vanilla only writes false.
+// move and swim members default to true and flap to false: vanilla writes emit_flap true
+// only for flyers, and the vex turns off move and swim with flap unset.
 type GameEventMovementTrackingConfig struct {
 	EmitMove bool `json:"emit_move"`
 	EmitSwim bool `json:"emit_swim"`
@@ -295,7 +393,7 @@ type GameEventMovementTrackingConfig struct {
 
 // DefaultGameEventMovementTracking is the assumed default.
 func DefaultGameEventMovementTracking() GameEventMovementTrackingConfig {
-	return GameEventMovementTrackingConfig{EmitMove: true, EmitSwim: true, EmitFlap: true}
+	return GameEventMovementTrackingConfig{EmitMove: true, EmitSwim: true}
 }
 
 // Passthrough are the components entity hands to the engine as written:
@@ -303,9 +401,9 @@ func DefaultGameEventMovementTracking() GameEventMovementTrackingConfig {
 // values and exhaustion. None of them belongs to a mob's AI.
 func Passthrough() []string {
 	return []string{
-		"minecraft:projectile", "minecraft:npc", "minecraft:conditional_bandwidth_optimization",
-		"minecraft:player.exhaustion", "minecraft:player.experience", "minecraft:player.level",
-		"minecraft:player.saturation", "minecraft:exhaustion_values",
+		componentname.Projectile, entityname.Npc, componentname.ConditionalBandwidthOptimization,
+		attribute.Exhaustion, attribute.Experience, attribute.Level,
+		attribute.Saturation, componentname.ExhaustionValues,
 	}
 }
 

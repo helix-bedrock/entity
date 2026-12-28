@@ -3,6 +3,8 @@ package behavior
 import (
 	"math"
 	"slices"
+
+	"github.com/helix-bedrock/entity/eventname"
 )
 
 // TransportContainer is a container block entity, as the engine reports
@@ -114,11 +116,11 @@ func DefaultTransportItems() TransportItemsConfig {
 		SearchDistance: [2]float32{64, 32}, MaxVisitedContainers: 16, IdleCooldown: 20,
 		ContainerKinds: []int32{2, 25, 42}, OpenCheckKinds: []int32{2, 25}, ChestKind: 2,
 		LookYaw:           10,
-		StartTakeFail:     "minecraft:transport_items.start_take_fail",
-		StartTakeSucceed:  "minecraft:transport_items.start_take_succeed",
-		StartPlaceFail:    "minecraft:transport_items.start_place_fail",
-		StartPlaceSucceed: "minecraft:transport_items.start_place_succeed",
-		StopInteraction:   "minecraft:transport_items.stop_interaction",
+		StartTakeFail:     eventname.TransportStartTakeFail,
+		StartTakeSucceed:  eventname.TransportStartTakeSucceed,
+		StartPlaceFail:    eventname.TransportStartPlaceFail,
+		StartPlaceSucceed: eventname.TransportStartPlaceSucceed,
+		StopInteraction:   eventname.TransportStopInteraction,
 	}
 }
 

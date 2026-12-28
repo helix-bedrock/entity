@@ -38,22 +38,20 @@ type AngryConfig struct {
 // DefaultAngry is BDS's angry (1.26.60 schema: duration 25,
 // duration_delta 0, broadcast_anger, _on_attack and _on_being_attacked
 // false, broadcast_anger_when_dying true, broadcast_range 20; the 2-tick
-// window from 1.21.3 BDS's code 0x1406C3BB0).
+// window from 1.21.3).
 func DefaultAngry() AngryConfig {
 	return AngryConfig{Duration: 25, WhenDying: true, BroadcastRange: 20, Sound: behavior.NoSound, LastHurtWindow: 2}
 }
 
 // Alerted is a friend the angry mob alerts. The engine's mob implements it
-// to fire its minecraft:on_friendly_anger component.
+// to fire its minecraft:on_friendly_anger component. Without Env.Alert it is
+// called on the friend as soon as its target is set.
 type Alerted interface {
 	FriendlyAnger(angry behavior.Actor)
 }
 
 // Angry is minecraft:angry: the mob stays angry at its target until the
-// timer runs out, alerting friends (1.21.3 BDS's code
-// 0x1406C3BB0, BDS's code 0x140564940,
-// BDS's code 0x1405699E0, alertFriendsToAnger
-// 0x1406C6010, calmDown 0x1406C7EC0, setNextSoundEventTick 0x14056EE70).
+// timer runs out, alerting friends (BDS 1.21.3).
 type Angry struct {
 	cfg       AngryConfig
 	timer     int32
@@ -129,8 +127,8 @@ func (a *Angry) Tick(env *Env) {
 	}
 }
 
-// soundDelay draws from sound_interval; BDS's code was
-// not read and is taken as a uniform draw.
+// soundDelay draws from sound_interval; BDS's draw was not read and is
+// taken as a uniform draw.
 func (a *Angry) soundDelay(r behavior.Random) float32 {
 	iv := a.cfg.SoundInterval
 	return iv.Min + r.NextFloat()*(iv.Max-iv.Min)
@@ -148,13 +146,13 @@ func (a *Angry) calmDown(env *Env) {
 // behalf of self (the mob with this component). With no target the mob
 // stays angry only when filters is empty. forced is set for alerted
 // friends, who skip the player checks.
-func (a *Angry) CanGetAngry(env *Env, self Mob, checker behavior.Mob, target behavior.Actor, forced bool) bool {
+func (a *Angry) CanGetAngry(env *Env, self Mob, checker behavior.Actor, target behavior.Actor, forced bool) bool {
 	ok, _ := a.canGetAngry(env, self, checker, target, forced)
 	return ok
 }
 
 // canGetAngry is CanGetAngry with the reason it says no, for traces.
-func (a *Angry) canGetAngry(env *Env, self Mob, checker behavior.Mob, target behavior.Actor, forced bool) (bool, string) {
+func (a *Angry) canGetAngry(env *Env, self Mob, checker behavior.Actor, target behavior.Actor, forced bool) (bool, string) {
 	if target == nil {
 		if emptyFilter(a.cfg.Filters) {
 			return true, ""
@@ -164,7 +162,11 @@ func (a *Angry) canGetAngry(env *Env, self Mob, checker behavior.Mob, target beh
 	if target.Removed() || checker == nil || checker.Removed() || target.ID() == checker.ID() {
 		return false, "target gone or itself"
 	}
-	if !a.cfg.Filters.Eval(env.tester(self, target)) {
+	// The angry filters run on the target, not on the angry mob: matches
+	// BDS, where a piglin's "self has no attack_cooldown" checks whoever it
+	// is angry at, so its own cooldown never stops it (or its friends)
+	// fighting back.
+	if !a.cfg.Filters.Eval(env.tester(target, target)) {
 		return false, "target fails the angry filters"
 	}
 	if !target.Alive() {
@@ -213,7 +215,7 @@ func (a *Angry) alert(env *Env) {
 		attacker = target
 	}
 	for _, e := range a.buf {
-		f, ok := e.(behavior.Mob)
+		f, ok := e.(targeter)
 		if !ok || !e.IsMob() {
 			continue
 		}
@@ -224,16 +226,35 @@ func (a *Angry) alert(env *Env) {
 		} else if !a.hasFamily(env, e) {
 			continue
 		}
-		if f.Target() != behavior.NoID || !a.CanGetAngry(env, m, f, attacker, true) || f.Flag(behavior.FlagTamed) {
+		if f.Target() != behavior.NoID || !a.CanGetAngry(env, m, e, attacker, true) || e.Flag(behavior.FlagTamed) {
 			continue
 		}
 		if !a.cfg.BroadcastFilters.Eval(env.tester(e, m)) {
 			continue
 		}
-		f.SetTarget(target.ID())
-		if al, ok := e.(Alerted); ok {
-			al.FriendlyAnger(m)
-		}
+		env.alert(e, target.ID())
+	}
+}
+
+// targeter is an entity whose target can be read: a mob, or an engine's view of one.
+type targeter interface {
+	Target() behavior.ID
+}
+
+// alert angers the friend at target: through Env.Alert when the engine set it, else
+// straight away on a friend that is a behavior.Mob, calling its Alerted.
+func (e *Env) alert(friend behavior.Actor, target behavior.ID) {
+	if e.Alert != nil {
+		e.Alert(friend, target)
+		return
+	}
+	f, ok := friend.(behavior.Mob)
+	if !ok {
+		return
+	}
+	f.SetTarget(target)
+	if al, ok := friend.(Alerted); ok {
+		al.FriendlyAnger(e.Self)
 	}
 }
 

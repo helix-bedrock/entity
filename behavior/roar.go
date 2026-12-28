@@ -113,6 +113,7 @@ func (g *KnockbackRoar) Tick() {
 	box := sortedBox(sub(b.Min, Vec3{X: r, Y: r, Z: r}), add(b.Max, Vec3{X: r, Y: r, Z: r}))
 	p := g.m.Pos()
 	g.near = g.world.Entities(g.near[:0], g.m.ID(), box)
+	defer clear(g.near) // drop the entities so removed ones are not kept alive
 	for _, e := range g.near {
 		if !e.IsMob() || !g.pass(g.cfg.KnockbackFilters, e) {
 			continue

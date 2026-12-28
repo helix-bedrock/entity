@@ -60,14 +60,14 @@ func newSquidBase(w World, s Squid) squidBase {
 	return squidBase{base: base{mob: s, world: w}, sq: s}
 }
 
-// nextBool is BDS's code.
+// nextBool is a coin flip on the mob's random, as BDS draws it.
 func nextBool(r Random) bool { return r.NextInt(nextBoolRange) >= nextBoolBit }
 
 // swimRange is the squid's depth range: from 5 to 1.5 blocks
 // under the first non-water block above it, kept above the top solid block.
 func swimRange(w World, p Vec3) (lo, hi float32) {
 	b := blockOf(p)
-	top := float32(w.AboveTopSolid(b.X, b.Z))
+	top := float32(w.AboveTopSolidAt(b))
 	y := b.Y
 	for y < w.MaxHeight() && w.Block(Pos{X: b.X, Y: y, Z: b.Z}).Material == path.MaterialWater {
 		y++

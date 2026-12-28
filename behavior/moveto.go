@@ -1,8 +1,6 @@
 package behavior
 
 import (
-	"cmp"
-
 	"github.com/helix-bedrock/entity/goal"
 	"github.com/helix-bedrock/entity/path"
 )
@@ -63,10 +61,13 @@ type moveToHooks interface {
 // moveTo is BaseMoveToGoal: walk to a target block and stay there.
 type moveTo struct {
 	base
-	cfg      MoveToConfig
-	radius2  float32
-	interval int32
-	hooks    moveToHooks
+	cfg     MoveToConfig
+	radius2 float32
+	// endSlack2 is how far the path followed may end from the target,
+	// squared (slot 21); it is radius2 unless the goal aims past its target.
+	endSlack2 float32
+	interval  int32
+	hooks     moveToHooks
 	// tries counts ticks spent walking, stay ticks spent at the target.
 	tries, stay int32
 	nextStart   int32
@@ -89,7 +90,7 @@ type moveTo struct {
 // init sets up the base for a goal whose virtuals are h.
 func (g *moveTo) init(w World, m Mob, c MoveToConfig, flags goal.Flags, h moveToHooks) {
 	*g = moveTo{base: base{mob: m, world: w, flags: flags}, cfg: c, radius2: c.GoalRadius * c.GoalRadius,
-		interval: moveToInterval, hooks: h, offset: Vec3{Y: 1}, repath: moveToRepath, restTime: moveToCooldown * ticksPerSecond, maxStay: moveToMaxStay}
+		endSlack2: c.GoalRadius * c.GoalRadius, interval: moveToInterval, hooks: h, offset: Vec3{Y: 1}, repath: moveToRepath, restTime: moveToCooldown * ticksPerSecond, maxStay: moveToMaxStay}
 }
 
 // canStart is the base canUse without
@@ -115,7 +116,7 @@ func (g *moveTo) canStart() bool {
 // keep is BaseMoveToBlockGoal's canContinue.
 func (g *moveTo) keep() bool {
 	if n := g.mob.Nav(); n != nil {
-		if end, ok := n.PathEnd(); ok && dist2(vecOf(end), g.targetPos()) > g.radius2 {
+		if end, ok := n.PathEnd(); ok && dist2(vecOf(end), g.targetPos()) > g.endSlack2 {
 			return false
 		}
 	}
@@ -315,10 +316,7 @@ func (g *MoveToLiquid) find() bool {
 	return false
 }
 
-// byDist orders search hits nearest first.
-func byDist(a, b blockHit) int { return cmp.Compare(a.dist, b.dist) }
-
-// nearerHit is byDist as a less function.
+// nearerHit orders search hits nearest first.
 func nearerHit(a, b blockHit) bool { return a.dist < b.dist }
 
 // MoveToLand is MoveToLandGoal: a mob in water walks to solid ground with
@@ -329,6 +327,8 @@ type MoveToLand struct{ moveTo }
 func NewMoveToLand(w World, m Mob, c MoveToConfig) *MoveToLand {
 	g := &MoveToLand{}
 	g.init(w, m, c, flagsMoveLook, g)
+	slack := c.GoalRadius + landAimPast + landEndSlack
+	g.endSlack2 = slack * slack
 	return g
 }
 
@@ -347,7 +347,17 @@ func (g *MoveToLand) valid(p Pos) bool {
 const (
 	landAimCentre = 0.5
 	landAimPast   = 2
+	// landEndSlack is how much farther than the goal radius and landAimPast
+	// the path may end from the block.
+	landEndSlack = 1
 )
+
+// reachable is the goal's path check: only a complete path counts, however far
+// its last node is from the point.
+func (g *MoveToLand) reachable(p Pos) bool {
+	n := g.mob.Nav()
+	return n != nil && n.PathReaches(add(vecOf(p), g.offset))
+}
 
 // moveToBlock is the goal's moveMobToBlock.
 func (g *MoveToLand) moveToBlock() {

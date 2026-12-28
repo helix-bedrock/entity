@@ -56,7 +56,7 @@ func (g *Stroll) CanUse() bool {
 	if g.mob.Vehicle() != NoID {
 		return g.no("riding")
 	}
-	// The interval roll draws from BDS's code.
+	// The interval roll draws from the mob's random.
 	if g.cfg.Interval != 0 && g.world.Random().NextInt(g.cfg.Interval) != 0 {
 		return g.no("random interval failed")
 	}

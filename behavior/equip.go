@@ -245,10 +245,11 @@ type Barter struct {
 	dist []near
 }
 
-// NewBarter makes the goal. It has no JSON fields and no control flags
-// unless the JSON gives some.
+// NewBarter makes the goal. It has no JSON fields. It holds the move and look
+// controls, so a running admire_item of a better priority keeps it waiting
+// until the admiring is over.
 func NewBarter(w World, m Barterer) *Barter {
-	return &Barter{base: base{mob: m, world: w}, m: m}
+	return &Barter{base: base{mob: m, world: w, flags: flagsMoveLook}, m: m}
 }
 
 // CanUse implements goal.Goal: an item to barter with and not

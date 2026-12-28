@@ -5,6 +5,7 @@ import (
 
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/definition"
+	"github.com/helix-bedrock/helix-data/sinetable"
 )
 
 // PushMode is how a pushable_by_entity preset moves the mob (1.26.60
@@ -151,9 +152,11 @@ type PushWorld interface {
 	IsMinecart(a behavior.Actor) bool
 	// OnGround reports that the actor stands on the ground.
 	OnGround(a behavior.Actor) bool
-	// Velocity and SetVelocity are an actor's motion. The ball mode reads
-	// the pusher's motion from a component that was not identified; the
-	// velocity stands in.
+	// Moved is how far the actor moved in its last tick: its position minus
+	// where it was before. The ball mode kicks by it, not by the velocity,
+	// which a server does not have for a player.
+	Moved(a behavior.Actor) behavior.Vec3
+	// Velocity and SetVelocity are an actor's motion.
 	Velocity(a behavior.Actor) behavior.Vec3
 	SetVelocity(a behavior.Actor, v behavior.Vec3)
 	// PushedBy gives a the PushedByComponent naming by, as BDS's push
@@ -170,7 +173,7 @@ type PushWorld interface {
 
 // PushActors matches BDS for the ticking mob,
 // whose own component is self (nil when it cannot be pushed). Players are
-// skipped; they push in their own movement. dst is scratch space for the
+// skipped: the engine calls PushedBy for each one near. dst is scratch space for the
 // actor query and is returned for reuse.
 func PushActors(env *Env, self *PushableByEntity, w PushWorld, dst []behavior.Actor) []behavior.Actor {
 	if env.Self == nil || env.World == nil || w == nil {
@@ -217,17 +220,25 @@ func PushActors(env *Env, self *PushableByEntity, w PushWorld, dst []behavior.Ac
 	return dst
 }
 
-// PushedBy pushes the mob self away from an actor whose own pushActors
-// runs outside this package, a player's: the same push PushActors gives
-// each actor it finds, self only (a player is never pushed back by it).
-// env is the pushed mob's. The engine checks that the boxes are within
+// PushedBy pushes the mob self away from a player, twice as BDS does and as
+// two mobs push each other: once for the player that finds the mob near it,
+// once for the mob that finds the player. The player's own client moves it,
+// so nothing pushes it back. env is the pushed mob's. The engine checks that the boxes are within
 // reach.
 func (p *PushableByEntity) PushedBy(env *Env, w PushWorld, self, by behavior.Actor) {
 	if p == nil || env == nil || w == nil || self == nil || by == nil {
 		return
 	}
 	p.push(env, w, self, by, true)
+	player := w.PushableByEntity(by)
+	if player == nil {
+		player = plainPushable
+	}
+	player.push(env, w, by, self, false)
 }
+
+// plainPushable is the component of an actor the engine keeps none for, a player: no presets.
+var plainPushable = NewPushableByEntity(DefaultPushableByEntity())
 
 // skipPush is 1.26.60 without its first check (a level
 // virtual, believed to be the client side test): either rides, or one
@@ -326,12 +337,19 @@ func (p *PushableByEntity) vectors(w PushWorld, pre PushPreset, a, b behavior.Ac
 	return
 }
 
+// Factors that turn a heading into a sine table index. BDS multiplies in two
+// float32 steps, so the rounding of both counts.
+const (
+	degreeToRadian = 0.017453292
+	radianToSine   = 10430.378
+)
+
 // minecarts is the minecart against minecart push: lined-up carts share
 // their speed, others do not push. nx, nz is the unit push direction.
 func (p *PushableByEntity) minecarts(w PushWorld, a, b behavior.Actor, nx, nz, x, z float32) (va, vb behavior.Vec3) {
 	// BDS reads the heading from its sine table.
-	i := float32(float64(a.BodyYaw())*math.Pi/180) * 10430.378
-	cos, sin := tableSin(int32(i+16384)), tableSin(int32(i))
+	i := float32(a.BodyYaw()*degreeToRadian) * radianToSine
+	cos, sin := sinetable.At(i+sinetable.Quarter), sinetable.At(i)
 	if l := float32(math.Sqrt(float64(cos*cos + sin*sin))); l >= 1e-4 {
 		cos, sin = cos/l, sin/l
 	} else {
@@ -348,11 +366,11 @@ func (p *PushableByEntity) minecarts(w PushWorld, a, b behavior.Actor, nx, nz, x
 	return behavior.Vec3{X: ax - x, Z: az - z}, behavior.Vec3{X: ax + x, Z: az + z}
 }
 
-// ball is the sulfur cube's kick: the pusher's speed sets the kick, which
+// ball is the sulfur cube's kick: how far the pusher moved in its last tick sets the kick, which
 // sends the mob straight away from the pusher, up too when it is on the
 // ground, and the pusher back. l is the distance between the two.
 func (p *PushableByEntity) ball(w PushWorld, pre PushPreset, a, b behavior.Actor, dx, dz, l float32) (va, vb behavior.Vec3) {
-	s := w.Velocity(b)
+	s := w.Moved(b)
 	speed := float32(math.Sqrt(float64(s.X*s.X+s.Y*s.Y+s.Z*s.Z))) * pre.KickSpeedScale
 	kick := min(max(speed, pre.MinKickSpeed), pre.MaxKickSpeed)
 	var nx, nz float32
@@ -365,11 +383,6 @@ func (p *PushableByEntity) ball(w PushWorld, pre PushPreset, a, b behavior.Actor
 	}
 	ks, ko := kick*pre.ScaleSelf, kick*pre.ScaleOther
 	return behavior.Vec3{X: -nx * ks, Y: up * ks, Z: -nz * ks}, behavior.Vec3{X: nx * ko, Z: nz * ko}
-}
-
-// tableSin is mce::Math's sine table lookup: 65536 steps per turn.
-func tableSin(i int32) float32 {
-	return float32(math.Sin(float64(uint16(i)) * 2 * math.Pi / 65536))
 }
 
 // intersects matches BDS: the boxes overlap with some volume.

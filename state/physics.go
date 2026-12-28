@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/helix-bedrock/entity/behavior"
+	"github.com/helix-bedrock/entity/componentname"
 	"github.com/helix-bedrock/entity/move"
 	"github.com/helix-bedrock/entity/physics"
 )
@@ -16,13 +17,16 @@ const (
 	FlagLeashed                       = 30
 	FlagWASDControlled                = 44
 	FlagCanPowerJump                  = 45
+	FlagCanDash                       = 46
 	FlagHasCollision                  = 48
 	FlagHasGravity                    = 49
 	FlagPushTowardsClosestSpace       = 109
 	FlagBodyRotationBlocked           = 118
 	FlagBodyRotationAxisAligned       = 120
 	FlagCollidable                    = 121
+	FlagWASDFreeCameraControlled      = 122
 	FlagBodyRotationAlwaysFollowsHead = 124
+	FlagCanUseVerticalMovementAction  = 125
 	FlagRotationLockedToVehicle       = 126
 	FlagUsesLegacyFriction            = 127
 	FlagUsesUniformAirDrag            = 128
@@ -35,26 +39,34 @@ const (
 // was not read from BDS's component code.
 func PhysicsFlagComponents() map[string]int {
 	return map[string]int{
-		"minecraft:can_climb":      FlagCanClimb,
-		"minecraft:can_fly":        behavior.FlagCanFly,
-		"minecraft:can_power_jump": FlagCanPowerJump,
+		componentname.CanClimb:     FlagCanClimb,
+		componentname.CanFly:       behavior.FlagCanFly,
+		componentname.CanPowerJump: FlagCanPowerJump,
 		// minecraft:input_ground_controlled: flag 44 on add, off on remove (BDS 1.26.60
 		// WASDControlledDefinition). The rider's client steers only a
 		// mob with it.
-		"minecraft:input_ground_controlled":           FlagWASDControlled,
-		"minecraft:is_collidable":                     FlagCollidable,
-		"minecraft:body_rotation_blocked":             FlagBodyRotationBlocked,
-		"minecraft:rotation_axis_aligned":             FlagBodyRotationAxisAligned,
-		"minecraft:body_rotation_always_follows_head": FlagBodyRotationAlwaysFollowsHead,
-		"minecraft:rotation_locked_to_vehicle":        FlagRotationLockedToVehicle,
-		"minecraft:uses_legacy_friction":              FlagUsesLegacyFriction,
-		"minecraft:uses_uniform_air_drag":             FlagUsesUniformAirDrag,
-		"minecraft:not_pickable_from_inside":          FlagNotPickableFromInside,
+		componentname.InputGroundControlled: FlagWASDControlled,
+		// minecraft:dash_action: flag 46 (can dash) on add, off on remove, matching BDS
+		// 1.26.60.
+		componentname.DashAction: FlagCanDash,
+		// minecraft:free_camera_controlled: flag 122, which BDS 1.26.60 names the free camera
+		// control flag. The rider's client steers the mob by its camera only with it.
+		componentname.FreeCameraControlled: FlagWASDFreeCameraControlled,
+		// minecraft:vertical_movement_action: flag 125, which BDS 1.26.60 names the
+		// vertical movement action flag. The rider's client sends jump as up input only with it.
+		componentname.VerticalMovementAction:        FlagCanUseVerticalMovementAction,
+		componentname.IsCollidable:                  FlagCollidable,
+		componentname.BodyRotationBlocked:           FlagBodyRotationBlocked,
+		componentname.RotationAxisAligned:           FlagBodyRotationAxisAligned,
+		componentname.BodyRotationAlwaysFollowsHead: FlagBodyRotationAlwaysFollowsHead,
+		componentname.RotationLockedToVehicle:       FlagRotationLockedToVehicle,
+		componentname.UsesLegacyFriction:            FlagUsesLegacyFriction,
+		componentname.UsesUniformAirDrag:            FlagUsesUniformAirDrag,
+		componentname.NotPickableFromInside:         FlagNotPickableFromInside,
 	}
 }
 
-// PhysicsConfig is minecraft:physics (1.21.3 PhysicsDefinition ctor
-// 0x1405CBF00, initialize 0x1405E6BF0).
+// PhysicsConfig is minecraft:physics (BDS 1.21.3).
 type PhysicsConfig struct {
 	HasGravity, HasCollision, PushTowardsClosestSpace bool
 }
@@ -72,8 +84,7 @@ func (c PhysicsConfig) Apply(m behavior.Mob) {
 	m.SetFlag(FlagPushTowardsClosestSpace, c.PushTowardsClosestSpace)
 }
 
-// CollisionBoxConfig is minecraft:collision_box (1.21.3
-// BDS's code 0x14056F1F0, setHeight 0x14056EC00).
+// CollisionBoxConfig is minecraft:collision_box (BDS 1.21.3).
 type CollisionBoxConfig struct {
 	Width, Height float32
 	// MinSize is the smallest width BDS keeps; a smaller width is raised
@@ -133,8 +144,7 @@ type WaterMovementConfig struct {
 func DefaultWaterMovement() WaterMovementConfig { return WaterMovementConfig{DragFactor: 0.8} }
 
 // VariableMaxAutoStepConfig is minecraft:variable_max_auto_step (1.26.60;
-// 1.21.3 BDS's code
-// 0x140B17AD0).
+// 1.21.3).
 type VariableMaxAutoStepConfig struct {
 	Base, Controlled, JumpPrevented float32
 }
@@ -183,8 +193,7 @@ func DefaultJumpDynamic() JumpDynamicConfig {
 	return JumpDynamicConfig{Regular: j, Fast: j}
 }
 
-// fixedJump makes one jump kind; BDS's fixed kinds are set in 1.21.3
-// BDS's code (0x1405E6C70).
+// fixedJump makes one jump kind; BDS 1.21.3 sets the fixed kinds.
 func fixedJump(distance, height float32, delay int32, anim int8) move.JumpInfo {
 	return move.JumpInfo{DistanceScale: distance, Height: height, Delay: delay, Animation: anim}
 }
@@ -218,8 +227,7 @@ type RailMovementConfig struct {
 	MaxSpeed float32
 }
 
-// DefaultRailMovement is 0.4 (1.21.3 RailMovementDefinition ctor
-// 0x1405CC380; the 1.26.60 default was not read).
+// DefaultRailMovement is 0.4 (1.21.3; the 1.26.60 default was not read).
 func DefaultRailMovement() RailMovementConfig { return RailMovementConfig{MaxSpeed: 0.4} }
 
 // ApplyBody copies the physics-style components the set has into a

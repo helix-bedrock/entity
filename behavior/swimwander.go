@@ -143,8 +143,7 @@ func (g *SwimWander) steer() {
 	p := m.Pos()
 	d := viewVector(m)
 	l := g.cfg.LookAhead
-	left := Vec3{X: swimSideCos*d.X + swimSideSin*d.Z, Z: -swimSideSin*d.X + swimSideCos*d.Z}
-	right := Vec3{X: swimSideCos*d.X - swimSideSin*d.Z, Z: swimSideSin*d.X + swimSideCos*d.Z}
+	left, right := turned(d, swimSideCos, swimSideSin), turned(d, swimSideCos, -swimSideSin)
 	_, hitAhead := w.Clip(p, add(p, scale(d, l)))
 	_, hitLeft := w.Clip(p, add(p, scale(left, l-swimSideShort)))
 	_, hitRight := w.Clip(p, add(p, scale(right, l-swimSideShort)))
@@ -217,7 +216,11 @@ func (g *SwimWander) push(p Vec3) Vec3 {
 // viewVector matches BDS with no partial tick: the direction
 // of last tick's rotation, through BDS's sine table.
 func viewVector(m Mob) Vec3 {
-	pitch, yaw := m.PrevRotation()
+	return viewAlong(m.PrevRotation())
+}
+
+// viewAlong is the direction of a rotation, through BDS's sine table.
+func viewAlong(pitch, yaw float32) Vec3 {
 	a := (yaw*-radPerDeg - math.Pi) * sinScale
 	pc := -tableSin(uint16(int32(pitch*-radPerDeg*sinScale + sinQuarter)))
 	return Vec3{

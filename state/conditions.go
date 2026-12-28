@@ -14,8 +14,7 @@ type DamageCondition struct {
 }
 
 // DefaultDamageCondition is a condition's defaults: 1 damage a tick. The
-// 1.21.3 parser (0x14062A8B0) does
-// not show the default; 1 is Mojang's documented one.
+// 1.21.3 parser does not show the default; 1 is Mojang's documented one.
 func DefaultDamageCondition() DamageCondition { return DamageCondition{DamagePerTick: 1} }
 
 // HurtOnConditionConfig is minecraft:hurt_on_condition.
@@ -26,8 +25,7 @@ type HurtOnConditionConfig struct {
 	FireCauses []int
 }
 
-// DefaultHurtOnCondition is BDS's hurt_on_condition (1.21.3
-// _tickHurtOnConditionComponent 0x14075D230).
+// DefaultHurtOnCondition is BDS's hurt_on_condition (BDS 1.21.3).
 func DefaultHurtOnCondition() HurtOnConditionConfig {
 	return HurtOnConditionConfig{FireCauses: []int{6, 8}}
 }
@@ -69,8 +67,8 @@ func (h *HurtOnCondition) fire(cause int) bool {
 	return false
 }
 
-// flagFireImmune is the actor flag of a fire-immune mob. BDS's test here
-// is a call (160) taken as this flag.
+// flagFireImmune is the actor flag of a fire-immune mob, which hurt_on_condition's fire
+// causes and burns_in_daylight skip, as BDS.
 const flagFireImmune = 50
 
 // BreathableConfig is minecraft:breathable.
@@ -96,10 +94,9 @@ type BreathableConfig struct {
 	BubbleData  int32
 }
 
-// DefaultBreathable is BDS's breathable (1.21.3 BreathableDefinition
-// constructor 0x140550D30: total_supply 15, suffocate_time -20,
-// inhale_time 0, breathes air and lava, generates bubbles; the damage,
-// causes and level event 2015 from _tickBreathableComponent 0x1406C3470).
+// DefaultBreathable is BDS's breathable (1.21.3: total_supply 15,
+// suffocate_time -20, inhale_time 0, breathes air and lava, generates
+// bubbles; the damage, causes and level event 2015 from its tick).
 func DefaultBreathable() BreathableConfig {
 	return BreathableConfig{
 		TotalSupply: 15, SuffocateTime: -20, BreathesAir: true, BreathesLava: true, GeneratesBubbles: true,
@@ -108,9 +105,9 @@ func DefaultBreathable() BreathableConfig {
 }
 
 // Breathable is minecraft:breathable: the air supply (BDS 1.26.60's tick, its
-// medium, its damage source; the definition's numbers from 1.21.3
-// BDS's code 0x14056A060). Players and mobs run the same component, as
-// in BDS: anything that is a [Breather] can.
+// medium, its damage source; the definition's numbers from 1.21.3). Players
+// and mobs run the same component, as in BDS: anything that is a [Breather]
+// can.
 type Breathable struct {
 	cfg    BreathableConfig
 	air    int16
@@ -126,8 +123,7 @@ type Breather interface {
 	Breath(breathe, nonBreathe []string) Medium
 	// HasEffect reports a mob effect by ID.
 	HasEffect(id int) bool
-	// UnderWater reports the breathing point under the water's surface (BDS's code
-	// with water).
+	// UnderWater reports the breathing point under the water's surface.
 	UnderWater() bool
 	// SetFlag sets an actor flag.
 	SetFlag(n int, on bool)
@@ -139,14 +135,14 @@ type Breather interface {
 	Hurt(cause int, amount float32)
 	// SetAirSupply sets the air supply and the maximum (actor data 7 and 42).
 	SetAirSupply(air, maxAir int16)
+	// LevelEventData broadcasts a level event at p with data, to everyone near the entity.
+	LevelEventData(id int32, p behavior.Vec3, data int32)
 }
 
 // BreathWorld is what of the world the breathable component reads.
 type BreathWorld interface {
 	// Random is the level's random.
 	Random() behavior.Random
-	// LevelEvent sends a level event at p.
-	LevelEvent(id int32, p behavior.Vec3, block string)
 }
 
 // NewBreathable makes the component with a full air supply and sets the
@@ -229,9 +225,14 @@ func (b *Breathable) Tick(env *Env, invulnerable bool) {
 
 // TickFor updates the air supply as BDS 1.26.60's tick. An entity that breathes
 // refills its air, at once or over inhale_time. One that does not, in any medium it cannot
-// breathe, loses one air a tick (one in respiration + 1 ticks with Respiration armour), sends
-// bubbles with its head under water, and once its air is down to suffocate_time is hurt for 2,
-// drowning with its head under water and suffocating otherwise, and its air goes back to 0.
+// breathe, sends the bubbles every tick while its head is under water and generates_bubbles
+// is on (level event 2015 with data 8 at the head, for mobs and players alike: the client
+// draws the bubble cloud from it), then loses one air a tick (while it has air left, one in
+// respiration + 1 ticks with Respiration armour), and once its air is down to suffocate_time
+// is hurt for 2, drowning with its head under water and suffocating otherwise, and its air
+// goes back to 0. So a mob drowns, and bubbles, exactly when its breathable settings leave it
+// unable to breathe in water: a creeper (breathes_water off) does, a zombie (breathes_water
+// on) never does.
 // invulnerable is a player in creative or with the invulnerable ability, who always breathes.
 //
 // Not done: BDS keeps the air of an entity that is in a bubble column (a component read at
@@ -263,9 +264,9 @@ func (b *Breathable) TickFor(m Breather, w BreathWorld, invulnerable bool) {
 	} else {
 		n := m.Respiration() + 1
 		if under && b.cfg.GeneratesBubbles {
-			w.LevelEvent(b.cfg.BubbleEvent, m.AttachPos(AttachHead), "")
+			m.LevelEventData(b.cfg.BubbleEvent, m.AttachPos(AttachHead), b.cfg.BubbleData)
 		}
-		if w.Random().NextInt(n) == 0 {
+		if air <= 0 || w.Random().NextInt(n) == 0 {
 			air--
 		}
 		if int32(air) <= b.cfg.SuffocateTime*ticksPerSecond {
@@ -293,10 +294,13 @@ type BurnsInDaylightConfig struct {
 	Seconds int32
 }
 
+// slotHead is the head armour slot, as commands and entity files write it.
+const slotHead = "slot.armor.head"
+
 // DefaultBurnsInDaylight is BDS's burns_in_daylight: the head slot and 8
-// seconds of fire (1.21.3 _tickBurnsInDaylightComponent 0x14015C220).
+// seconds of fire (BDS 1.21.3).
 func DefaultBurnsInDaylight() BurnsInDaylightConfig {
-	return BurnsInDaylightConfig{ProtectionSlot: "slot.armor.head", Seconds: 8}
+	return BurnsInDaylightConfig{ProtectionSlot: slotHead, Seconds: 8}
 }
 
 // BurnsInDaylight is minecraft:burns_in_daylight.
@@ -311,13 +315,14 @@ func (b *BurnsInDaylight) Config() BurnsInDaylightConfig { return b.cfg }
 // SetConfig changes the settings.
 func (b *BurnsInDaylight) SetConfig(c BurnsInDaylightConfig) { b.cfg = c }
 
-// Tick sets the mob on fire in daylight: by day, alive, not fire immune,
-// not in water, rain or powder snow, nothing in the protection slot, and
-// seeing the sky. BDS also tests a call (408) whose meaning was not
-// read, and its day test (a level call, bit 0) is taken as World.IsDay.
+// Tick sets the mob on fire in daylight, matching BDS: by day, alive, not
+// fire immune, not already on fire (so the burn is not topped up each tick:
+// it runs out and is lit again while the mob stays in the sun), not in water,
+// rain or powder snow, nothing in the protection slot, and seeing daylight
+// (the engine's brightness and sky test).
 func (b *BurnsInDaylight) Tick(env *Env) {
 	m := env.Self
-	if !env.World.IsDay() || !m.Alive() || m.Flag(flagFireImmune) || m.InWaterOrRain() {
+	if !env.World.IsDay() || !m.Alive() || m.Flag(flagFireImmune) || m.OnFire() || m.InWaterOrRain() {
 		return
 	}
 	if !m.SlotEmpty(b.cfg.ProtectionSlot) || m.InPowderSnow() || !m.CanSeeDaylight() {

@@ -12,19 +12,24 @@ const (
 	actorEventTreasure = 72  // the dolphin's swim-to-treasure actor event
 )
 
-// The structures a dolphin leads to, nearest first.
+// TreasureStructures are the structures a dolphin leads to; of two equally near ones the first.
+var TreasureStructures = [...]string{structureRuins, structureShipwreck}
+
 const (
-	structureShipwreck = "minecraft:shipwreck"
 	structureRuins     = "minecraft:ruins"
+	structureShipwreck = "minecraft:shipwreck"
 )
 
 // TreasureHunter is the part of the mob find_underwater_treasure needs on
 // top of Mob.
 type TreasureHunter interface {
 	Mob
-	// NearestStructure is the start of the nearest structure of the kind
-	// from p (the dimension's feature search).
-	NearestStructure(kind string, from Pos) (Pos, bool)
+	// SeekTreasure starts looking for the start of the nearest structure of
+	// each of TreasureStructures from p (the dimension's feature search).
+	SeekTreasure(from Pos)
+	// TreasureSites are the structures that search found; done is false
+	// while it still runs.
+	TreasureSites() (at []Pos, done bool)
 	// LootChest is the first chest block entity in b whose loot is not yet
 	// generated.
 	LootChest(b Box) (Pos, bool)
@@ -59,6 +64,7 @@ type FindUnderwaterTreasure struct {
 	m         TreasureHunter
 	cfg       FindUnderwaterTreasureConfig
 	target    Pos
+	seeking   bool // the structures are still being looked for
 	timer     int32
 	travelled int32
 	last      Vec3
@@ -76,7 +82,8 @@ func (g *FindUnderwaterTreasure) CanUse() bool { return g.m.Flag(FlagTreasure) &
 
 // CanContinueToUse implements goal.Goal.
 func (g *FindUnderwaterTreasure) CanContinueToUse() bool {
-	return g.CanUse() && g.target != (Pos{})
+	g.pick()
+	return g.CanUse() && (g.seeking || g.target != (Pos{}))
 }
 
 // CanBeInterrupted implements goal.Goal: the trip cannot be cut short.
@@ -85,21 +92,31 @@ func (g *FindUnderwaterTreasure) CanBeInterrupted() bool { return false }
 // Start implements goal.Goal.
 func (g *FindUnderwaterTreasure) Start() {
 	m := g.m
+	g.target, g.seeking = Pos{}, true
+	m.SeekTreasure(blockOf(m.Pos()))
+	g.timer, g.travelled = treasureCheck, 0
+	g.last = m.Pos()
+	g.stuck, g.total = 0, 0
+	g.pick()
+}
+
+// pick sets the target once the structures are known: the nearest one, or a
+// loot chest close by when that structure is in reach of the chest search.
+func (g *FindUnderwaterTreasure) pick() {
+	if !g.seeking {
+		return
+	}
+	m := g.m
+	sites, done := m.TreasureSites()
+	if !done {
+		return
+	}
+	g.seeking = false
 	from := blockOf(m.Pos())
-	wreck, okW := m.NearestStructure(structureShipwreck, from)
-	ruin, okR := m.NearestStructure(structureRuins, from)
-	switch {
-	case okW && okR:
-		g.target = ruin
-		if blockDist2(from, wreck) < blockDist2(from, ruin) {
-			g.target = wreck
+	for i, at := range sites {
+		if i == 0 || blockDist2(from, at) < blockDist2(from, g.target) {
+			g.target = at
 		}
-	case okW:
-		g.target = wreck
-	case okR:
-		g.target = ruin
-	default:
-		g.target = Pos{}
 	}
 	r := float32(g.cfg.SearchRange)
 	b := m.Box()
@@ -110,9 +127,6 @@ func (g *FindUnderwaterTreasure) Start() {
 	if (g.target.X != 0 || g.target.Y != 0) && okC && blockDist2(from, g.target) < int64(g.cfg.SearchRange)*int64(g.cfg.SearchRange) {
 		g.target = chest
 	}
-	g.timer, g.travelled = treasureCheck, 0
-	g.last = m.Pos()
-	g.stuck, g.total = 0, 0
 	if n := m.Nav(); n != nil && g.target != (Pos{}) && !n.Done() {
 		n.Stop()
 	}
@@ -120,7 +134,7 @@ func (g *FindUnderwaterTreasure) Start() {
 
 // Stop implements goal.Goal.
 func (g *FindUnderwaterTreasure) Stop() {
-	g.target = Pos{}
+	g.target, g.seeking = Pos{}, false
 	g.m.ResetTreasureTimer()
 	g.m.SetFlag(FlagTreasure, false)
 }

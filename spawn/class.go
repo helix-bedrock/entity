@@ -5,6 +5,8 @@ import (
 
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/path"
+
+	"github.com/helix-bedrock/helix-data/entityname"
 )
 
 // class is the BDS actor class a mob is made from, which decides its own
@@ -40,62 +42,66 @@ const (
 	classZeroWalkDark
 	// classAxolotl is an Animal whose walk target is 0.
 	classAxolotl
+	// classShulker only needs its block free of other shulkers.
+	classShulker
 )
 
 // classOf maps identifiers to their class, from BDS's ActorFactory. Mobs
 // not listed are plain Mobs.
 func classOf(id string) class {
 	switch id {
-	case "minecraft:zombie", "minecraft:husk", "minecraft:drowned", "minecraft:zombie_villager",
-		"minecraft:zombie_villager_v2", "minecraft:skeleton", "minecraft:stray",
-		"minecraft:wither_skeleton", "minecraft:bogged", "minecraft:parched", "minecraft:spider",
-		"minecraft:cave_spider", "minecraft:creeper", "minecraft:enderman", "minecraft:witch",
-		"minecraft:breeze", "minecraft:zoglin", "minecraft:evocation_illager", "minecraft:vex",
-		"minecraft:ravager", "minecraft:wither", "minecraft:ender_dragon":
+	case entityname.Zombie, entityname.Husk, entityname.Drowned, entityname.ZombieVillager,
+		entityname.ZombieVillagerV2, entityname.Skeleton, entityname.Stray,
+		entityname.WitherSkeleton, entityname.Bogged, entityname.Parched, entityname.Spider,
+		entityname.CaveSpider, entityname.Creeper, entityname.Enderman, entityname.Witch,
+		entityname.Breeze, entityname.Zoglin, entityname.EvocationIllager, entityname.Vex,
+		entityname.Ravager, entityname.Wither, entityname.EnderDragon, entityname.Frostbite:
 		return classMonster
-	case "minecraft:vindicator":
+	case entityname.Vindicator:
 		return classZeroWalkMonster
-	case "minecraft:piglin", "minecraft:piglin_brute", "minecraft:blaze":
+	case entityname.Piglin, entityname.PiglinBrute, entityname.Blaze:
 		return classDarkMonster
-	case "minecraft:ghast", "minecraft:pillager":
+	case entityname.Ghast, entityname.Pillager:
 		return classZeroWalkDark
-	case "minecraft:guardian", "minecraft:elder_guardian":
+	case entityname.Guardian, entityname.ElderGuardian:
 		return classGuardian
-	case "minecraft:zombie_pigman":
+	case entityname.ZombiePigman:
 		return classPigZombie
-	case "minecraft:slime":
+	case entityname.Slime:
 		return classSlime
-	case "minecraft:magma_cube":
+	case entityname.MagmaCube:
 		return classMagmaCube
-	case "minecraft:silverfish":
+	case entityname.Silverfish:
 		return classSilverfish
-	case "minecraft:endermite":
+	case entityname.Endermite:
 		return classEndermite
-	case "minecraft:phantom":
+	case entityname.Phantom:
 		return classPhantom
-	case "minecraft:warden", "minecraft:creaking", "minecraft:sulfur_cube":
+	case entityname.Warden, entityname.Creaking, entityname.SulfurCube:
 		return classAlways
-	case "minecraft:mooshroom":
+	case entityname.Mooshroom:
 		return classMushroomCow
-	case "minecraft:strider":
+	case entityname.Strider:
 		return classStrider
-	case "minecraft:parrot":
+	case entityname.Parrot:
 		return classParrot
-	case "minecraft:turtle":
+	case entityname.Turtle:
 		return classTurtle
-	case "minecraft:cow", "minecraft:chicken", "minecraft:pig", "minecraft:sheep", "minecraft:wolf",
-		"minecraft:rabbit", "minecraft:ocelot", "minecraft:cat", "minecraft:llama",
-		"minecraft:trader_llama", "minecraft:polar_bear", "minecraft:panda", "minecraft:bee",
-		"minecraft:goat", "minecraft:camel", "minecraft:camel_husk", "minecraft:sniffer",
-		"minecraft:armadillo", "minecraft:horse", "minecraft:donkey", "minecraft:mule",
-		"minecraft:skeleton_horse", "minecraft:zombie_horse", "minecraft:fox", "minecraft:frog",
-		"minecraft:happy_ghast":
+	case entityname.Cow, entityname.Chicken, entityname.Pig, entityname.Sheep, entityname.Wolf,
+		entityname.Rabbit, entityname.Ocelot, entityname.Cat, entityname.Llama,
+		entityname.TraderLlama, entityname.PolarBear, entityname.Panda, entityname.Bee,
+		entityname.Goat, entityname.Camel, entityname.CamelHusk, entityname.Sniffer,
+		entityname.Armadillo, entityname.Horse, entityname.Donkey, entityname.Mule,
+		entityname.SkeletonHorse, entityname.ZombieHorse, entityname.Fox, entityname.Frog,
+		entityname.HappyGhast:
 		return classAnimal
-	case "minecraft:axolotl":
+	case entityname.Axolotl:
 		return classAxolotl
-	case "minecraft:dolphin", "minecraft:salmon", "minecraft:pufferfish", "minecraft:cod",
-		"minecraft:tropicalfish", "minecraft:tadpole", "minecraft:squid", "minecraft:glow_squid",
-		"minecraft:nautilus", "minecraft:zombie_nautilus":
+	case entityname.Shulker:
+		return classShulker
+	case entityname.Dolphin, entityname.Salmon, entityname.Pufferfish, entityname.Cod,
+		entityname.Tropicalfish, entityname.Tadpole, entityname.Squid, entityname.GlowSquid,
+		entityname.Nautilus, entityname.ZombieNautilus:
 		return classWater
 	}
 	return classMob
@@ -108,57 +114,121 @@ func floorPos(v path.Vec3) path.Pos {
 func below(p path.Pos) path.Pos { return path.Pos{X: p.X, Y: p.Y - 1, Z: p.Z} }
 
 // CheckSpawnRules is the mob's own spawn check (its overrides),
-// which BDS also runs for a monster spawner's mobs: BDS's code
-// asks it of every mob spawned with its natural spawn flag set, and the spawner's flag
-// changes nothing in Mob's or Monster's (darkness first) checks.
+// which BDS also runs for a monster spawner's mobs: BDS asks it of every mob
+// spawned with its natural spawn flag set, and the spawner's flag changes
+// nothing in the mob's or monster's (darkness first) checks. A phantom of a monster
+// spawner needs nobody without sleep, and a slime of one comes half as often as the moon
+// is bright.
 func CheckSpawnRules(w World, lv *Level, r Rand, typ string, m Mob) bool {
-	return checkSpawn(w, lv, r, typ, m)
+	switch c := classOf(typ); c {
+	case classPhantom:
+		return monsterWhy(w, lv, typ, c, m) == Spawned
+	case classSlime:
+		if slimeThinned(lv, r) || moon[moonPhase(lv.DayTime)] <= r.Float() || r.Float() >= spawnerSlimeChance {
+			return false
+		}
+		return mobWhy(w, lv, typ, m) == Spawned
+	}
+	return checkWhy(w, lv, r, typ, m) == Spawned
 }
 
-// checkSpawn is the mob's own natural spawn check, run before it is added.
-func checkSpawn(w World, lv *Level, r Rand, typ string, m Mob) bool {
+// checkWhy is checkSpawn with the check that refused: Spawned when the mob may spawn, else
+// the failing check's outcome. It makes the same checks and random draws as BDS, in its
+// order.
+func checkWhy(w World, lv *Level, r Rand, typ string, m Mob) Outcome {
 	c := classOf(typ)
 	switch c {
 	case classAlways:
-		return true
+		return Spawned
+	case classShulker:
+		if s, ok := m.(ShulkerMob); ok && s.ShulkerBlocked() {
+			return FailNoSpace
+		}
+		return Spawned
 	case classWater:
-		return waterCheck(w, r, m)
+		return pass(waterCheck(w, r, m), FailLiquid)
 	case classGuardian:
 		if r.Int(20) == 0 {
-			return true
+			return Spawned
 		}
-		// BDS asks whether the position sees the sky.
-		sky, _ := w.Light(floorPos(m.Pos()))
-		return sky < 15
+		return pass(!openWater(w, floorPos(m.Pos())), FailBright)
 	case classPigZombie:
-		return w.EntitiesIn(m.Box()) == 0
+		return pass(w.EntitiesIn(m.Box()) == 0, FailNoSpace)
 	case classMushroomCow:
 		p := feet(m)
-		return w.Block(below(p)).Flags&FlagMycelium != 0 && mobCheck(w, lv, typ, m)
+		if w.Block(below(p)).Flags&FlagMycelium == 0 {
+			return FailWrongBlock
+		}
+		return mobWhy(w, lv, typ, m)
 	case classPhantom:
-		// Phantoms come from insomnia, not from the natural spawner.
-		return false
+		return haunt(w, lv, r, typ, m)
+	case classSlime:
+		if slimeThinned(lv, r) {
+			return FailSlime
+		}
+		return mobWhy(w, lv, typ, m)
 	case classSilverfish:
 		if _, near := w.NearestPlayer(m.Pos(), 5); near {
-			return false
+			return FailTooClose
 		}
-		return mobCheck(w, lv, typ, m)
+		return mobWhy(w, lv, typ, m)
 	case classEndermite:
-		if !darkEnough(w, lv, c, m) || !mobCheck(w, lv, typ, m) {
-			return false
+		if !darkEnough(w, lv, c, m) {
+			return FailBright
+		}
+		if o := mobWhy(w, lv, typ, m); o != Spawned {
+			return o
 		}
 		_, near := w.NearestPlayer(m.Pos(), 5)
-		return !near
+		return pass(!near, FailTooClose)
 	}
-	if !darkEnough(w, lv, c, m) {
+	return monsterWhy(w, lv, typ, c, m)
+}
+
+// openWater is BDS's test for the sky above a spot in water: above the sea the spot itself must
+// see the sky, below it the column at sea level must, with the sea's top block a liquid.
+func openWater(w World, p path.Pos) bool {
+	sea := w.SeaLevel()
+	if p.Y >= sea {
+		return w.SeesSky(p)
+	}
+	top := path.Pos{X: p.X, Y: sea - 1, Z: p.Z}
+	if !w.SeesSky(path.Pos{X: p.X, Y: sea, Z: p.Z}) {
 		return false
 	}
-	return mobCheck(w, lv, typ, m)
+	m := w.Block(top).Material
+	return top.Y <= p.Y || m == MaterialWater || m == MaterialLava
+}
+
+// flatSlimeOdds is the one in how many slimes a flat world lets live.
+const flatSlimeOdds = 4
+
+// spawnerSlimeChance is the chance a monster spawner's slime has on top of the moon's.
+const spawnerSlimeChance = 0.5
+
+// slimeThinned reports whether a slime is refused because the world is flat: such a world lies
+// low enough for every slime chunk to spawn them, so it keeps one in flatSlimeOdds.
+func slimeThinned(lv *Level, r Rand) bool { return lv.Flat && r.Int(flatSlimeOdds) != 1 }
+
+// monsterWhy is the darkness a monster needs, then the check of every mob.
+func monsterWhy(w World, lv *Level, typ string, c class, m Mob) Outcome {
+	if !darkEnough(w, lv, c, m) {
+		return FailBright
+	}
+	return mobWhy(w, lv, typ, m)
+}
+
+// pass is Spawned when ok, else fail.
+func pass(ok bool, fail Outcome) Outcome {
+	if ok {
+		return Spawned
+	}
+	return fail
 }
 
 func isMonster(c class) bool {
 	switch c {
-	case classMonster, classDarkMonster, classZeroWalkMonster, classZeroWalkDark, classMagmaCube, classEndermite:
+	case classMonster, classDarkMonster, classZeroWalkMonster, classZeroWalkDark, classMagmaCube, classEndermite, classPhantom:
 		return true
 	}
 	return false
@@ -173,7 +243,8 @@ func darkEnough(w World, lv *Level, c class, m Mob) bool {
 		return true
 	}
 	p := floorPos(m.Pos())
-	if _, block := w.Light(p); block > 0 {
+	// The Nether, lit by its lava, asks only how bright it is.
+	if _, block := w.Light(p); block > 0 && lv.Dimension != Nether {
 		return false
 	}
 	raw := rawBrightness(w, p, lv.SkyDarken)
@@ -191,18 +262,19 @@ func feet(m Mob) path.Pos {
 	return floorPos(v)
 }
 
-// mobCheck matches BDS.
-func mobCheck(w World, lv *Level, typ string, m Mob) bool {
+// mobWhy is BDS's Mob spawn check, with the check that refused: Spawned, FailNoSpace, FailWrongBlock or
+// FailMobCheck.
+func mobWhy(w World, lv *Level, typ string, m Mob) Outcome {
 	p := feet(m)
-	if solidIn(w, m.Box()) && w.EntitiesIn(m.Box()) > 0 {
-		return false
+	if solidIn(w, m.Box()) && m.Obstructed() {
+		return FailNoSpace
 	}
 	if !m.FireImmune() {
 		if f := w.Block(below(p)).Flags; f&(FlagMagma|FlagCampfire) != 0 {
-			return false
+			return FailWrongBlock
 		}
 	}
-	return walkTarget(w, lv, typ, m, p) >= 0
+	return pass(walkTarget(w, lv, typ, m, p) >= 0, FailMobCheck)
 }
 
 // walkWorld is the spawner's world as the walk target scores read it.

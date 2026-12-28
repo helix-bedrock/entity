@@ -42,8 +42,27 @@ type Hopper struct {
 	JumpTicks int32
 	// SpeedModifier is the navigation speed modifier the jump sets.
 	SpeedModifier float32
-	// Animation is the jump animation the last jump asked for.
+	// SpeedSet is set whenever the control sets SpeedModifier: the host passes it to
+	// navigation, whose path speed it replaces (as BDS), and clears the flag.
+	SpeedSet bool
+	// takeOff marks the jump request the hop's take-off made: the jump control passes it
+	// on without turning it into a take-off jump, so the jump keeps the hop's kind.
+	takeOff bool
+	// Animation is how many ticks the last jump's animation takes, 0 once it is over: clients
+	// are sent it as the mob's jump duration.
 	Animation int8
+	// animated is how many of those ticks have passed.
+	animated int8
+}
+
+// TickAnimation counts a jump's animation, every tick after the controls: it is over on the tick
+// after its last.
+func (h *Hopper) TickAnimation() {
+	if h.animated < h.Animation {
+		h.animated++
+		return
+	}
+	h.Animation, h.animated = 0, 0
 }
 
 // doJump starts a jump of the current type. Like BDS, it sets the speed
@@ -52,14 +71,21 @@ func (h *Hopper) doJump(d *Dynamic, c *Control) {
 	in := d.info()
 	h.SpeedModifier = in.DistanceScale * 1.5
 	c.Speed = h.SpeedModifier
+	h.SpeedSet = true
 	if !d.NoAnimation {
-		h.Animation = in.Animation
+		h.Animation, h.animated = in.Animation, 0
 	}
 }
 
 // TickJump is the dynamic jump control's tick: a requested jump becomes a
 // jump of the take-off type.
 func TickJump(b *Body, c *Control, d *Dynamic, h *Hopper) {
+	if h.takeOff {
+		// As BDS, the hop sets the mob's jumping state directly; only other jump
+		// requests (a goal's) become take-off jumps.
+		h.takeOff = false
+		return
+	}
 	if b.Jump != nil && b.Jump.Jumping {
 		d.Type = JumpTake
 		h.doJump(d, c)
@@ -98,11 +124,16 @@ func Hop(b *Body, c *Control, d *Dynamic, h *Hopper, pathActive bool, next Vec3)
 			h.JumpTicks = 0
 			h.IsJumping = true
 			h.doJump(d, c)
+			// The take-off asks the jump control for the jump; without it the mob slid
+			// along the ground at the hop's speed.
+			b.Jump.Jumping = true
+			h.takeOff = true
 		}
 	}
 	if b.OnGround && !h.IsJumping {
 		c.Speed = 0
 		h.SpeedModifier = 0
+		h.SpeedSet = true
 	}
 	if b.Flags.Has(FlagHasGravity) {
 		b.LocalMove.Z = 0

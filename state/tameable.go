@@ -17,17 +17,14 @@ type TameableConfig struct {
 }
 
 // DefaultTameable is BDS's tameable with a probability of 1. The 1.21.3
-// schema (0x14062E080) reads the default
-// from a data constant that was not read; 1 is Mojang's documented
-// default. The event numbers are from _attemptToTame 0x140623CA0 and
-// _becomeTame 0x140623EE0.
+// schema reads the default from a data constant that was not read; 1 is
+// Mojang's documented default. The event numbers are from 1.21.3's taming.
 func DefaultTameable() TameableConfig {
 	return TameableConfig{Probability: 1, FailEvent: EventTameFail, SuccessEvent: EventTameSuccess}
 }
 
 // Tameable is minecraft:tameable: a player tames the mob with a tame item
-// (1.21.3 TameableComponent: _canTame 0x140624750, _attemptToTame
-// 0x140623CA0, _becomeTame 0x140623EE0).
+// (BDS 1.21.3).
 type Tameable struct{ cfg TameableConfig }
 
 // NewTameable makes the component.
@@ -52,7 +49,7 @@ func (t *Tameable) Feed(env *Env, player behavior.Actor, h Hand) int {
 	if i < 0 {
 		return -1
 	}
-	if env.World.Random().NextFloat() >= t.cfg.Probability {
+	if env.World.Random().NextFloat() >= t.cfg.Probability || env.CanTame != nil && !env.CanTame(player) {
 		m.ActorEvent(t.cfg.FailEvent)
 		return i
 	}
@@ -102,7 +99,7 @@ type TamemountConfig struct {
 
 // DefaultTamemount is BDS's tamemount (1.26.60 schema:
 // min_temper 0, max_temper 100, attempt_temper_mod 5; the 60-tick ride
-// from 1.21.3 BDS's code 0x1405E6A70).
+// from 1.21.3).
 func DefaultTamemount() TamemountConfig {
 	return TamemountConfig{
 		MaxTemper: 100, AttemptTemperMod: 5, RideTicks: 60,
@@ -111,9 +108,7 @@ func DefaultTamemount() TamemountConfig {
 }
 
 // Tamemount is minecraft:tamemount: a mount tamed by riding it until its
-// temper gives in (1.21.3 tickMountTamingComponent 0x140181F00,
-// BDS's code 0x1405E3470, _feedItem 0x1405D3940,
-// tameToPlayer 0x1405ED540).
+// temper gives in (BDS 1.21.3).
 type Tamemount struct {
 	cfg     TamemountConfig
 	temper  int32
@@ -138,6 +133,9 @@ func (t *Tamemount) SetConfig(c TamemountConfig) { t.cfg = c }
 
 // Temper is the current temper.
 func (t *Tamemount) Temper() int32 { return t.temper }
+
+// SetTemper sets the current temper.
+func (t *Tamemount) SetTemper(v int32) { t.temper = v }
 
 // Tick counts a player's ride on an untamed mount. After RideTicks a draw
 // between min and max temper at or above the temper throws the rider and

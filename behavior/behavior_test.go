@@ -129,6 +129,7 @@ func (n *fakeNav) Held() bool                      { return n.moves != 0 }
 func (n *fakeNav) PathStart() (Pos, bool)          { return Pos{}, n.moves != 0 }
 func (n *fakeNav) SetEndOffset(Vec3)               {}
 func (n *fakeNav) SetLastNodeReach(float32)        {}
+func (n *fakeNav) PathReaches(Vec3) bool           { return true }
 func (n *fakeNav) PathToPoint(p Vec3) (Pos, bool) {
 	return blockOf(p), true
 }
@@ -244,6 +245,32 @@ func TestAvoidFleesAndEscapes(t *testing.T) {
 	}
 }
 
+// groupMob is a mob in a group of a size.
+type groupMob struct {
+	*fakeMob
+	size int32
+}
+
+func (groupMob) Strength() (int32, bool) { return 0, false }
+func (m groupMob) GroupSize() int32      { return m.size }
+
+func TestAvoidOutnumbered(t *testing.T) {
+	for _, c := range []struct {
+		mine, theirs int32
+		flees        bool
+	}{{4, 1, false}, {2, 2, false}, {1, 3, true}} {
+		w := &flatWorld{r: &seqRandom{ints: []int32{20, 10, 3}}}
+		m := groupMob{newMob(w, 1, Vec3{X: 0.5, Y: 64, Z: 0.5}, "minecraft:piglin"), c.mine}
+		h := groupMob{newMob(w, 2, Vec3{X: -1.5, Y: 64, Z: 0.5}, "minecraft:hoglin"), c.theirs}
+		w.entities = []Actor{m, h}
+		a := DefaultAvoid()
+		a.Types = []AvoidType{{Filters: func(_ Mob, o Actor) bool { return o.Type() == "minecraft:hoglin" }, WalkSpeed: 1, SprintSpeed: 1, CheckOutnumbered: true}}
+		if got := NewAvoid(w, m, a).CanUse(); got != c.flees {
+			t.Errorf("group of %d near a group of %d: flees %v, want %v", c.mine, c.theirs, got, c.flees)
+		}
+	}
+}
+
 func BenchmarkStrollCanUse(b *testing.B) {
 	w := &flatWorld{r: &seqRandom{}}
 	m := newMob(w, 1, Vec3{X: 0.5, Y: 64, Z: 0.5}, "minecraft:cow")
@@ -276,5 +303,31 @@ func TestRangeJSON(t *testing.T) {
 	}
 	if err := json.Unmarshal([]byte(`[1]`), &r); err == nil {
 		t.Error("one number should fail")
+	}
+}
+
+// navlessMob is a mob without navigation, as the phantom.
+type navlessMob struct{ *v60Mob }
+
+func (navlessMob) Nav() Navigator { return nil }
+
+func TestAvoidWithoutNavigationSteersMoveControl(t *testing.T) {
+	w := &flatWorld{r: &seqRandom{ints: []int32{20, 10, 3}}}
+	m := navlessMob{newV60Mob(w, 1, Vec3{X: 3.5, Y: 64, Z: 0.5})}
+	cat := newMob(w, 2, Vec3{X: 0.5, Y: 64, Z: 0.5}, "minecraft:cat")
+	w.entities = []Actor{m, cat}
+	c := DefaultAvoid()
+	c.MaxDist, c.IgnoreVisibility = 16, true
+	c.Types = []AvoidType{{Filters: func(_ Mob, o Actor) bool { return o.Type() == "minecraft:cat" }, WalkSpeed: 1, SprintSpeed: 1}}
+	g := NewAvoid(w, m, c)
+	if !g.CanUse() {
+		t.Fatal("avoid did not start")
+	}
+	g.Start()
+	if !m.wanted || m.wantedAt != g.pos {
+		t.Fatalf("move control wanted %v at %+v, want the flee position %+v", m.wanted, m.wantedAt, g.pos)
+	}
+	if dist2(cat.Pos(), m.wantedAt) <= dist2(cat.Pos(), m.Pos()) {
+		t.Fatalf("flee position %+v is not away from the cat", m.wantedAt)
 	}
 }

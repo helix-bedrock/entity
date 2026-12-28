@@ -84,14 +84,57 @@ func (f *Finder) FindPath(w World, s *Settings, flags Flags, target Vec3, maxDis
 	f.size = Pos{floorInt(s.Width + 1), floorInt(s.Height + 1), floorInt(s.Width + 1)}
 	switch {
 	case s.Fly:
-		// TODO: the flier start search ('s flier branch).
-		return nil
-	case s.Swim && (s.InWater || s.PathFromAir):
+		return f.findFlying(target)
+	case s.Swim && (s.InWater || s.InLava):
 		return f.findSwimming(target)
 	case !s.Walk:
 		return &Path{Status: StatusEmpty}
 	}
 	return f.findWalking(target)
+}
+
+// flierStart is the height a flier's search starts at in the column x, z, as BDS: it rises
+// out of water or lava the mob may path over, else is the block at half a block above its
+// feet; it moves up a block from a solid floor with room above, or down from a solid
+// ceiling with no floor.
+func (f *Finder) flierStart(x, z int32) int32 {
+	s := f.s
+	y := floorInt(s.Box.Min.Y + 0.5)
+	switch {
+	case s.InWater && f.flags&FlagPathOverWater != 0:
+		y = floorInt(s.Box.Min.Y)
+		for f.info(f.world.Block(Pos{x, y, z})).Kind == KindWater {
+			y++
+		}
+	case s.InLava && f.flags&FlagPathOverLava != 0:
+		y = floorInt(s.Box.Min.Y)
+		for f.info(f.world.Block(Pos{x, y, z})).Material == MaterialLava {
+			y++
+		}
+	}
+	floor := f.info(f.world.Block(Pos{x, y - 1, z})).MaterialSolid
+	ceiling := f.info(f.world.Block(Pos{x, y + 1, z})).MaterialSolid
+	switch {
+	case floor && !ceiling:
+		y++
+	case !floor && ceiling:
+		y--
+	}
+	return y
+}
+
+// findFlying is the flier's search, as BDS: from flierStart, with start and target as air
+// nodes.
+func (f *Finder) findFlying(target Vec3) *Path {
+	s := f.s
+	half := s.Width * 0.5
+	x, z := floorInt(s.Pos.X), floorInt(s.Pos.Z)
+	start, ok := f.nearestPathable(Pos{x, f.flierStart(x, z), z})
+	if !ok {
+		return nil
+	}
+	end := Pos{floorInt(target.X - half), floorInt(target.Y + 0.5), floorInt(target.Z - half)}
+	return f.search(f.nodeAt(start, NodeAir), f.nodeAt(end, NodeAir))
 }
 
 func (f *Finder) findSwimming(target Vec3) *Path {
@@ -235,8 +278,8 @@ func (f *Finder) distToMob(p Pos) float32 {
 	return float32(dz*dz) + (float32(dx*dx) + float32(dy*dy))
 }
 
-// nearestPathable is _findNearestPathableNeighbor: the start itself when
-// free, else a free block next to it.
+// nearestPathable is BDS's search for where a path starts: the start itself
+// when free, else a free block next to it.
 func (f *Finder) nearestPathable(start Pos) (Pos, bool) {
 	s := f.s
 	t := f.freeStart(start)
@@ -250,7 +293,13 @@ func (f *Finder) nearestPathable(start Pos) (Pos, bool) {
 			return up, true
 		}
 	case NodeFence:
-		// TODO: BDS tries the fence's escape positions.
+		var esc [4]Pos
+		k := fenceEscapes(f.info(f.world.Block(start)).Arms, start, s.Pos.X, s.Pos.Z, &esc)
+		for _, c := range esc[:k] {
+			if f.isFree(start, c, f.size, false, true) >= NodeOpen {
+				return c, true
+			}
+		}
 	}
 	by := floorInt(s.Box.Min.Y)
 	x0, x1 := floorInt(s.Box.Min.X), floorInt(s.Box.Max.X)

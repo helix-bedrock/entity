@@ -36,9 +36,8 @@ type DespawnConfig struct {
 // remove_child_entities false, min_range_inactivity_timer 30,
 // despawn_from_inactivity true, min_range_random_chance 800,
 // despawn_from_chance true, despawn_from_simulation_edge true,
-// min_distance 32, max_distance 128; the tick range 4 from 1.21.3
-// _tryStandardDespawnRules 0x1405A4630). The distance rule is off until
-// despawn_from_distance is given.
+// min_distance 32, max_distance 128; the tick range 4 from 1.21.3). The
+// distance rule is off until despawn_from_distance is given.
 func DefaultDespawn() DespawnConfig {
 	return DespawnConfig{
 		MinDistance: 32, MaxDistance: 128, FromInactivity: true, InactivityTimer: 30,
@@ -61,9 +60,8 @@ type Chunks interface {
 	UntickedNeighbour(p behavior.Pos, r int32) bool
 }
 
-// Despawn is minecraft:despawn, as BDS 1.26.60's despawn tick
-// and its tail (names from 1.21.3 BDS's code and
-// _tryStandardDespawnRules). The first player search has no distance
+// Despawn is minecraft:despawn, as BDS 1.26.60's despawn tick and its
+// standard rules. The first player search has no distance
 // (FLT_MAX), the near check takes min_distance (definition) and the far
 // checks max_distance, capped at 44 when the tick range is 4 or less.
 type Despawn struct {

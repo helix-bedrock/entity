@@ -97,6 +97,8 @@ func (g *SwimWithEntity) find() bool {
 	b := m.Box()
 	area := Box{Min: Vec3{X: b.Min.X - r, Y: b.Min.Y - r, Z: b.Min.Z - r}, Max: Vec3{X: b.Max.X + r, Y: b.Max.Y + r, Z: b.Max.Z + r}}
 	g.found = w.Entities(g.found[:0], m.ID(), area)
+	defer clear(g.found) // drop the entities so removed ones are not kept alive
+	defer func() { clear(g.picks) }()
 	g.picks = g.picks[:0]
 	for _, a := range g.found {
 		if !a.Alive() || !(a.Flag(FlagRiding) && a.Vehicle() != NoID || a.Flag(FlagSwimming)) {

@@ -6,6 +6,10 @@ import (
 	"math"
 	"slices"
 	"strings"
+
+	"github.com/helix-bedrock/entity/difficulty"
+
+	"github.com/helix-bedrock/helix-data/entityname"
 )
 
 // Pool is a population_control pool; each has its own mob cap.
@@ -26,23 +30,7 @@ const (
 )
 
 func poolOf(name string) Pool {
-	switch name {
-	case "animal":
-		return PoolAnimal
-	case "monster":
-		return PoolMonster
-	case "water_animal":
-		return PoolWaterAnimal
-	case "villager":
-		return PoolVillager
-	case "ambient":
-		return PoolAmbient
-	case "cat":
-		return PoolCat
-	case "pillager":
-		return PoolPillager
-	}
-	return PoolNone
+	return Pool(slices.Index(poolNames[:], name))
 }
 
 // Herd is one minecraft:herd entry.
@@ -82,8 +70,10 @@ type Rule struct {
 	Density                      [2]int32
 	DifficultyMin, DifficultyMax uint8
 	DistanceMin, DistanceMax     int32
-	VillageDistance              int32
-	WorldAgeMin, WorldAgeMax     int64
+	// VillageDistance is player_in_village_filter's distance in blocks: nothing spawns with a
+	// player that near who is within VillageBorder blocks of a village. 0 is no filter.
+	VillageDistance, VillageBorder int32
+	WorldAgeMin, WorldAgeMax       int64
 
 	DelayMin, DelayMax int32
 	DelayID            string
@@ -132,6 +122,24 @@ func (r *Rules) Pool(identifier string) Pool {
 	return PoolNone
 }
 
+// RenameBlocks replaces every block name of the rules' block filters with the names current
+// gives for it. Some vanilla rules still use a block's old name, such as minecraft:grass for
+// the grass block. Call it before New.
+func (r *Rules) RenameBlocks(current func(name string) []string) {
+	rename := func(names []string) []string {
+		out := make([]string, 0, len(names))
+		for _, n := range names {
+			out = append(out, current(n)...)
+		}
+		return out
+	}
+	for i := range r.All {
+		rule := &r.All[i]
+		rule.OnBlocks, rule.NotOnBlocks = rename(rule.OnBlocks), rename(rule.NotOnBlocks)
+		rule.AboveBlocks = rename(rule.AboveBlocks)
+	}
+}
+
 type rawFile struct {
 	Rules struct {
 		Description struct {
@@ -142,8 +150,8 @@ type rawFile struct {
 	} `json:"minecraft:spawn_rules"`
 }
 
-// Load reads helix-data's spawn_rules.json: an object of identifier to
-// spawn rules file. Files are taken in identifier order.
+// Load reads the spawn_rules table of helix-data's entities.json (see the
+// entitytable package): an object of identifier to spawn rules file. Files are taken in identifier order.
 func Load(data []byte) (*Rules, error) {
 	var files map[string]rawFile
 	if err := json.Unmarshal(data, &files); err != nil {
@@ -188,7 +196,7 @@ func intOr(m *json.RawMessage, def int64) int64 {
 	return int64(f)
 }
 
-func difficulty(m *json.RawMessage, def uint8) uint8 {
+func difficultyOf(m *json.RawMessage, def difficulty.Level) difficulty.Level {
 	if m == nil {
 		return def
 	}
@@ -196,15 +204,8 @@ func difficulty(m *json.RawMessage, def uint8) uint8 {
 	if json.Unmarshal(*m, &s) != nil {
 		return def
 	}
-	switch s {
-	case "peaceful":
-		return 0
-	case "easy":
-		return 1
-	case "normal":
-		return 2
-	case "hard":
-		return 3
+	if l, ok := difficulty.Parse(s); ok {
+		return l
 	}
 	return def
 }
@@ -265,8 +266,8 @@ func blockNames(raw json.RawMessage) ([]string, error) {
 
 func parseCondition(id string, pool Pool, c map[string]json.RawMessage) (Rule, error) {
 	r := defaultRule(id, pool)
-	r.slime = id == "minecraft:slime"
-	if v, ok := c["minecraft:weight"]; ok {
+	r.slime = id == entityname.Slime
+	if v, ok := c[compWeight]; ok {
 		var w struct {
 			Default *json.RawMessage `json:"default"`
 			Rarity  *json.RawMessage `json:"rarity"`
@@ -278,7 +279,7 @@ func parseCondition(id string, pool Pool, c map[string]json.RawMessage) (Rule, e
 			}
 		}
 	}
-	if v, ok := c["minecraft:density_limit"]; ok {
+	if v, ok := c[compDensityLimit]; ok {
 		var d struct {
 			Surface     *json.RawMessage `json:"surface"`
 			Underground *json.RawMessage `json:"underground"`
@@ -288,17 +289,17 @@ func parseCondition(id string, pool Pool, c map[string]json.RawMessage) (Rule, e
 		}
 	}
 	var err error
-	if v, ok := c["minecraft:spawns_on_block_filter"]; ok {
+	if v, ok := c[compSpawnsOnBlockFilter]; ok {
 		if r.OnBlocks, err = blockNames(v); err != nil {
 			return r, fmt.Errorf("spawns_on_block_filter: %w", err)
 		}
 	}
-	if v, ok := c["minecraft:spawns_on_block_prevented_filter"]; ok {
+	if v, ok := c[compSpawnsOnBlockPreventedFilter]; ok {
 		if r.NotOnBlocks, err = blockNames(v); err != nil {
 			return r, fmt.Errorf("spawns_on_block_prevented_filter: %w", err)
 		}
 	}
-	if v, ok := c["minecraft:spawns_above_block_filter"]; ok {
+	if v, ok := c[compSpawnsAboveBlockFilter]; ok {
 		var a struct {
 			Blocks   json.RawMessage  `json:"blocks"`
 			Distance *json.RawMessage `json:"distance"`
@@ -312,7 +313,7 @@ func parseCondition(id string, pool Pool, c map[string]json.RawMessage) (Rule, e
 			r.AboveDistance = int32(intOr(a.Distance, 1))
 		}
 	}
-	if v, ok := c["minecraft:herd"]; ok {
+	if v, ok := c[compHerd]; ok {
 		hs, err := list[rawHerd](v)
 		if err != nil {
 			return r, fmt.Errorf("herd: %w", err)
@@ -325,7 +326,7 @@ func parseCondition(id string, pool Pool, c map[string]json.RawMessage) (Rule, e
 			})
 		}
 	}
-	if v, ok := c["minecraft:permute_type"]; ok {
+	if v, ok := c[compPermuteType]; ok {
 		ps, err := list[rawPermute](v)
 		if err != nil {
 			return r, fmt.Errorf("permute_type: %w", err)
@@ -340,7 +341,7 @@ func parseCondition(id string, pool Pool, c map[string]json.RawMessage) (Rule, e
 			}
 		}
 	}
-	if v, ok := c["minecraft:brightness_filter"]; ok {
+	if v, ok := c[compBrightnessFilter]; ok {
 		var b struct {
 			minMax
 			Adjust bool `json:"adjust_for_weather"`
@@ -351,7 +352,7 @@ func parseCondition(id string, pool Pool, c map[string]json.RawMessage) (Rule, e
 			r.AdjustForWeather = b.Adjust
 		}
 	}
-	if v, ok := c["minecraft:height_filter"]; ok {
+	if v, ok := c[compHeightFilter]; ok {
 		var h minMax
 		r.HeightMin, r.HeightMax = 24, 128
 		if json.Unmarshal(v, &h) == nil {
@@ -362,25 +363,26 @@ func parseCondition(id string, pool Pool, c map[string]json.RawMessage) (Rule, e
 			r.HeightMin, r.HeightMax = int32(lo), int32(hi)
 		}
 	}
-	_, r.Surface = c["minecraft:spawns_on_surface"]
-	_, r.Underground = c["minecraft:spawns_underground"]
-	_, r.Underwater = c["minecraft:spawns_underwater"]
-	_, r.Lava = c["minecraft:spawns_lava"]
-	if _, ok := c["minecraft:disallow_spawns_in_bubble"]; ok {
+	_, r.Surface = c[compSpawnsOnSurface]
+	_, r.Underground = c[compSpawnsUnderground]
+	_, r.Underwater = c[compSpawnsUnderwater]
+	_, r.Lava = c[compSpawnsLava]
+	if _, ok := c[compDisallowSpawnsInBubble]; ok {
 		r.AllowBubble = false
 	}
-	if v, ok := c["minecraft:biome_filter"]; ok {
+	if v, ok := c[compBiomeFilter]; ok {
 		if r.biome, err = parseFilter(v); err != nil {
 			return r, fmt.Errorf("biome_filter: %w", err)
 		}
 	}
-	if v, ok := c["minecraft:difficulty_filter"]; ok {
+	if v, ok := c[compDifficultyFilter]; ok {
 		var d minMax
 		if json.Unmarshal(v, &d) == nil {
-			r.DifficultyMin, r.DifficultyMax = difficulty(d.Min, 0), difficulty(d.Max, 3)
+			r.DifficultyMin = uint8(difficultyOf(d.Min, difficulty.Peaceful))
+			r.DifficultyMax = uint8(difficultyOf(d.Max, difficulty.Hard))
 		}
 	}
-	if v, ok := c["minecraft:distance_filter"]; ok {
+	if v, ok := c[compDistanceFilter]; ok {
 		var d minMax
 		lo, hi := int64(24), int64(128)
 		if json.Unmarshal(v, &d) == nil {
@@ -392,7 +394,7 @@ func parseCondition(id string, pool Pool, c map[string]json.RawMessage) (Rule, e
 		// BDS clamps the distances to [0, 128].
 		r.DistanceMin, r.DistanceMax = int32(max(lo, 0)), int32(min(hi, 128))
 	}
-	if v, ok := c["minecraft:world_age_filter"]; ok {
+	if v, ok := c[compWorldAgeFilter]; ok {
 		var a minMax
 		lo, hi := int64(0), int64(-1)
 		if json.Unmarshal(v, &a) == nil {
@@ -403,7 +405,7 @@ func parseCondition(id string, pool Pool, c map[string]json.RawMessage) (Rule, e
 		}
 		r.WorldAgeMin, r.WorldAgeMax = lo, hi
 	}
-	if v, ok := c["minecraft:delay_filter"]; ok {
+	if v, ok := c[compDelayFilter]; ok {
 		var d struct {
 			minMax
 			Identifier string           `json:"identifier"`
@@ -419,7 +421,7 @@ func parseCondition(id string, pool Pool, c map[string]json.RawMessage) (Rule, e
 			r.DelayChance = int32(intOr(d.Chance, 100))
 		}
 	}
-	if v, ok := c["minecraft:mob_event_filter"]; ok {
+	if v, ok := c[compMobEventFilter]; ok {
 		var e struct {
 			Event string `json:"event"`
 		}
@@ -427,13 +429,14 @@ func parseCondition(id string, pool Pool, c map[string]json.RawMessage) (Rule, e
 			r.MobEvent = e.Event
 		}
 	}
-	_, r.Persistent = c["minecraft:is_persistent"]
-	if v, ok := c["minecraft:player_in_village_filter"]; ok {
+	_, r.Persistent = c[compIsPersistent]
+	if v, ok := c[compPlayerInVillageFilter]; ok {
 		var p struct {
 			Distance *json.RawMessage `json:"distance"`
+			Border   *json.RawMessage `json:"village_border_tolerance"`
 		}
 		if json.Unmarshal(v, &p) == nil {
-			r.VillageDistance = int32(intOr(p.Distance, 0))
+			r.VillageDistance, r.VillageBorder = int32(intOr(p.Distance, 0)), int32(intOr(p.Border, 0))
 		}
 	}
 	return r, nil

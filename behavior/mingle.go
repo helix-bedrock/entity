@@ -70,7 +70,10 @@ type Mingle struct {
 func NewMingle(w World, m Mingler, c MingleConfig) *Mingle {
 	g := &Mingle{m: m, cfg: c, cooldown: int32(c.CooldownTime * ticksPerSecond),
 		duration: int32(c.Duration * ticksPerSecond), dist2: c.MingleDistance * c.MingleDistance}
+	// The meeting area is the goal's own: the JSON has no kind for it.
+	c.POIType = POIMeetingArea
 	g.initPOI(w, m, c.MoveToPOIConfig, g, g)
+	g.sameY = false
 	g.flags = flagsMoveLook | flagsBit3
 	return g
 }
@@ -220,6 +223,7 @@ func (g *Mingle) scan(s MingleState) {
 	area := Box{Min: Vec3{X: c.X - r, Y: c.Y - r, Z: c.Z - r}, Max: Vec3{X: c.X + r, Y: c.Y + r, Z: c.Z + r}}
 	id := g.mob.ID()
 	g.near = g.world.Entities(g.near[:0], id, area)
+	defer clear(g.near) // drop the entities so removed ones are not kept alive
 	for _, a := range g.near {
 		if a.ID() == id || a.Type() != g.cfg.MinglePartnerType || a.Flag(FlagBaby) {
 			continue

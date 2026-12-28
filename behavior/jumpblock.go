@@ -5,6 +5,8 @@ import (
 	"slices"
 
 	"github.com/helix-bedrock/entity/path"
+
+	"github.com/helix-bedrock/helix-data/blockname"
 )
 
 // The jump_to_block numbers.
@@ -21,7 +23,7 @@ const (
 	jumpBlockWidthMax = 15
 	jumpBlockWidth    = 8 // a search_width outside 1..15 is replaced by this
 	jumpBlockHeight   = 10
-	honeyBlockName    = "minecraft:honey_block"
+	honeyBlockName    = blockname.HoneyBlock
 )
 
 // The elevation angles jump_to_block tries, in order.
@@ -136,8 +138,8 @@ func NewJumpToBlock(w World, m BlockJumper, c JumpToBlockConfig) *JumpToBlock {
 }
 
 // nextCooldown is the tick the next jump may start: a random time in the
-// cooldown range from now, on BDS's code (BDS 1.26.60 ctor,
-// stop, tick).
+// cooldown range from now, on the mob's random (BDS 1.26.60's start, stop
+// and tick).
 func (g *JumpToBlock) nextCooldown() uint64 {
 	r := g.cfg.Cooldown
 	return g.world.CurrentTick() + uint64(int32(((r.Max-r.Min)*g.world.Random().NextFloat()+r.Min)*ticksPerSecond))
@@ -249,7 +251,7 @@ func (g *JumpToBlock) landable(from, p Pos) bool {
 // turns up only preferred blocks count.
 func (g *JumpToBlock) candidates(pref bool) bool {
 	m, w := g.m, g.world
-	at := blockOf(m.Pos())
+	at := m.StandingOn()
 	minD := g.cfg.MinDistance * g.cfg.MinDistance
 	seen := false
 	for len(g.cells) > 0 {

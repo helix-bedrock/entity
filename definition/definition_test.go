@@ -2,10 +2,11 @@ package definition
 
 import (
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/helix-bedrock/entity/componentname"
+	vanilla "github.com/helix-bedrock/helix-data/data"
 )
 
 // tester answers tests by name from a table; a missing name is unresolved.
@@ -96,6 +97,18 @@ const testEntity = `{
 
 func names(g Group) []string { return sortedKeys(g) }
 
+func TestOldFormatHasLegacyFriction(t *testing.T) {
+	for version, want := range map[string]bool{"1.21.90": true, "1.26.10": true, "1.26.20": false, "1.26.70": false, "1.27.0": false} {
+		def, _, err := (&Parser{}).Parse([]byte(`{"format_version":"` + version + `","minecraft:entity":{"description":{"identifier":"a:b"},"components":{}}}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, got := def.Components[componentname.UsesLegacyFriction]; got != want {
+			t.Errorf("version %s: legacy friction %v, want %v", version, got, want)
+		}
+	}
+}
+
 func TestSpawnedEventAndFold(t *testing.T) {
 	def := mustParse(t, testEntity)
 	h := &host{}
@@ -140,6 +153,20 @@ func TestSequenceTriggerAndProperties(t *testing.T) {
 	}
 	if v, _ := in.Property("test:mood"); v.String != "angry" {
 		t.Fatalf("test:mood = %+v", v)
+	}
+}
+
+func TestSetPropertyHoldsNumbersToTheRange(t *testing.T) {
+	in := New(mustParse(t, testEntity), &host{}, InitLoaded, "")
+	in.Refresh(tester{}, nil)
+	for set, want := range map[float32]float32{6e9: 5, -3: 0, 4.9: 4} {
+		if !in.SetProperty("test:count", Value{Number: set}) {
+			t.Fatalf("%v was refused", set)
+		}
+		in.Refresh(tester{}, nil)
+		if v, _ := in.Property("test:count"); v.Number != want {
+			t.Errorf("set %v gives %v, want %v", set, v.Number, want)
+		}
 	}
 }
 
@@ -200,7 +227,7 @@ func TestFilterCollections(t *testing.T) {
 	if !CompareBool(OpGreaterOrEqual, true, true) || CompareBool(OpGreater, false, true) {
 		t.Error("bool compare")
 	}
-	if op, _ := parseOperator("<>"); op != OpNotEquals {
+	if op, _ := ParseOperator("<>"); op != OpNotEquals {
 		t.Error("<> is not-equals")
 	}
 }
@@ -236,12 +263,8 @@ func TestStackPrune(t *testing.T) {
 // TestVanilla parses every vanilla entity file of helix-data, next to this
 // repo in the workspace.
 func TestVanilla(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "helix-data", "data", "1.26.60", "entities.json"))
+	files, err := vanilla.Entities()
 	if err != nil {
-		t.Skip("helix-data is not next to this repo:", err)
-	}
-	var files map[string]json.RawMessage
-	if err := json.Unmarshal(data, &files); err != nil {
 		t.Fatal(err)
 	}
 	p := NewParser()

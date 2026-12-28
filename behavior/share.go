@@ -54,7 +54,7 @@ func DefaultShareItems() ShareItemsConfig {
 
 // The share_items goal's fixed numbers.
 const (
-	shareThrowWait = 20  // the ticks it holds the item out once near
+	shareThrowWait = 20  // the ticks it waits before the throw
 	shareGiveUp    = -20 // the timer at which it stops
 	shareKeep2     = 16  // the squared distance it keeps sharing within
 )
@@ -120,15 +120,14 @@ func (g *ShareItems) CanContinueToUse() bool {
 	return t != nil && t.Alive() && dist2(t.Pos(), g.m.Pos()) <= shareKeep2
 }
 
-// Start implements goal.Goal: the item is held
-// out and the walk begins; the repath wait is only set when a path was
+// Start implements goal.Goal: the walk begins,
+// with nothing shown in the hand; the repath wait is only set when a path was
 // made.
 func (g *ShareItems) Start() {
 	t := g.actor(g.m.Target())
 	if t == nil {
 		return
 	}
-	g.m.SetSlot(SlotMainhand, g.item)
 	g.timer = shareThrowWait
 	if n := g.m.Nav(); n != nil && n.MoveToActor(t, g.cfg.SpeedMultiplier) {
 		g.repath = itemRepathFirst
@@ -145,7 +144,6 @@ func (g *ShareItems) Stop() {
 		n.Stop()
 	}
 	g.item = Item{}
-	g.m.SetSlot(SlotMainhand, Item{})
 	g.timer = 0
 }
 

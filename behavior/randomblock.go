@@ -175,7 +175,7 @@ func (g *MoveToRandomBlock) Tick() {
 }
 
 // turnAside is how a stuck mob changes direction: up and down flip, a
-// side turns one of two ways by a coin flip from BDS's code (BDS
+// side turns one of two ways by a coin flip on the mob's random (BDS
 // 1.26.60 tick).
 func turnAside(w World, dir uint8) uint8 {
 	if dir <= dirUp {

@@ -21,7 +21,7 @@ type Attacker interface {
 	// HasAttack reports the minecraft:attack component (the actor
 	// definition's attack description); melee goals do not start without it.
 	HasAttack() bool
-	// Slot is the item in a hand slot; SlotMainhand is BDS's code.
+	// Slot is the item in a hand slot; SlotMainhand is the main hand.
 	Slot(slot int) Item
 	// Difficulty is the level's difficulty, 0 (peaceful) to 3 (hard).
 	Difficulty() int
@@ -30,6 +30,8 @@ type Attacker interface {
 	Ignite(id ID, seconds int32)
 	// Swing swings the mob's arm.
 	Swing()
+	// RestartAngry restarts AngryComponent's duration; nothing without one.
+	RestartAngry()
 	// Attack hits the target and, when then is not nil, tells then whether it hit and
 	// whether the target died. An engine that ticks mobs one at a time calls then before
 	// Attack returns; one whose mobs think in parallel applies the hit after the thinking
@@ -293,11 +295,13 @@ func (g *Melee) Tick() {
 	g.strike(t)
 }
 
-// strike is the attack step of 2.4 once the target is in reach and seen.
+// strike is the attack step of 2.4 once the target is in reach and seen. It
+// keeps the mob angry for another whole duration, whether it hits or not.
 func (g *Melee) strike(t Actor) {
 	g.cooldown = g.cfg.Cooldown
 	g.m.Swing()
 	g.m.Attack(t, g)
+	g.m.RestartAngry()
 }
 
 // AttackResult implements AttackResult: the end of 2.4's attack step, the events and

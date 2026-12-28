@@ -1,9 +1,8 @@
 package physics
 
 import (
-	"math"
-
 	"github.com/helix-bedrock/entity/path"
+	"github.com/helix-bedrock/helix-data/sinetable"
 )
 
 // The jump constants.
@@ -12,10 +11,11 @@ const (
 	pendingLiquidJump = 0.028
 	scaffoldJump      = 0.15
 	groundJump        = 0.42
-	squidJump         = 0.2
-	lowJumpFactor     = 0.6
-	variantJump       = 0.1
-	jumpDelay         = 10
+	// squidJump is a squid's jump speed, in water and off the ground.
+	squidJump     = 0.2
+	lowJumpFactor = 0.6
+	variantJump   = 0.1
+	jumpDelay     = 10
 	// sprintJump is the forward push of a sprinting mob's ground jump.
 	sprintJump = 0.2
 	// degToTable turns degrees into an index of BDS's 65536-entry sine table.
@@ -57,11 +57,7 @@ func (b *Body) mobJump(w World) {
 	}
 	if b.WasInWater && b.Jump.NoJumpDelay == 0 {
 		b.Jump.Start = b.Pos
-		v := float32(groundJump)
-		if b.Squid {
-			v = squidJump
-		}
-		b.Vel.Y = v + b.jumpBoost()
+		b.Vel.Y = b.basePower() + b.jumpBoost()
 		return
 	}
 	if !b.ImmuneToLavaDrag && b.touchesLava(w) {
@@ -78,7 +74,8 @@ func (b *Body) mobJump(w World) {
 // jumpFromGround is the non-player jump of BDS 1.26.60's JumpFromGroundSystem: weaker off
 // a low-jump block at the feet or, when the feet are on a block boundary, just below.
 // A magma cube's jump sets the speed and grows with its size; every other
-// mob's keeps a faster rise and, while it sprints, pushes it 0.2 forward.
+// mob's keeps a faster rise and, while it sprints, pushes it 0.2 forward. A squid's
+// jump is weaker and ignores its jump control.
 func (b *Body) jumpFromGround(w World) {
 	var factor float32 = 1
 	if _, low := b.LowJumpBlock(w); low {
@@ -88,17 +85,24 @@ func (b *Body) jumpFromGround(w World) {
 		b.Vel.Y = factor * (b.jumpBoost() + b.jumpPower())
 		return
 	}
-	b.Vel.Y = max(factor*(groundJump+b.jumpBoost()), b.Vel.Y)
+	b.Vel.Y = max(factor*(b.basePower()+b.jumpBoost()), b.Vel.Y)
 	if b.Flags.Has(FlagSprinting) {
 		a := b.Yaw * degToTable
-		b.Vel.X -= tableSin(a) * sprintJump
-		b.Vel.Z += tableSin(a+16384) * sprintJump
+		b.Vel.X -= sinetable.At(a) * sprintJump
+		b.Vel.Z += sinetable.At(a+16384) * sprintJump
 	}
 }
 
-// tableSin is the sine of BDS's 65536-entry table (mce::Math) at index a.
-func tableSin(a float32) float32 {
-	return float32(math.Sin(float64(uint16(int32(a))) * math.Pi * 2 / 65536))
+// basePower is the jump speed before jump boost and the block under the mob, in water
+// and off the ground: a squid's own, else the jump control's, else 0.42.
+func (b *Body) basePower() float32 {
+	switch {
+	case b.Squid:
+		return squidJump
+	case b.JumpControl:
+		return b.JumpPower
+	}
+	return groundJump
 }
 
 // JumpMultiplier matches BDS: 0.6 on the
@@ -113,10 +117,9 @@ func (b *Body) JumpMultiplier(w World) float32 {
 	return 1
 }
 
-// LowJumpBlock is the low-jump block test the ground jump, BDS's code
-// and BDS's code share: the block at the feet, or, when
-// that block lets mobs jump from below or the feet are on a block boundary, the
-// block just under it.
+// LowJumpBlock is the low-jump block test BDS's jumps share: the block at the
+// feet, or, when that block lets mobs jump from below or the feet are on a
+// block boundary, the block just under it.
 func (b *Body) LowJumpBlock(w World) (path.Pos, bool) {
 	feet := b.feet()
 	blk := w.Block(feet)

@@ -51,7 +51,21 @@ go test -run=^$ -bench=. -benchmem ./...   # benchmarks
 | `sensor` | Timers, the scheduler and the sensors that fire a mob's events |
 | `state` | A mob's own state: age, breeding, taming, anger, healing, despawning, flags, interactions, riding, transforming, breathing, leashing, attributes, equipment, attack cooldown, physics-style components (buoyancy, pushing, rail sensor, body settings), timers, teleporting, trails, area attacks, genetics, anger, and the settings of the components the engine runs |
 | `spawn` | The natural spawner (moving to Helix) |
+| `attribute` | An actor attribute as BDS keeps it: base, range, modifiers (operand, operation, UUID) and the value worked out from them; the engine saves it. `names.go` names every attribute |
 | `netsync` | The entity packets: BDS's network rules, packet builders and the optional `Sync` |
+| `jsonkey` | Names of the fields of behaviour-pack JSON (`filters`, `duration`, ...); imports nothing |
+| `componentname` | Names of the components of entity files (`minecraft:ageable`, every `minecraft:behavior.*`); imports nothing |
+| `filtername` | Names of the filter tests (`is_family`), their equipment domains and weather words; imports nothing |
+| `eventname`, `family` | The entity events the game fires itself; the type families code asks for; import nothing |
+| `difficulty` | A world's difficulty and the word the files use for it |
+
+## No hard-coded values (strict)
+
+No raw strings, keys, IDs or numbers for things that have a name: use typed values, or one named
+constant in the package that owns them. Values belong to their type as fields and methods, come from
+the game data or a rule, and have one source; no copied code and no special cases. What a server
+owner may want to change goes in the config. Never add a new one, fix what you touch. Full rule:
+"No hard-coded values" in `../.github/AGENT_RULES.md`.
 
 ## Invariants: do not break these
 
@@ -86,8 +100,8 @@ go test -run=^$ -bench=. -benchmem ./...   # benchmarks
    - goals can be added, removed, replaced and reordered while the mob runs.
 7. **BDS is the reference for the defaults.** Default behaviour matches the
    latest BDS (1.26.60; goals ported earlier came from 1.26.52) one to one,
-   quirks included, and each port cites the BDS function addresses it was
-   read from. Small differences are logged and fixed in one refinement pass
+   quirks included, and each port names the BDS version it was read from
+   (never addresses or C++ names; those stay in private notes). Small differences are logged and fixed in one refinement pass
    at the end.
 
 The code does not follow rules 1, 2, 4, 5 and 6 everywhere yet. New code must

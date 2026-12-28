@@ -117,7 +117,7 @@ func (g *PetSleepWithOwner) CanContinueToUse() bool {
 	return g.actor(g.m.Owner()) != nil && !g.m.Flag(FlagSitting) && g.m.OwnerSleeping()
 }
 
-// Start implements goal.Goal: BDS's code, which moves to WalkState.
+// Start implements goal.Goal: as in BDS, it moves to WalkState.
 func (g *PetSleepWithOwner) Start() {
 	m := g.m
 	if n := m.Nav(); n != nil && n.MoveTo(g.target, g.cfg.SpeedMultiplier) {

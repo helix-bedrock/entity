@@ -22,9 +22,9 @@ const (
 // number.
 func BuoyancyMovementNames() []string { return []string{"none", "waves", "bobbing"} }
 
-// BuoyantConfig is minecraft:buoyant. The member defaults are 1.21.3's
-// BuoyancyDefinition ctor (0x140598A30); the system numbers are from the
-// 1.26.60 BuoyancySystem (timer, gravity, float).
+// BuoyantConfig is minecraft:buoyant. The member defaults are 1.21.3's;
+// the system numbers are from 1.26.60's buoyancy systems (timer, gravity,
+// float).
 type BuoyantConfig struct {
 	// BaseBuoyancy is how high in its block the mob floats (0 to 1).
 	BaseBuoyancy float32
@@ -108,11 +108,10 @@ func (b *Buoyant) Timer() float64 { return b.timer }
 // can_auto_step_from_liquid, so it may always auto step.
 func (b *Buoyant) AutoStep() bool { return b.step }
 
-// Tick runs BDS's buoyancy systems in their registration order:
-// IncreaseBuoyancyTimer, CheckAndAddBuoyancyFloatRequest (1.21.3
-// 0x1406C8170), BuoyancyGravity and BuoyancyFloat. The server's
-// BuoyancyAntiCheat (doTick) is not ported. BDS draws the big wave from
-// the mob's own random; the world's random stands in.
+// Tick runs BDS's buoyancy systems in their registration order: the timer,
+// the float request, gravity and the float. The server's buoyancy anti-cheat
+// is not ported. BDS draws the big wave from the mob's own random; the
+// world's random stands in.
 func (b *Buoyant) Tick(env *Env, l Liquids) {
 	m := env.Self
 	if m == nil || env.World == nil {
@@ -174,8 +173,8 @@ func (b *Buoyant) tickTimer(env *Env, v behavior.Vec3) {
 	b.timer += float64(float32(speed * float64(c.TimerStep)))
 }
 
-// Removed matches BDS (1.21.3 0x1405BD210): the
-// mob drops by drag_down_on_buoyancy_removed.
+// Removed matches BDS 1.21.3: the mob drops by
+// drag_down_on_buoyancy_removed.
 func (b *Buoyant) Removed(m behavior.Mob) {
 	if m != nil && b.cfg.DragDownOnRemoved > 0 {
 		v := m.Velocity()

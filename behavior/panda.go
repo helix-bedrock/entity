@@ -237,6 +237,7 @@ func (g *Sneeze) startle() {
 	r := g.cfg.WithinRadius
 	b := m.Box()
 	g.near = g.world.Entities(g.near[:0], m.ID(), sortedBox(sub(b.Min, Vec3{X: r, Y: r, Z: r}), add(b.Max, Vec3{X: r, Y: r, Z: r})))
+	defer clear(g.near) // drop the entities so removed ones are not kept alive
 	for _, e := range g.near {
 		if !e.IsMob() {
 			continue

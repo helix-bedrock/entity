@@ -24,11 +24,12 @@ type KineticWielder interface {
 	// KineticReach is the reach of the held item's minecraft:kinetic_weapon
 	// component; ok is false when the mob holds no item with one.
 	KineticReach() (reach Range[float32], ok bool)
-	// StartKineticCharge starts the held weapon's kinetic attack with the
-	// minimum speeds of its conditions multiplied by speedScale (BDS copies
-	// the item component into an actor component and sets actor flag 4).
-	// It does nothing while an attack already runs.
-	StartKineticCharge(speedScale float32)
+	// StartKineticCharge starts the held weapon's kinetic attack with its
+	// reach multiplied by reachScale and the minimum speeds of its
+	// conditions by speedScale (BDS copies the item component into an actor
+	// component and sets actor flag 4). It does nothing while an attack
+	// already runs.
+	StartKineticCharge(reachScale, speedScale float32)
 	// KineticCharging reports that the attack still runs (the actor
 	// component exists).
 	KineticCharging() bool
@@ -180,7 +181,7 @@ func (g *UseKineticWeapon) Tick() {
 		g.hasSpot = false
 		g.state = kineticCharge
 		g.readWeapon()
-		g.k.StartKineticCharge(g.kcfg.WeaponMinSpeedMultiplier)
+		g.k.StartKineticCharge(g.kcfg.WeaponReachMultiplier, g.kcfg.WeaponMinSpeedMultiplier)
 	case kineticCharge:
 		if !t.Alive() || !g.k.KineticCharging() {
 			g.cooldown()

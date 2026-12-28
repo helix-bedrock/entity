@@ -2,7 +2,10 @@ package behavior
 
 import (
 	"slices"
-	"strings"
+
+	"github.com/helix-bedrock/entity/family"
+
+	"github.com/helix-bedrock/helix-data/identifier"
 )
 
 // The follow_mob numbers.
@@ -16,7 +19,10 @@ const (
 // followMobSkip is the families BDS's default follow_mob filter rejects
 // besides the mob's own type (actor types 319, 8977, 8991, 9068, 9069,
 // 9071, 9072, 9089 and 9093).
-var followMobSkip = [...]string{"player", "squid", "dolphin", "pufferfish", "salmon", "tropicalfish", "cod", "glow_squid", "tadpole"}
+var followMobSkip = [...]string{
+	family.Player, family.Squid, family.Dolphin, family.Pufferfish, family.Salmon,
+	family.TropicalFish, family.Cod, family.GlowSquid, family.Tadpole,
+}
 
 // Families is optional on an actor: its type family test (is_family). An
 // actor with neither it nor FamilyList has no families.
@@ -60,7 +66,7 @@ func DefaultFollowMob() FollowMobConfig {
 // of, on the other entity, not the mob's own type family, none of
 // followMobSkip, and health not 0.
 func defaultFollowFilter(self Mob, other Actor) bool {
-	if hasFamily(other, strings.TrimPrefix(self.Type(), "minecraft:")) {
+	if hasFamily(other, identifier.Short(self.Type())) {
 		return false
 	}
 	for _, f := range followMobSkip {

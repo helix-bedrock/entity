@@ -8,8 +8,8 @@ import (
 
 // The swim goals' fixed numbers.
 const (
-	// navHeld is a navigation bit that BDS keeps outside the JSON switches;
-	// the swim goals do not run while it is on.
+	// navHeld is the navigation bit river_following sets while it runs; the
+	// other swim goals do not run then.
 	navHeld        = 0x4000
 	swimTries      = 30 // random_swim's position rounds
 	swimSurfaceGap = 1.5

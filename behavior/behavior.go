@@ -47,6 +47,7 @@ import (
 	"math"
 
 	"github.com/helix-bedrock/entity/goal"
+	"github.com/helix-bedrock/entity/jsonkey"
 	"github.com/helix-bedrock/entity/path"
 )
 
@@ -127,8 +128,8 @@ const (
 const EffectLevitation = 24
 
 // NoSound is the "undefined" level sound event; a goal with it plays nothing.
-// 1.26.60 added ice_ball.break as 614 and moved undefined to 615.
-const NoSound = 615
+// 1.26.70 replaced ice_ball.break (614) with six new events and moved undefined to 620.
+const NoSound = 620
 
 // maxRideDepth is how far BDS follows a stack of riders.
 const maxRideDepth = 1023
@@ -304,8 +305,8 @@ type World interface {
 	// the actor.
 	BreakBlock(p Pos, by ID)
 	// Passable is the block's pathing test at p for the mob: the block's
-	// cached answer when it has one, else BDS's code
-	// (by default the material does not block motion).
+	// cached answer when it has one, else BDS's default (the material does not
+	// block motion).
 	Passable(p Pos, by ID) bool
 	// Particle spawns the named particle effect at p
 	Particle(name string, p Vec3)
@@ -346,12 +347,23 @@ type PlacedBlock struct {
 	// State is the state to set, "" for the block's default state.
 	State string
 	Value int32
+	// States are the states to set by name, as the JSON object an entity file writes
+	// ("" for none); when set they take the place of State and Value.
+	States string
+	// Data is the engine's own handle for the exact state to set (a carried
+	// block's), as Block.Data gives it; entity never reads it. When set, the
+	// engine places it in place of Name, State and Value.
+	Data any
 }
 
 // Block is what the goals know about a block.
 type Block struct {
 	// Name is the block's identifier.
 	Name string
+	// Data is the engine's own handle for the block's state; entity never
+	// reads it, only hands it back (BlockItem), so a taken block keeps its
+	// state as BDS's ItemStack(Block) does.
+	Data any
 	// Material is the block's material type.
 	Material path.Material
 	// Ground is the stroll ground test: a material that blocks motion, is
@@ -368,8 +380,8 @@ type Block struct {
 	// Tree is random_fly's perch test: block type flag 0x20 or one of the
 	// two block groups BDS keeps for logs (VanillaBlockTypeGroups).
 	Tree bool
-	// BlockSolid matches BDS, the block's own solid bit,
-	// which is not BDS's code.
+	// BlockSolid matches BDS, the block's own solid bit, which is not the
+	// same as blocking motion.
 	BlockSolid bool
 	// NoJumpStart is the unnamed block type flag 0x40000000 (BlockType)
 	// that keeps jump_around_target from starting on the block.
@@ -424,6 +436,9 @@ type Navigator interface {
 	// PathToPoint makes a path to p without following it and returns its
 	// last node; ok is false when no path or an empty one was made.
 	PathToPoint(p Vec3) (end Pos, ok bool)
+	// PathReaches reports whether a path to p, made without following it,
+	// gets all the way there.
+	PathReaches(p Vec3) bool
 	// SetEndOffset moves the target of the last node (the component's
 	// target offset).
 	SetEndOffset(o Vec3)
@@ -464,6 +479,8 @@ type Mob interface {
 	// LastHurtBy is the entity that last hurt the mob and the tick it did.
 	LastHurtBy() (id ID, tick uint64)
 	ClearLastHurtBy()
+	// LastHurtTime is the tick of the last hurt that landed, by an entity or not.
+	LastHurtTime() uint64
 	// LastDamageCause is the cause of the last damage, -1 for none.
 	LastDamageCause() int
 	// PlaySound plays a level sound event at the mob's eyes.
@@ -527,7 +544,7 @@ type Mob interface {
 	// NoActionTime is the ticks since the mob last did something
 	// (NoActionTimeComponent).
 	NoActionTime() int32
-	// ResetFlock clears the mob's flocking state, as swim_idle's start
+	// ResetFlock makes the mob's flock head nowhere, as swim_idle's start
 	// does to FlockingComponent.
 	ResetFlock()
 	// LeashStretched reports a leash pulled past its distance.
@@ -686,7 +703,7 @@ func (r *Range[T]) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, &obj); err != nil {
 		return fmt.Errorf("range: %w", err)
 	}
-	for _, k := range [][2]string{{"range_min", "range_max"}, {"min", "max"}} {
+	for _, k := range [][2]string{{jsonkey.RangeMin, jsonkey.RangeMax}, {jsonkey.Min, jsonkey.Max}} {
 		lo, ok1 := obj[k[0]]
 		hi, ok2 := obj[k[1]]
 		if ok1 || ok2 {

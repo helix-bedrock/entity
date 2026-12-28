@@ -14,11 +14,9 @@
 // and block descriptors, filter tests, Molang) are answered through a
 // Resolver.
 //
-// Read from BDS 1.26.60: the shared goal fields in the legacy goal parser
-// (: priority, control_flags), goal creation (one initializer per
-// goal, such as) and BDS's code;
-// the rebuild order from 1.21.3 (BDS's code 0x14190DC30,
-// BDS's code 0x140628770).
+// Read from BDS 1.26.60: the shared goal fields (priority, control_flags) and
+// goal creation, one initializer per goal; the rebuild order is from BDS
+// 1.21.3.
 package component
 
 import (
@@ -42,12 +40,16 @@ type Resolver interface {
 	// DamageCause returns the actor damage cause for a name such as
 	// "fall"; ok is false for an unknown name.
 	DamageCause(name string) (cause int, ok bool)
-	// Tester returns the filter context for a test made by self, with
-	// other as the other entity (nil for none) and block as the block
-	// subject (nil for none).
-	Tester(self, other behavior.Actor, block *behavior.Pos) definition.Tester
+	// Eval runs a goal's filter for self, with other as the other entity
+	// (nil for none) and block as the block subject (nil for none). A goal
+	// that looks for a target runs it for every entity in reach, so the
+	// engine should reuse what it tests with.
+	Eval(f *definition.Filter, self, other behavior.Actor, block *behavior.Pos) bool
+	// ItemNamed is the full name an item goes by now, for a name in an entity file, which may be one of long
+	// ago ("fish" is raw cod).
+	ItemNamed(name string) string
 	// HoldsItem reports that the actor holds an item one of the
-	// descriptors matches.
+	// descriptors ItemDescriptors read matches.
 	HoldsItem(a behavior.Actor, items []string) bool
 	// Molang compiles an expression; ok is false when it cannot be.
 	Molang(expr string) (eval func(m behavior.Mob) float32, ok bool)
@@ -63,6 +65,10 @@ type Context struct {
 	Parser *definition.Parser
 	// Name is the component being built.
 	Name string
+	// Readded reports a component whose group an event added again since the
+	// last rebuild (definition.Instance.Readded). States starts it afresh
+	// even when its JSON did not change, as BDS does. Nil means none.
+	Readded func(name string) bool
 
 	warn func(error)
 }
@@ -193,6 +199,13 @@ type Goals struct {
 // goals, stops its running goals and takes the new list, as BDS's rebuild
 // does.
 func (g Goals) Apply(s *goal.Selector) { s.SetNamedGoals(g.Goals, g.Priorities, g.Names) }
+
+// Update hands the goals to the mob's selector, which keeps the goals of the
+// components keep names as they are, running or not (BDS 1.26.60: a reload
+// touches only the components of the groups that were added or removed).
+func (g Goals) Update(s *goal.Selector, keep func(name string) bool) {
+	s.Update(g.Goals, g.Priorities, g.Names, keep)
+}
 
 // BehaviorPrefix starts the names of the goal components.
 const BehaviorPrefix = "minecraft:behavior."

@@ -39,8 +39,6 @@ type Jumper interface {
 	SetBox(b Box)
 	// EffectAmplifier is the amplifier of an active mob effect.
 	EffectAmplifier(id int) (amp int32, ok bool)
-	// LastHurtTime is the tick the mob was last hurt
-	LastHurtTime() uint64
 	// StandingOn matches BDS.
 	StandingOn() Pos
 }

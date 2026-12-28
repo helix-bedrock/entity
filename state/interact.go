@@ -30,11 +30,9 @@ type InteractConfig struct{ Interactions []Interaction }
 // DefaultInteract is BDS's interact: no interactions.
 func DefaultInteract() InteractConfig { return InteractConfig{} }
 
-// Interact is minecraft:interact (1.21.3 InteractComponent:
-// getInteraction 0x1405E2C60, _runInteraction 0x1405D61F0,
-// _tickInteractComponent 0x14075D490). What runs once an interaction is
-// picked is a captured callback that was not read; Run sets the cooldown
-// and fires on_interact.
+// Interact is minecraft:interact (BDS 1.21.3). What runs once an
+// interaction is picked is a captured callback that was not read; Run sets
+// the cooldown and fires on_interact.
 type Interact struct {
 	cfg     InteractConfig
 	counter int32
@@ -173,8 +171,7 @@ type NameableConfig struct {
 // allow_name_tag_renaming true, always_show false).
 func DefaultNameable() NameableConfig { return NameableConfig{AllowNameTagRenaming: true} }
 
-// Nameable is minecraft:nameable (1.21.3 NameableComponent:
-// getInteraction 0x1405E35F0, nameEntity 0x1405E7DC0).
+// Nameable is minecraft:nameable (BDS 1.21.3).
 type Nameable struct{ cfg NameableConfig }
 
 // NewNameable makes the component.

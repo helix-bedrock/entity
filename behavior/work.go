@@ -13,8 +13,8 @@ type Worker interface {
 	// RainingAt reports rain on p: the biome there has rain, the level
 	// rains harder than 0.2 and the rain reaches p.
 	RainingAt(p Pos) bool
-	// PlayWorkSound plays the job site's sound event.
-	PlayWorkSound(sound string)
+	// PlayWorkSound plays the job site's sound event at p, the corner of its block.
+	PlayWorkSound(sound string, p Vec3)
 	// StampWork tells the village the dweller worked.
 	StampWork()
 }
@@ -56,8 +56,10 @@ type workGoal struct {
 }
 
 func (g *workGoal) initWork(w World, m Worker, c WorkConfig, step workStep, h moveToHooks) {
-	g.initPOI(w, m, MoveToPOIConfig{SpeedMultiplier: c.SpeedMultiplier, POIType: POIJobSite}, h, g)
-	g.w, g.cfg, g.step, g.sameY = m, c, step, true
+	poi := DefaultMoveToPOI()
+	poi.SpeedMultiplier, poi.POIType = c.SpeedMultiplier, POIJobSite
+	g.initPOI(w, m, poi, h, g)
+	g.w, g.cfg, g.step = m, c, step
 	g.flags = flagsMoveLook
 }
 
@@ -178,7 +180,7 @@ func (g *Work) atWork() {
 	if g.soundTime > g.soundDelay {
 		g.soundDelay = randomInt(g.world.ThreadRandom(), g.cfg.SoundDelayMin, g.cfg.SoundDelayMax)
 		g.soundTime = 0
-		g.w.PlayWorkSound(g.sound)
+		g.w.PlayWorkSound(g.sound, g.aim)
 	}
 	g.soundTime++
 }
@@ -211,7 +213,8 @@ type WorkComposterConfig struct {
 
 // DefaultWorkComposter returns the goal's BDS defaults (TypeSchema).
 func DefaultWorkComposter() WorkComposterConfig {
-	return WorkComposterConfig{WorkConfig: DefaultWork(), CanFillComposter: true, CanEmptyComposter: true, MinItemCount: 10}
+	return WorkComposterConfig{WorkConfig: DefaultWork(), UseBlockMin: 100, UseBlockMax: 200, ItemsPerUseMax: 20, BlockInteractionMax: 1,
+		CanFillComposter: true, CanEmptyComposter: true, MinItemCount: 10}
 }
 
 // WorkComposter is WorkComposterGoal: a farmer works at its composter,
@@ -264,7 +267,7 @@ func (g *WorkComposter) atWork() {
 		}
 	}
 	if !used {
-		g.w.PlayWorkSound(g.sound)
+		g.w.PlayWorkSound(g.sound, g.aim)
 	}
 	g.uses++
 	g.nextUse = now + g.useTime()

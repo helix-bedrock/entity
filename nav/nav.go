@@ -88,11 +88,14 @@ type Description struct {
 	CanJump             bool `json:"can_jump"`
 	UsingDoorAnnotation bool `json:"using_door_annotation"`
 	CanPathFromAir      bool `json:"can_path_from_air"`
+	// BlocksToAvoid is blocks_to_avoid: block descriptors, a name string or an
+	// object with name or tags, kept as written for the engine to match.
+	BlocksToAvoid []json.RawMessage `json:"blocks_to_avoid"`
 }
 
 // DefaultDescription returns the switches a minecraft:navigation.*
-// component has when its JSON leaves them out (1.21.3 deserializeData
-// 0x140631B20): it can sink, pass doors, walk and jump.
+// component has when its JSON leaves them out (BDS 1.21.3): it can sink,
+// pass doors, walk and jump.
 func DefaultDescription() Description {
 	return Description{CanSink: true, CanPassDoors: true, CanWalk: true, CanJump: true}
 }
@@ -116,6 +119,24 @@ func ParseDescription(raw []byte) (Description, error) {
 		err = fmt.Errorf("nav: description: %w", err)
 	}
 	return d, err
+}
+
+// AvoidDescriptors returns blocks_to_avoid as descriptor strings: a JSON
+// string's value, else the entry's JSON text.
+func (d *Description) AvoidDescriptors() []string {
+	if len(d.BlocksToAvoid) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(d.BlocksToAvoid))
+	for _, raw := range d.BlocksToAvoid {
+		var s string
+		if json.Unmarshal(raw, &s) == nil {
+			out = append(out, s)
+			continue
+		}
+		out = append(out, string(raw))
+	}
+	return out
 }
 
 // Flags returns the component switches d sets.
@@ -179,10 +200,6 @@ type World interface {
 	// BorderBlock reports whether the column x, z has a border block, and
 	// whether its chunk is loaded.
 	BorderBlock(x, z int32) (border, loaded bool)
-	// BlocksMotion is the climbing navigation's test for a block in its way:
-	// the block stops movement, or has block property bit 0x4000 (property
-	// byte 266, bit 0x40).
-	BlocksMotion(b path.Block) bool
 	// SwimClear reports whether a block clip from a to b, as the swimming
 	// navigation casts it, hits nothing.
 	SwimClear(a, b path.Vec3) bool
@@ -226,9 +243,19 @@ type MoveControl interface {
 	ClearWanted()
 }
 
-// BreakDoors is the minecraft:annotation.break_door component.
+// BreakDoors is the minecraft:annotation.break_door component's settings
+// (DefaultBreakDoors has BDS's).
 type BreakDoors struct {
+	// MinDifficulty is the lowest difficulty, 0 to 3, at which doors break.
 	MinDifficulty int32
+	// BreakTime is the ticks of bumping into a door that break it.
+	BreakTime int32
+	// KnockChance is one in this many breaking ticks knocking on the door;
+	// RetryChance one in this many ticks cracking a remembered door again.
+	KnockChance, RetryChance int32
+	// The level events: crack start (data: the crack speed), crack stop and
+	// knock.
+	CrackEvent, CrackStopEvent, KnockEvent int32
 }
 
 // Mob is the state of the mob being moved. The host fills it before each

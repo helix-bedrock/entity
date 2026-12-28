@@ -24,7 +24,9 @@ type ItemBody interface {
 	ItemOwner(a Actor) ID
 	// SendTakeItem sends TakeItemActor for the mob taking the item entity.
 	SendTakeItem(a Actor)
-	// ItemsOf is another entity's item components, nil for none.
+	// ItemsOf is another entity's item components, nil for none. It may be a
+	// read-only view (a copy taken before the think phase) with Body nil and
+	// Hands set; share_items only reads it.
 	ItemsOf(a Actor) *Items
 }
 
@@ -97,6 +99,20 @@ type Items struct {
 	Admire     *AdmireState
 	Barter     *BarterState
 	Equip      *EquipState
+	// Hands are the hand slots of a read-only view of another mob (what
+	// ItemsOf gives share_items), read in place of Body, which is nil there.
+	Hands []Item
+}
+
+// slot is the item in a hand slot: Body's, or a view's Hands.
+func (i *Items) slot(k int) Item {
+	if i.Body != nil {
+		return i.Body.Slot(k)
+	}
+	if k >= 0 && k < len(i.Hands) {
+		return i.Hands[k]
+	}
+	return Item{}
 }
 
 // HasShareables reports minecraft:shareables.
@@ -245,6 +261,36 @@ func (i *Items) startAdmiring(it Item, giver ID) {
 	s.End = i.World.CurrentTick() + uint64(int64(s.Config.Duration)*ticksPerSecond)
 }
 
+// StartAdmiring is minecraft:interact's admire hand-over: the mob admires
+// one of the held item, the player as its giver, unless it was hurt within
+// the cooldown. Nothing without admire_item.
+func (i *Items) StartAdmiring(it Item, giver ID) {
+	if i.Admire == nil || i.Body == nil {
+		return
+	}
+	it.Count = 1
+	i.startAdmiring(it, giver)
+}
+
+// StartBarter is minecraft:interact's barter hand-over (BDS 1.26.60): the
+// item is taken for barter unless the mob was hurt within the cooldown.
+// Nothing without barter.
+func (i *Items) StartBarter(giver ID, item string) {
+	if i.Barter == nil || i.Body == nil || i.Body.RecentlyHurt(i.Barter.Config.HurtCooldown*ticksPerSecond) {
+		return
+	}
+	i.Barter.Pending, i.Barter.Giver, i.Barter.Item = true, giver, item
+}
+
+// BarterGiver is the entity that handed over the barter item and the
+// item's name.
+func (i *Items) BarterGiver() (ID, string) {
+	if i.Barter == nil {
+		return NoID, ""
+	}
+	return i.Barter.Giver, i.Barter.Item
+}
+
 // Admiring reports the admire component's admiring flag.
 func (i *Items) Admiring() bool { return i.Admire != nil && i.Admire.Admiring }
 
@@ -360,8 +406,11 @@ func (i *Items) offered(offers []ShareOffer, it Item) bool {
 
 // SharesWith reports a mob with shareables to share with.
 func (i *Items) SharesWith(a Actor) bool {
+	if !a.IsMob() {
+		return false
+	}
 	o := i.Body.ItemsOf(a)
-	return a.IsMob() && o != nil && o.Shareables != nil
+	return o != nil && o.Shareables != nil
 }
 
 // ShareWanted reports that the other mob wants more of the item than its
@@ -372,7 +421,7 @@ func (i *Items) ShareWanted(other Actor, it Item) bool {
 		return false
 	}
 	var held int32
-	if h := o.Body.Slot(SlotMainhand); !h.Empty() {
+	if h := o.slot(SlotMainhand); !h.Empty() {
 		held = h.Count
 	}
 	return o.WantAmount(it) > held

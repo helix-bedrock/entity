@@ -12,7 +12,11 @@ const (
 )
 
 // flatWorld is stone at y < 64 and air above.
-type flatWorld struct{ infos [2]path.BlockInfo }
+type flatWorld struct {
+	infos [2]path.BlockInfo
+	// wall is the x of a stone wall, 0 for none.
+	wall int32
+}
 
 func newFlatWorld() *flatWorld {
 	w := &flatWorld{}
@@ -22,7 +26,7 @@ func newFlatWorld() *flatWorld {
 }
 
 func (w *flatWorld) Block(p path.Pos) path.Block {
-	if p.Y < 64 {
+	if p.Y < 64 || w.wall != 0 && p.X == w.wall {
 		return stone
 	}
 	return air
@@ -43,7 +47,6 @@ func (w *flatWorld) HeightRange() (int32, int32)           { return -64, 320 }
 func (w *flatWorld) Height(_, _ int32) (int32, bool)       { return 64 + 64, true }
 func (w *flatWorld) IsDay() bool                           { return true }
 func (w *flatWorld) BorderBlock(int32, int32) (bool, bool) { return false, true }
-func (w *flatWorld) BlocksMotion(b path.Block) bool        { return b != air }
 func (w *flatWorld) SwimClear(path.Vec3, path.Vec3) bool   { return true }
 
 type control struct {
@@ -139,5 +142,36 @@ func TestWalkDirectly(t *testing.T) {
 	m := walker(0.5, 0.5, nil)
 	if !walkDirectly(w, m, path.Vec3{X: 0.5, Y: 64, Z: 0.5}, path.Vec3{X: 6.5, Y: 64, Z: 3.5}, 3, 3, 3, false) {
 		t.Fatal("open flat ground is not walkable")
+	}
+}
+
+// TestClimberKeepsClimbing has a spider that ends its path at a wall with its target behind it: it
+// keeps walking at the wall and climbs once it bumps into it. A walker gives up there.
+func TestClimberKeepsClimbing(t *testing.T) {
+	w := newFlatWorld()
+	w.wall = 4
+	mc := &control{}
+	m := walker(3.6, 0.5, mc)
+	n := NewKind(KindClimb, &Description{})
+	n.climbing, n.climbTarget = true, path.Pos{X: 9, Y: 64}
+	m.HorizontalCollision = true
+	flags := &climbFlags{}
+	m.Actor = flags
+	n.Tick(w, m)
+	if !n.climbing || !mc.set || !flags.wall {
+		t.Fatalf("climbing %v, walks on %v, climbs the wall %v: want all true", n.climbing, mc.set, flags.wall)
+	}
+	if walkDirectly(w, m, m.Pos, path.Vec3{X: 9, Y: 64}, 1, 2, 1, false) {
+		t.Fatal("a walker goes straight through a wall")
+	}
+}
+
+// climbFlags is an actor of which only the wall climbing flag matters.
+type climbFlags struct{ wall bool }
+
+func (f *climbFlags) Flag(n int) bool { return n == ActorWallClimbing && f.wall }
+func (f *climbFlags) SetFlag(n int, on bool) {
+	if n == ActorWallClimbing {
+		f.wall = on
 	}
 }

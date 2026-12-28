@@ -5,17 +5,28 @@ import (
 	"testing"
 )
 
+// burnCause stands for a damage cause without an attacker.
+const burnCause = 5
+
 // panicMob is a fakeMob that remembers who hurt it.
 type panicMob struct {
 	*fakeMob
 	hurtBy   ID
 	hurtTick uint64
+	// burned makes the last damage fire, which has no attacker.
+	burned bool
 }
 
 func (m *panicMob) LastHurtBy() (ID, uint64) { return m.hurtBy, m.hurtTick }
 func (m *panicMob) ClearLastHurtBy()         { m.hurtBy = NoID }
-func (m *panicMob) LastDamageCause() int     { return -1 }
-func (m *panicMob) PlaySound(int)            {}
+func (m *panicMob) LastHurtTime() uint64     { return m.hurtTick }
+func (m *panicMob) LastDamageCause() int {
+	if m.burned {
+		return burnCause
+	}
+	return -1
+}
+func (m *panicMob) PlaySound(int) {}
 
 func TestPanicContinuesWhileHurt(t *testing.T) {
 	w := &flatWorld{r: &seqRandom{}, tick: 100}
@@ -30,6 +41,20 @@ func TestPanicContinuesWhileHurt(t *testing.T) {
 	w.tick = 131
 	if g.CanContinueToUse() {
 		t.Fatal("panic kept going 41 ticks after the hurt with no path")
+	}
+}
+
+// TestPanicOfFire has a mob hurt by nobody: it panics as long as after a hit.
+func TestPanicOfFire(t *testing.T) {
+	w := &flatWorld{r: &seqRandom{}, tick: 100}
+	m := &panicMob{fakeMob: newMob(w, 1, Vec3{X: 0.5, Y: 64, Z: 0.5}, "minecraft:cow"), hurtBy: NoID, hurtTick: 100 - panicHurtTicks, burned: true}
+	g := NewPanic(w, m, DefaultPanic())
+	if !g.CanUse() {
+		t.Fatal("a burned mob does not panic")
+	}
+	w.tick++
+	if g.CanUse() {
+		t.Fatal("a mob panics longer than the hurt counts")
 	}
 }
 

@@ -92,6 +92,8 @@ type Level struct {
 	Rain, Thunder float32
 	// TickRange is the level's chunk tick range, the server's tick distance in chunks.
 	TickRange int32
+	// Flat is set in a world of the flat world type, where slimes are rarer.
+	Flat bool
 }
 
 // Rand is the level's random source. Int returns a value in [0, n) and
@@ -113,6 +115,11 @@ type World interface {
 	HeightRange() (minY, maxY int32)
 	// Light returns the sky and block light at p, each 0 to 15.
 	Light(p path.Pos) (sky, block uint8)
+	// SeesSky reports whether nothing above p dims the light: p lies at the column's height or
+	// above it.
+	SeesSky(p path.Pos) bool
+	// SeaLevel returns the height just above the sea's highest block.
+	SeaLevel() int32
 	// Loaded reports whether the chunk holding p is loaded and ready.
 	Loaded(p path.Pos) bool
 	// TickedRecently reports whether chunk (cx, cz) ticked in this tick or
@@ -128,26 +135,51 @@ type World interface {
 	// own spawn list (witch huts, monuments, fortresses, outposts). The
 	// spawner skips those positions.
 	StructureSpawns(p path.Pos) bool
+	// SpawnAreas returns the structure spawn areas of chunk (cx, cz), clipped to it; the
+	// spawner only reads the slice, during the call that asked for it.
+	SpawnAreas(cx, cz int32) []Area
 	// Mobs calls f for every live mob in the chunks from (minX, minZ) to
 	// (maxX, maxZ) inclusive, with its identifier and whether it spawned
 	// on the surface.
 	Mobs(minX, minZ, maxX, maxZ int32, f func(identifier string, surface bool))
 	// EntitiesIn returns how many entities overlap b.
 	EntitiesIn(b path.Box) int
+	// MobsIn returns how many live mobs with this identifier have a box that overlaps b.
+	MobsIn(b path.Box, identifier string) int
+	// Players calls f for every player in the dimension, in the order they joined the server, until
+	// it returns false.
+	Players(f func(p Sleeper) bool)
 	// NewMob creates a mob that is not in the world yet, or returns nil
 	// when the identifier is unknown.
 	NewMob(identifier string, pos path.Vec3, surface bool) Mob
 	// MobEvent reports whether a mob event (mob_event_filter) is on.
 	MobEvent(name string) bool
-	// PlayerInVillage reports whether a player within dist of p is in a
-	// village.
-	PlayerInVillage(p path.Pos, dist int32) bool
+	// PlayerInVillage reports whether a player within dist blocks of p is in a village, or
+	// within border blocks of its bounds.
+	PlayerInVillage(p path.Pos, dist, border int32) bool
+}
+
+// Sleeper is a player as the phantoms' spawn check looks at it.
+type Sleeper struct {
+	// Pos is its position, as BDS stores player positions.
+	Pos path.Vec3
+	// SinceRest is how many ticks ago it last slept, and Insomnia after how many phantoms may come
+	// (minecraft:insomnia); one with Insomnia 0 never has them.
+	SinceRest, Insomnia int32
+}
+
+// ShulkerMob is a Mob that can tell whether another shulker shares its block.
+type ShulkerMob interface {
+	ShulkerBlocked() bool
 }
 
 // Mob is a mob the spawner made and may add to the world.
 type Mob interface {
-	// Box returns the mob's collision box where it stands.
+	// Box returns the mob's collision box where it stands, as big as its type starts: a slime's
+	// size comes only with the event that runs once it may spawn.
 	Box() path.Box
+	// Obstructed reports whether Box meets the shape of a block.
+	Obstructed() bool
 	// Pos returns the mob's position.
 	Pos() path.Vec3
 	// SetPos moves the mob, and its box with it.

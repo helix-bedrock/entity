@@ -24,7 +24,7 @@ type Slime interface {
 	Yaw() float32
 }
 
-// wrapDegrees is mce::BDS's code without the final fold: the angle
+// wrapDegrees is BDS's degree wrap without the final fold: the angle
 // in [-180, 180).
 func wrapDegrees(a float32) float32 {
 	v := float32(math.Mod(float64(a+180), 360))

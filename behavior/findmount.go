@@ -23,8 +23,7 @@ type MountSeeker interface {
 	CanRide(mount ID) bool
 	// StartRiding mounts the entity.
 	StartRiding(mount ID)
-	// GiveUpRiding is with false, which find_mount calls when
-	// the mount is lost.
+	// GiveUpRiding makes the mob get off what it rides.
 	GiveUpRiding()
 	// PathToActor makes a path to the entity for the goal to follow
 	// later; complete is the path's status 2.
@@ -125,7 +124,8 @@ func (g *FindMount) CanContinueToUse() bool {
 	if t != nil && t.Alive() && m.AcceptsRider(t.ID()) && m.Vehicle() == NoID {
 		return true
 	}
-	m.GiveUpRiding()
+	// BDS clears the target here; the mob stays on what it rides.
+	m.SetTarget(NoID)
 	return false
 }
 

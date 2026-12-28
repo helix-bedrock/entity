@@ -240,6 +240,7 @@ func (f *dragonFlight) aimNode(x, z float32) int {
 // A negative r has no limit.
 func nearestPlayer(w World, buf []Actor, at Vec3, r float32, src Mob) (Actor, []Actor) {
 	buf = w.Players(buf[:0])
+	defer clear(buf) // drop the entities so removed ones are not kept alive
 	var best Actor
 	most := float32(-1)
 	for _, a := range buf {

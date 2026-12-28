@@ -34,22 +34,25 @@ func newBody(w World, id ID, p Vec3) *bodyMob {
 }
 
 func TestTimerFlagRunsAndCoolsDown(t *testing.T) {
-	w := &flatWorld{r: &seqRandom{ints: []int32{3, 5}}, tick: 10}
+	w := &flatWorld{r: &seqRandom{ints: []int32{2, 3, 5}}, tick: 10}
 	m := newBody(w, 1, Vec3{})
 	g := NewTimerFlag(w, m, FlagTimer1, TimerFlagConfig{Duration: Range[int32]{20, 40}, Cooldown: Range[int32]{50, 60}, OnEnd: "end"})
-	if !g.CanUse() {
+	if w.tick = 10 + 52; g.CanUse() {
+		t.Fatal("timer started in its first cooldown")
+	}
+	if w.tick++; !g.CanUse() {
 		t.Fatal("timer did not start")
 	}
 	g.Start()
-	if !m.Flag(FlagTimer1) || g.until != 10+23 {
-		t.Fatalf("start: flag %v until %d, want 33", m.Flag(FlagTimer1), g.until)
+	if !m.Flag(FlagTimer1) || g.until != 63+23 {
+		t.Fatalf("start: flag %v until %d, want 86", m.Flag(FlagTimer1), g.until)
 	}
-	w.tick = 34
+	w.tick = 87
 	if g.CanContinueToUse() {
 		t.Fatal("timer ran past its duration")
 	}
 	g.Stop()
-	if m.Flag(FlagTimer1) || g.ready != 34+55 || len(m.events) != 1 {
+	if m.Flag(FlagTimer1) || g.ready != 87+55 || len(m.events) != 1 {
 		t.Fatalf("stop: flag %v ready %d events %v", m.Flag(FlagTimer1), g.ready, m.events)
 	}
 }

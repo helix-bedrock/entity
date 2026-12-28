@@ -5,8 +5,8 @@ type AvoidType struct {
 	Filters     Filter
 	WalkSpeed   float32 `json:"walk_speed_multiplier"`
 	SprintSpeed float32 `json:"sprint_speed_multiplier"`
-	// CheckOutnumbered skips entities the mob's mark variant is not below
-	// (check_if_outnumbered); BDS compares the two mark variants.
+	// CheckOutnumbered skips entities whose group is no larger than the mob's
+	// (check_if_outnumbered).
 	CheckOutnumbered bool `json:"check_if_outnumbered"`
 }
 
@@ -37,13 +37,14 @@ func DefaultAvoidType() AvoidType {
 	return AvoidType{WalkSpeed: 1, SprintSpeed: 1}
 }
 
-// Avoider is optional on mobs and entities: the strength and mark variant
+// Avoider is optional on mobs and entities: the strength and group size
 // the avoid goal reads. The strength is the threat's (a llama's for a
-// wolf); an entity without it has no strength and mark variant 1.
+// wolf); an entity without it has no strength and is a group of 1.
 type Avoider interface {
 	// Strength is the strength component's value, ok false without one.
 	Strength() (v int32, ok bool)
-	MarkVariant() int32
+	// GroupSize is the last count of minecraft:group_size, 1 without it.
+	GroupSize() int32
 }
 
 // CanSeer is optional on the mob: the line of sight test.
@@ -73,9 +74,10 @@ func NewAvoid(w World, m Mob, c AvoidConfig) *Avoid {
 	return &Avoid{base: base{mob: m, world: w, flags: flagsMove}, cfg: c, sprint2: c.SprintDistance * c.SprintDistance, walk: 1, sprintSpeed: 1, threat: NoID}
 }
 
-func markVariant(a any) int32 {
+// groupSize is the size of an entity's group.
+func groupSize(a any) int32 {
 	if v, ok := a.(Avoider); ok {
-		return v.MarkVariant()
+		return v.GroupSize()
 	}
 	return 1
 }
@@ -123,7 +125,7 @@ func (g *Avoid) avoids(t *AvoidType, e Actor) bool {
 	if t.Filters != nil && !t.Filters(g.mob, e) {
 		return false
 	}
-	if a, ok := g.mob.(Avoider); ok && t.CheckOutnumbered && a.MarkVariant() >= markVariant(e) {
+	if t.CheckOutnumbered && groupSize(g.mob) >= groupSize(e) {
 		return false
 	}
 	return true
@@ -211,8 +213,11 @@ func (g *Avoid) Start() {
 	if g.cfg.RemoveTarget {
 		g.mob.SetTarget(NoID)
 	}
+	// Without navigation the move control flies or glides straight to the flee position.
 	if n := g.mob.Nav(); n != nil {
 		n.MoveTo(g.pos, g.walk)
+	} else {
+		g.mob.SetMoveWanted(g.pos, g.walk)
 	}
 	g.mob.SetFlag(FlagAvoidingMobs, true)
 }

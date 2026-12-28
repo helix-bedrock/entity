@@ -1,6 +1,10 @@
 package behavior
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/helix-bedrock/entity/path"
+)
 
 // vWorld adds the village facts to flatWorld.
 type vWorld struct {
@@ -21,6 +25,8 @@ func (w *vWorld) Players(dst []Actor) []Actor { return append(dst, w.players...)
 
 // villager is fakeMob with every village hook.
 type villager struct {
+	// probe is the path to its POI, nil for a complete one.
+	probe *PathProbe
 	*fakeMob
 	pois     map[POIKind]POI
 	results  []bool
@@ -77,7 +83,7 @@ func (m *villager) Eyes() Vec3                           { return add(m.pos, Vec
 func (m *villager) AttachPos(int) Vec3                   { return add(m.pos, Vec3{Y: 1}) }
 func (m *villager) PlaySoundAt(int, Vec3)                { m.sounds = append(m.sounds, "level") }
 func (m *villager) RainingAt(Pos) bool                   { return false }
-func (m *villager) PlayWorkSound(s string)               { m.sounds = append(m.sounds, s) }
+func (m *villager) PlayWorkSound(s string, _ Vec3)       { m.sounds = append(m.sounds, s) }
 func (m *villager) StampWork()                           { m.stamps++ }
 func (m *villager) Mingle(id ID) (MingleState, bool)     { s, ok := m.mingles[id]; return s, ok }
 func (m *villager) SetMingle(id ID, s MingleState)       { m.mingles[id] = s }
@@ -118,7 +124,7 @@ func (m *villager) MatchesItem(a, b Item) bool { return a.Name == b.Name }
 func TestMoveToPOIReachesTheBed(t *testing.T) {
 	w := newVWorld(&seqRandom{floats: []float32{0}})
 	m := newVillager(w, 1, Vec3{X: 0.5, Y: 64, Z: 0.5})
-	m.pois[POIBed] = POI{Pos: Pos{X: 5, Y: 64}}
+	m.pois[POIBed] = POI{Pos: Pos{X: 5, Y: 64}, Radius: 1}
 	g := NewMoveToPOI(w, m, DefaultMoveToPOI())
 	if !g.CanUse() {
 		t.Fatal("no path to the bed")
@@ -181,12 +187,44 @@ func TestWorkArrivesStampsAndPlaysTheSound(t *testing.T) {
 	}
 }
 
+// TestWorkGivesUpBelowTheJobSite checks that a villager whose way ends short of its job site stops
+// working after a few ticks and rests, not only after the longest walk.
+func TestWorkGivesUpBelowTheJobSite(t *testing.T) {
+	w := newVWorld(&seqRandom{floats: []float32{0}})
+	m := newVillager(w, 1, Vec3{X: 3.5, Y: 64, Z: 0.5})
+	m.pois[POIJobSite] = POI{Pos: Pos{X: 3, Y: 70}, Radius: 1}
+	m.probe = &PathProbe{Status: path.StatusPartial, Nodes: 1, End: blockOf(m.pos)}
+	m.nav.done = true
+	g := NewWork(w, m, DefaultWork())
+	if !g.CanUse() {
+		t.Fatal("did not go to work")
+	}
+	g.Start()
+	n := 0
+	for ; n < moveToGiveUp && g.CanContinueToUse(); n++ {
+		g.Tick()
+	}
+	if n > 2 || g.cooldown != g.restTime || g.restTime != moveToCooldown*ticksPerSecond {
+		t.Errorf("gave up after %d ticks with a rest of %d of %d", n, g.cooldown, g.restTime)
+	}
+}
+
+// TestPOISearchInterval checks how long a goal that walks to a job site waits between two searches.
+func TestPOISearchInterval(t *testing.T) {
+	w := newVWorld(&seqRandom{ints: []int32{5}})
+	g := NewWork(w, newVillager(w, 1, Vec3{X: 3.5, Y: 64, Z: 0.5}), DefaultWork())
+	g.CanUse()
+	if g.nextStart != poiInterval+5 {
+		t.Errorf("next search in %d ticks, want %d", g.nextStart, poiInterval+5)
+	}
+}
+
 func TestMinglePairsTwoVillagers(t *testing.T) {
 	w := newVWorld(&seqRandom{floats: []float32{0}})
 	a := newVillager(w, 1, Vec3{X: 0.5, Y: 64, Z: 0.5})
 	b := newVillager(w, 2, Vec3{X: 1.5, Y: 64, Z: 0.5})
 	w.entities = []Actor{a, b}
-	a.pois[POIBed] = POI{Pos: Pos{Y: 64}, Radius: 4}
+	a.pois[POIMeetingArea] = POI{Pos: Pos{Y: 64}, Radius: 4}
 	a.mingles[2] = MingleState{State: mingleSearching, Partner: NoID, Last: NoID}
 	c := DefaultMingle()
 	c.MinglePartnerType = "minecraft:villager_v2"
@@ -202,6 +240,20 @@ func TestMinglePairsTwoVillagers(t *testing.T) {
 	}
 	if s := a.mingles[2]; s.State != minglePartnered || s.Partner != 1 {
 		t.Fatalf("theirs %+v", s)
+	}
+}
+
+// TestMingleGoesToTheMeetingArea checks mingling villagers walk to their bell, not to their bed.
+func TestMingleGoesToTheMeetingArea(t *testing.T) {
+	w := newVWorld(&seqRandom{floats: []float32{0}})
+	m := newVillager(w, 1, Vec3{X: 0.5, Y: 64, Z: 0.5})
+	bell := Pos{X: 9, Y: 64}
+	m.pois[POIBed] = POI{Pos: Pos{Z: -9, Y: 64}, Radius: 1}
+	m.pois[POIMeetingArea] = POI{Pos: bell, Radius: 1}
+	g := NewMingle(w, m, DefaultMingle())
+	g.canUse()
+	if g.aim != vecOf(bell) {
+		t.Errorf("walks to %v, want the bell at %v", g.aim, bell)
 	}
 }
 
@@ -247,12 +299,46 @@ func TestHarvestPlantsEmptyFarmland(t *testing.T) {
 		t.Fatalf("no planting task (%d)", g.task)
 	}
 	g.Start()
+	if want := (Vec3{X: float32(g.target.X), Y: float32(g.target.Y) + farmlandTop, Z: float32(g.target.Z)}); m.nav.to != want {
+		t.Fatalf("walks to %v, want the top of the farmland %v", m.nav.to, want)
+	}
 	g.reached = true
 	g.target = Pos{Y: 63}
 	m.pos = Vec3{X: 0.5, Y: 63.5, Z: 0.5}
 	g.Tick()
 	if len(m.planted) != 1 || g.task != farmTaskNone || g.wait != 10 {
 		t.Fatalf("planted %v task %d wait %d", m.planted, g.task, g.wait)
+	}
+}
+
+// TestHarvestTriesAgainAfterItIsStuck checks that a farmer whose way does not move keeps its crop until the
+// longest try is over, and then works again.
+func TestHarvestTriesAgainAfterItIsStuck(t *testing.T) {
+	w := newVWorld(&seqRandom{})
+	m := newVillager(w, 1, Vec3{X: 0.5, Y: 64, Z: 0.5})
+	m.seed = 2
+	m.nav.done = true
+	c := DefaultHarvestFarmBlock()
+	c.SearchRange = 1
+	g := NewHarvestFarmBlock(w, m, c)
+	if !g.CanUse() {
+		t.Fatal("found no work")
+	}
+	g.Start()
+	m.pos = Vec3{X: 5.5, Y: 64, Z: 0.5}
+	n := 0
+	for ; n <= moveToGiveUp+1 && g.CanContinueToUse(); n++ {
+		g.Tick()
+	}
+	if n != moveToGiveUp+1 {
+		t.Errorf("gave up after %d ticks, want %d", n, moveToGiveUp+1)
+	}
+	g.Stop()
+	m.pos = Vec3{X: 0.5, Y: 64, Z: 0.5}
+	for n = 0; !g.CanUse(); n++ {
+		if n > int(g.searchWait) {
+			t.Fatal("never works again")
+		}
 	}
 }
 
@@ -331,7 +417,7 @@ func TestGoHomeFiresOnHome(t *testing.T) {
 	m := newVillager(w, 1, Vec3{X: 10.5, Y: 64.5, Z: 0.5})
 	c := DefaultGoHome()
 	c.Interval = 0
-	c.OnHome = []string{"home"}
+	c.OnHome = Triggers("home")
 	g := NewGoHome(w, m, c)
 	if !g.CanUse() || g.CanContinueToUse() {
 		t.Fatal("at home but kept going")
@@ -347,5 +433,35 @@ func TestMoveThroughVillageNeverRuns(t *testing.T) {
 	g := NewMoveThroughVillage(w, newVillager(w, 1, Vec3{}), DefaultMoveThroughVillage())
 	if g.CanUse() || g.CanContinueToUse() {
 		t.Fatal("move_through_village ran")
+	}
+}
+
+func (m *villager) ProbePath(to Vec3) (PathProbe, bool) {
+	if m.probe != nil {
+		return *m.probe, true
+	}
+	return PathProbe{End: blockOf(to), Nodes: 1, Status: path.StatusComplete}, true
+}
+
+// TestMoveToPOIPath checks which paths send a villager to its bed or job site: any that goes part of
+// the way, but a complete one only when it ends there.
+func TestMoveToPOIPath(t *testing.T) {
+	far := Pos{X: 1, Y: 64, Z: 1}
+	for name, c := range map[string]struct {
+		probe PathProbe
+		want  bool
+	}{
+		"partial":      {PathProbe{End: far, Nodes: 3, Status: path.StatusPartial}, true},
+		"empty":        {PathProbe{Status: path.StatusEmpty}, false},
+		"complete far": {PathProbe{End: far, Nodes: 3, Status: path.StatusComplete}, false},
+	} {
+		w := newVWorld(&seqRandom{floats: []float32{0}})
+		m := newVillager(w, 1, Vec3{X: 0.5, Y: 64, Z: 0.5})
+		m.pois[POIBed] = POI{Pos: Pos{X: 9, Y: 64}}
+		g := NewMoveToPOI(w, m, DefaultMoveToPOI())
+		m.probe = &c.probe
+		if got := g.CanUse(); got != c.want {
+			t.Errorf("%s: CanUse %v, want %v", name, got, c.want)
+		}
 	}
 }

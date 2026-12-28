@@ -1,5 +1,7 @@
 package behavior
 
+import "github.com/helix-bedrock/entity/componentname"
+
 // FlowerOfferer is the part of the mob offer_flower and take_flower need
 // on top of Mob: the OfferFlowerTickComponent, which counts the ticks a
 // mob has held a flower out.
@@ -40,7 +42,7 @@ type OfferFlowerConfig struct {
 // the goal name and event from).
 func DefaultOfferFlower() OfferFlowerConfig {
 	return OfferFlowerConfig{MaxOfferFlowerDuration: 20, ChanceToStart: 0.000125, SearchArea: Vec3{X: 6, Y: 2, Z: 6},
-		MaxRotationX: 30, MaxHeadRotationY: 30, TakeGoal: "minecraft:behavior.take_flower", StopEvent: 20}
+		MaxRotationX: 30, MaxHeadRotationY: 30, TakeGoal: componentname.BehaviorTakeFlower, StopEvent: 20}
 }
 
 // OfferFlower is OfferFlowerGoal: an iron golem holds a flower out to a

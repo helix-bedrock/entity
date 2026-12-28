@@ -3,6 +3,10 @@ package behavior
 import (
 	"math"
 	"slices"
+
+	"github.com/helix-bedrock/entity/family"
+
+	"github.com/helix-bedrock/helix-data/sinetable"
 )
 
 // The look goals' fixed numbers.
@@ -14,6 +18,7 @@ const (
 	sinScale       = 10430.378
 	sinQuarter     = 16384
 	randomLookTurn = 180
+	sitLookAngle   = 30
 )
 
 // Filter is a JSON filter test with the goal's mob as self and the
@@ -69,7 +74,7 @@ func NewLookAtPlayer(w World, m Mob, c LookAtConfig) *LookAt {
 
 // isPlayerFamily is the is_family player filter test with the candidate as
 // subject.
-func isPlayerFamily(_ Mob, other Actor) bool { return hasFamily(other, "player") }
+func isPlayerFamily(_ Mob, other Actor) bool { return hasFamily(other, family.Player) }
 
 // near is one entity of a sorted nearby query.
 type near struct {
@@ -187,7 +192,8 @@ func (g *LookAt) Stop() { g.target = NoID }
 // Tick implements goal.Goal.
 func (g *LookAt) Tick() {
 	if t := g.actor(g.target); t != nil && !g.mob.LookBusy() {
-		g.mob.LookAt(t.Eyes(), lookYaw, g.mob.MaxHeadXRot())
+		// BDS looks at the target's head attach point.
+		g.mob.LookAt(t.AttachPos(attachHead), lookYaw, g.mob.MaxHeadXRot())
 	}
 	g.timer--
 }
@@ -201,9 +207,11 @@ type RandomLookConfig struct {
 	Probability float32 `json:"probability"`
 }
 
-// DefaultRandomLook returns the goal's BDS defaults.
+// DefaultRandomLook returns the goal's BDS defaults: any direction around the
+// body. More than half the looks are therefore past the head's turn limit, and
+// the body follows the head there once it has been still.
 func DefaultRandomLook() RandomLookConfig {
-	return RandomLookConfig{LookTime: Range[int32]{20, 40}, Angle: Range[float32]{-180, 180}, Probability: 0.02}
+	return RandomLookConfig{LookTime: Range[int32]{20, 40}, Angle: Range[float32]{-randomLookTurn, randomLookTurn}, Probability: 0.02}
 }
 
 // RandomLook is RandomLookAroundGoal: the mob turns its head to a random
@@ -243,15 +251,18 @@ func (g *RandomLook) Tick() {
 		return
 	}
 	a := (g.yaw*-radPerDeg - math.Pi) * sinScale
-	e := g.mob.Eyes()
+	// BDS aims from the head attach point, not the eyes; the look control
+	// measures from the breathing point, which is the same height for most
+	// mobs, so the head stays level.
+	e := g.mob.AttachPos(attachHead)
 	t := Vec3{X: e.X - tableSin(uint16(int32(a))), Y: e.Y, Z: e.Z - tableSin(uint16(int32(a+sinQuarter)))}
 	g.mob.LookAt(t, randomLookTurn, randomLookTurn)
 }
 
 // tableSin is entry i of BDS's 65536-entry sine table.
-func tableSin(i uint16) float32 { return float32(math.Sin(float64(i) * math.Pi * 2 / 65536)) }
+func tableSin(i uint16) float32 { return sinetable.Table()[i] }
 
-// TableCos is mce::BDS's code: the cosine of an angle in radians through
+// TableCos is BDS's table cosine: the cosine of an angle in radians through
 // BDS's sine table.
 func TableCos(rad float32) float32 { return tableSin(uint16(int32(rad*sinScale + sinQuarter))) }
 
@@ -279,9 +290,12 @@ type RandomLookSitConfig struct {
 	ContinueSittingReload bool `json:"continue_sitting_on_reload"`
 }
 
-// DefaultRandomLookSit returns the goal's BDS defaults.
+// DefaultRandomLookSit returns the goal's BDS defaults. A sitting mob looks
+// only sitLookAngle to either side.
 func DefaultRandomLookSit() RandomLookSitConfig {
-	return RandomLookSitConfig{RandomLookConfig: DefaultRandomLook(), Looks: Range[int32]{1, 2}}
+	c := RandomLookSitConfig{RandomLookConfig: DefaultRandomLook(), Looks: Range[int32]{1, 2}}
+	c.Angle = Range[float32]{-sitLookAngle, sitLookAngle}
+	return c
 }
 
 // RandomLookSit is RandomLookAroundAndSitGoal: the mob sits down and looks

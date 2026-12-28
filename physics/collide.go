@@ -2,6 +2,7 @@ package physics
 
 import (
 	"math"
+	"slices"
 
 	"github.com/helix-bedrock/entity/path"
 )
@@ -191,6 +192,13 @@ func union(a, b Box) Box {
 	}
 }
 
+// within reports whether a lies wholly in b.
+func within(a, b Box) bool {
+	return a.Min.X >= b.Min.X && a.Max.X <= b.Max.X &&
+		a.Min.Y >= b.Min.Y && a.Max.Y <= b.Max.Y &&
+		a.Min.Z >= b.Min.Z && a.Max.Z <= b.Max.Z
+}
+
 func overlaps(a, b Box) bool {
 	return a.Min.X < b.Max.X && b.Min.X < a.Max.X &&
 		a.Min.Y < b.Max.Y && b.Min.Y < a.Max.Y &&
@@ -216,12 +224,77 @@ func (b *Body) fetchBox() Box {
 
 // The depenetration state bits (DepenetrationComponent +0).
 const (
+	depenHeld   = 1    // kept from being pushed out
 	depenAlways = 8    // pushed out whatever the state
 	depenOnce   = 2    // pushed out last tick
 	depenTwice  = 4    // pushed out two ticks running
 	depenToward = 0x10 // the mob moves toward the closest free space
-	depenKeep   = 0x19
+	depenKeep   = depenHeld | depenAlways | depenToward
 )
+
+// Depenetration is an actor's depenetration state, as BDS keeps it for every actor that moves through blocks: a mob's
+// body and things that are no mob, such as lit TNT and falling blocks. While it allows it, a move pushes the actor out
+// of a block box it is less than a block deep in, the shortest way out (x before y before z on a tie); after it was
+// pushed out two ticks running it is no longer pushed until a move ends free of every box. Nor is it pushed out while
+// it is inside a one-way block (a door or trapdoor), or ever if its kind has always one-way collision. The zero value
+// is a new actor's. Runs: the actor's owner.
+type Depenetration struct {
+	// bits are the state bits above.
+	bits uint8
+	// oneWay are the boxes of the one-way blocks the actor was found inside (DepenetrationComponent's one-way list).
+	oneWay []Box
+}
+
+// AlwaysOneWay gives the actor always one-way collision, as BDS gives minecarts, end crystals and armour stands: no
+// move pushes it out of a block it is in.
+func (d *Depenetration) AlwaysOneWay() { d.bits |= depenHeld }
+
+// InOneWay records that the actor is inside the one-way block whose box, in world space, is b (BDS's entity inside
+// step): until it no longer overlaps it (see DropOneWay), no move pushes it out of a block. A box held already is not
+// added again.
+func (d *Depenetration) InOneWay(b Box) {
+	if !slices.Contains(d.oneWay, b) {
+		d.oneWay = append(d.oneWay, b)
+	}
+}
+
+// DropOneWay is UpdateOnewayCollisionsSystem: a one-way block box no longer strictly overlaps (touching drops it)
+// stops counting. BDS runs it only for actors that move; one that does not, such as a stuck arrow, keeps them.
+func (d *Depenetration) DropOneWay(box Box) {
+	d.oneWay = slices.DeleteFunc(d.oneWay, func(s Box) bool { return !overlaps(s, box) })
+}
+
+// limit is ConfigureDepenetration's per-axis depth past which a box is ignored: depenEps, or 0 while the state, or
+// a one-way block the actor is inside, keeps it from being pushed out, unless the always bit is set.
+func (d Depenetration) limit() float32 {
+	if d.bits&depenAlways == 0 && (len(d.oneWay) > 0 || d.bits&(depenHeld|depenTwice|depenToward) != 0) {
+		return 0
+	}
+	return depenEps
+}
+
+// settle records a move whose push-out depths add up to depth.
+func (d *Depenetration) settle(depth float32) {
+	switch {
+	case depth < clipEps:
+		d.bits &= depenKeep
+	case d.bits&depenOnce == 0:
+		d.bits |= depenOnce
+	default:
+		d.bits |= depenTwice
+	}
+}
+
+// Move moves box by delta through the block boxes shapes the way BDS moves an actor that is no mob: y, then x, then z,
+// each axis against every box from the last to the first, pushing it out of the boxes it is in as the state allows.
+// It returns how far the box went and where it is then; an axis it went less far on than delta hit something.
+func (d *Depenetration) Move(box Box, delta Vec3, shapes []Box) (Vec3, Box) {
+	e := d.limit()
+	steps := [3]Vec3{{Y: delta.Y}, {X: delta.X}, {Z: delta.Z}}
+	done, depth, box := sweep(box, steps[:], shapes, Vec3{X: e, Y: e, Z: e})
+	d.settle(depth)
+	return done, box
+}
 
 // FlagPushTowardsClosestSpace is the actor flag that marks mobs pushed out
 // of blocks toward the nearest space.
@@ -242,36 +315,37 @@ func (b *Body) moveCollide(w World) {
 		l := float32(math.Sqrt(float64(l2)))
 		b.delta = Vec3{X: b.delta.X / l * maxMove, Y: b.delta.Y / l * maxMove, Z: b.delta.Z / l * maxMove}
 	}
-	b.shapes = w.CollisionBoxes(b.shapes[:0], b.fetchBox())
+	fetched := b.fetchBox()
+	b.gather(w, fetched)
 	b.nearUnloaded = false
 	if u, ok := w.(UnloadedWorld); ok {
 		b.nearUnloaded = u.NearUnloadedChunk()
 	}
 
 	b.AutoStepped = false
-	b.dropOneWay()
+	b.depen.DropOneWay(b.Box)
 	epsv := b.depenLimit()
 	start := b.Box
 	req := b.delta
 	steps := [3]Vec3{{Y: req.Y}, {X: req.X}, {Z: req.Z}}
 	done, depth, box := sweep(start, steps[:], b.shapes, epsv)
+	if !b.NoBlockCollision && !within(box, fetched) {
+		// A block the mob is in pushed it further than it asked to go, past where blocks were
+		// looked for: a piston's arm in a narrow chamber pushed one through the wall. No mob got
+		// out of 100 such chambers on BDS 1.26.70.
+		b.gather(w, union(fetched, box))
+		done, depth, box = sweep(start, steps[:], b.shapes, epsv)
+	}
 	b.Box = box
 	b.moveSubBoxes(done)
 
 	if b.Flags.Has(FlagPushTowardsClosestSpace) {
-		b.depen |= depenToward
+		b.depen.bits |= depenToward
 	} else {
-		b.depen &^= depenToward
+		b.depen.bits &^= depenToward
 	}
 	b.DepenOverride = nil
-	switch {
-	case depth < clipEps:
-		b.depen &= depenKeep
-	case b.depen&depenOnce == 0:
-		b.depen |= depenOnce
-	default:
-		b.depen |= depenTwice
-	}
+	b.depen.settle(depth)
 
 	wanted := b.autoStepWanted(req, done)
 	// The filter removes CanAlwaysAutoStepFlagComponent each tick; the
@@ -283,16 +357,12 @@ func (b *Body) moveCollide(w World) {
 	b.finalize(w, req, done)
 }
 
-// dropOneWay is UpdateOnewayCollisionsSystem: a one-way block the box no
-// longer overlaps stops counting.
-func (b *Body) dropOneWay() {
-	kept := b.DepenOneWay[:0]
-	for _, s := range b.DepenOneWay {
-		if overlaps(s, b.Box) {
-			kept = append(kept, s)
-		}
+// gather takes the boxes of the blocks touching area for the sweep, none without block collision.
+func (b *Body) gather(w World, area Box) {
+	b.shapes = b.shapes[:0]
+	if !b.NoBlockCollision {
+		b.shapes = w.CollisionBoxes(b.shapes, area)
 	}
-	b.DepenOneWay = kept
 }
 
 // depenLimit is ConfigureDepenetration: the per-axis depth past which a
@@ -300,10 +370,7 @@ func (b *Body) dropOneWay() {
 // or its state blocks it, unless the always bit is set; the component's
 // minimum and the one-tick override raise it.
 func (b *Body) depenLimit() Vec3 {
-	var e float32 = depenEps
-	if b.depen&depenAlways == 0 && (len(b.DepenOneWay) > 0 || b.depen&(1|depenTwice|depenToward) != 0) {
-		e = 0
-	}
+	e := b.depen.limit()
 	v := Vec3{X: max(e, b.DepenMin.X), Y: max(e, b.DepenMin.Y), Z: max(e, b.DepenMin.Z)}
 	if o := b.DepenOverride; o != nil {
 		v = Vec3{X: max(v.X, o.X), Y: max(v.Y, o.Y), Z: max(v.Z, o.Z)}
@@ -371,6 +438,7 @@ func (b *Body) finalize(w World, req, done Vec3) {
 		was := b.OnGround
 		b.OnGround = b.VerticalCollision && req.Y < 0 || was && !b.VerticalCollision && req.Y == 0
 	}
+	fell := b.Vel.Y
 	rest, bounce := b.entityRestitution()
 	rest, bounce = b.blockRestitution(w, rest, bounce)
 	// ResetHorizontalVelocitySystem skips a mob whose shapes came from
@@ -385,9 +453,30 @@ func (b *Body) finalize(w World, req, done Vec3) {
 		b.Vel.Y = 0
 	}
 	if bounce {
+		if b.VerticalCollision && rest.Y != 0 {
+			rest.Y += bounceCorrection(fell, done.Y)
+		}
 		// ApplyRestitutionSystem adds the bounce after the resets.
 		b.Vel = Vec3{X: b.Vel.X + rest.X, Y: b.Vel.Y + rest.Y, Z: b.Vel.Z + rest.Z}
 	}
+}
+
+// bounceGravity is the gravity a bounce is corrected with, whatever pulls the mob: slow
+// falling does not change it.
+const bounceGravity = 0.08
+
+// bounceCorrection is what a bounce off a floor or ceiling gets on top of its share of the
+// speed vy the mob came with: gravity went on while the mob moved the last bit, by moved,
+// to what it hit, and a tick's speed does not have that yet. Off a floor it is the speed
+// won over that bit, whole whatever the restitution, so a bounce off slime comes back as high
+// as the fall began. Off a ceiling two ticks' gravity come with it, less that speed. Measured
+// on BDS 1.26.70, to the last digit it shows.
+func bounceCorrection(vy, moved float32) float32 {
+	won := float32(math.Sqrt(float64(vy*vy+2*bounceGravity*abs32(moved)))) - abs32(vy)
+	if vy > 0 {
+		return 2*bounceGravity - won
+	}
+	return won
 }
 
 // minBounceFall is the slowest fall that bounces: BDS compares
@@ -439,6 +528,7 @@ func (b *Body) blockRestitution(w World, rest Vec3, has bool) (Vec3, bool) {
 	if abs32(r) <= eps {
 		return rest, has
 	}
+	b.Bounced, b.BouncePos = true, p
 	if r == -1 && rest.Y > 0 {
 		rest.Y = 0
 		if abs32(rest.X) < eps && abs32(rest.Z) < eps {
@@ -451,9 +541,6 @@ func (b *Body) blockRestitution(w World, rest Vec3, has bool) (Vec3, bool) {
 		rest = Vec3{}
 	}
 	rest.Y = max(y, rest.Y)
-	if y > 0 {
-		b.Bounced, b.BouncePos = true, p
-	}
 	return rest, true
 }
 
@@ -497,7 +584,7 @@ func centreDist(s Box, p Vec3) float32 {
 	return z*z + (x*x + y*y)
 }
 
-// fall is the fall distance update of BDS's code.
+// fall is BDS's fall distance update.
 func (b *Body) fall() {
 	b.Landed = false
 	switch {

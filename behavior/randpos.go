@@ -4,6 +4,10 @@ import (
 	"slices"
 
 	"github.com/helix-bedrock/entity/path"
+
+	"github.com/helix-bedrock/helix-data/blockname"
+
+	"github.com/helix-bedrock/helix-data/entityname"
 )
 
 // scoreFloor is the starting best score of the position searches.
@@ -12,6 +16,22 @@ const scoreFloor = -99999
 // homeSlack is subtracted from the squared reach before a far home is
 // ignored.
 const homeSlack = 4
+
+// footing is whether a random position is snapped to the ground below or above it.
+type footing uint8
+
+const (
+	// footingByMob leaves a spot in the air for a mob that can fly.
+	footingByMob footing = iota
+	// footingGround snaps for every mob, footingAir for none.
+	footingGround
+	footingAir
+)
+
+// inAir reports that m gets spots in the air.
+func (f footing) inAir(m Mob) bool {
+	return f == footingAir || f == footingByMob && m.Flag(FlagCanFly)
+}
 
 // posSearch is the arguments of BDS's random position helper.
 type posSearch struct {
@@ -24,8 +44,8 @@ type posSearch struct {
 	// when snapping to the ground.
 	collision bool
 	tries     int32
-	// air treats the mob as a flier: no snapping to the ground.
-	air bool
+	// footing says whether a spot is snapped to the ground.
+	footing footing
 	// hover lifts a snapped spot by a random number of free blocks in
 	// [Min, Max) (random_hover's hover_height).
 	hover Range[int32]
@@ -48,7 +68,8 @@ func restrict(m Mob, h int32) restriction {
 		}
 	}
 	hc, hr, ok := m.Home()
-	if !ok {
+	if !ok || hr <= 0 {
+		// The radius is 0 when the home restricts no movement; such a home is ignored.
 		return r
 	}
 	mp := blockOf(m.Pos())
@@ -70,10 +91,10 @@ func randomPos(w World, m Mob, s posSearch) (Vec3, bool) {
 	if s.tries <= 0 {
 		return Vec3{}, false
 	}
-	// BDS's wrappers draw from BDS's code.
+	// BDS's wrappers draw from the mob's random.
 	r := w.ThreadRandom()
 	res := restrict(m, s.h)
-	flier, swimmer := s.air || m.Flag(FlagCanFly), m.Flag(FlagCanSwim)
+	flier, swimmer := s.footing.inAir(m), m.Flag(FlagCanSwim)
 	mp := m.Pos()
 	base := blockOf(mp)
 	radius2 := int64(res.radius * res.radius)
@@ -210,9 +231,9 @@ func landPos(w World, m Mob, h, v int32) (Vec3, bool) {
 	return randomPos(w, m, posSearch{h: h, v: v, tries: landTries})
 }
 
-// WalkKind is which C++ class's BDS's code
-// a mob has: the score random strolling, panic and the spawner give a
-// position. Checked against BDS 1.26.60 with the component oracle.
+// WalkKind is which walk score a mob has: the score random strolling, panic
+// and the spawner give a position. Checked against BDS 1.26.60 with the
+// component oracle.
 type WalkKind uint8
 
 const (
@@ -275,22 +296,38 @@ type WalkBlocks struct {
 // DefaultWalkBlocks is BDS 1.26.60's blocks and scores; the log groups and
 // the silverfish stones were read from the running server.
 func DefaultWalkBlocks() WalkBlocks {
-	var perch []string
-	for _, wood := range []string{"oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak", "poplar"} {
-		perch = append(perch, "minecraft:"+wood+"_log", "minecraft:stripped_"+wood+"_log")
-	}
-	for _, wood := range []string{"oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak", "poplar"} {
-		perch = append(perch, "minecraft:"+wood+"_wood", "minecraft:stripped_"+wood+"_wood")
+	// Logs, then woods, each plain and stripped.
+	perch := []string{
+		blockname.OakLog, blockname.StrippedOakLog,
+		blockname.SpruceLog, blockname.StrippedSpruceLog,
+		blockname.BirchLog, blockname.StrippedBirchLog,
+		blockname.JungleLog, blockname.StrippedJungleLog,
+		blockname.AcaciaLog, blockname.StrippedAcaciaLog,
+		blockname.DarkOakLog, blockname.StrippedDarkOakLog,
+		blockname.MangroveLog, blockname.StrippedMangroveLog,
+		blockname.CherryLog, blockname.StrippedCherryLog,
+		blockname.PaleOakLog, blockname.StrippedPaleOakLog,
+		blockname.PoplarLog, blockname.StrippedPoplarLog,
+		blockname.OakWood, blockname.StrippedOakWood,
+		blockname.SpruceWood, blockname.StrippedSpruceWood,
+		blockname.BirchWood, blockname.StrippedBirchWood,
+		blockname.JungleWood, blockname.StrippedJungleWood,
+		blockname.AcaciaWood, blockname.StrippedAcaciaWood,
+		blockname.DarkOakWood, blockname.StrippedDarkOakWood,
+		blockname.MangroveWood, blockname.StrippedMangroveWood,
+		blockname.CherryWood, blockname.StrippedCherryWood,
+		blockname.PaleOakWood, blockname.StrippedPaleOakWood,
+		blockname.PoplarWood, blockname.StrippedPoplarWood,
 	}
 	return WalkBlocks{
-		Grass:    []string{"minecraft:grass_block"},
-		Magma:    []string{"minecraft:magma"},
-		Mycelium: []string{"minecraft:mycelium"},
-		Water:    []string{"minecraft:water", "minecraft:flowing_water"},
-		Air:      []string{"minecraft:air"},
+		Grass:    []string{blockname.GrassBlock},
+		Magma:    []string{blockname.Magma},
+		Mycelium: []string{blockname.Mycelium},
+		Water:    []string{blockname.Water, blockname.FlowingWater},
+		Air:      []string{blockname.Air},
 		Perch:    perch,
-		Hideout: []string{"minecraft:stone", "minecraft:granite", "minecraft:polished_granite", "minecraft:diorite",
-			"minecraft:polished_diorite", "minecraft:andesite", "minecraft:polished_andesite"},
+		Hideout: []string{blockname.Stone, blockname.Granite, blockname.PolishedGranite, blockname.Diorite,
+			blockname.PolishedDiorite, blockname.Andesite, blockname.PolishedAndesite},
 		Lava: path.MaterialLava, TurtleWater: path.MaterialWater,
 		TurtleBase: 3, TurtleTop: 9, Prefer: 10, Avoid: -0.5,
 	}
@@ -301,35 +338,35 @@ func DefaultWalkBlocks() WalkBlocks {
 // by the component oracle. Identifiers not listed are plain Mobs.
 func WalkKindOf(id string) WalkKind {
 	switch id {
-	case "minecraft:cow", "minecraft:chicken", "minecraft:pig", "minecraft:sheep", "minecraft:wolf",
-		"minecraft:rabbit", "minecraft:ocelot", "minecraft:cat", "minecraft:llama", "minecraft:trader_llama",
-		"minecraft:polar_bear", "minecraft:panda", "minecraft:bee", "minecraft:goat", "minecraft:camel",
-		"minecraft:sniffer", "minecraft:armadillo", "minecraft:horse", "minecraft:donkey", "minecraft:mule",
-		"minecraft:skeleton_horse", "minecraft:zombie_horse", "minecraft:fox", "minecraft:frog",
-		"minecraft:happy_ghast":
+	case entityname.Cow, entityname.Chicken, entityname.Pig, entityname.Sheep, entityname.Wolf,
+		entityname.Rabbit, entityname.Ocelot, entityname.Cat, entityname.Llama, entityname.TraderLlama,
+		entityname.PolarBear, entityname.Panda, entityname.Bee, entityname.Goat, entityname.Camel,
+		entityname.Sniffer, entityname.Armadillo, entityname.Horse, entityname.Donkey, entityname.Mule,
+		entityname.SkeletonHorse, entityname.ZombieHorse, entityname.Fox, entityname.Frog,
+		entityname.HappyGhast:
 		return WalkAnimal
-	case "minecraft:zombie", "minecraft:husk", "minecraft:drowned", "minecraft:zombie_villager",
-		"minecraft:zombie_villager_v2", "minecraft:skeleton", "minecraft:stray", "minecraft:wither_skeleton",
-		"minecraft:bogged", "minecraft:parched", "minecraft:spider", "minecraft:cave_spider", "minecraft:creeper",
-		"minecraft:enderman", "minecraft:endermite", "minecraft:witch", "minecraft:blaze", "minecraft:breeze",
-		"minecraft:creaking", "minecraft:zoglin", "minecraft:zombie_pigman", "minecraft:piglin",
-		"minecraft:piglin_brute", "minecraft:evocation_illager", "minecraft:vex", "minecraft:ravager",
-		"minecraft:guardian", "minecraft:elder_guardian", "minecraft:phantom", "minecraft:warden",
-		"minecraft:wither", "minecraft:ender_dragon", "minecraft:frostbite":
+	case entityname.Zombie, entityname.Husk, entityname.Drowned, entityname.ZombieVillager,
+		entityname.ZombieVillagerV2, entityname.Skeleton, entityname.Stray, entityname.WitherSkeleton,
+		entityname.Bogged, entityname.Parched, entityname.Spider, entityname.CaveSpider, entityname.Creeper,
+		entityname.Enderman, entityname.Endermite, entityname.Witch, entityname.Blaze, entityname.Breeze,
+		entityname.Creaking, entityname.Zoglin, entityname.ZombiePigman, entityname.Piglin,
+		entityname.PiglinBrute, entityname.EvocationIllager, entityname.Vex, entityname.Ravager,
+		entityname.Guardian, entityname.ElderGuardian, entityname.Phantom, entityname.Warden,
+		entityname.Wither, entityname.EnderDragon, entityname.Frostbite:
 		return WalkMonster
-	case "minecraft:silverfish":
+	case entityname.Silverfish:
 		return WalkSilverfish
-	case "minecraft:slime", "minecraft:magma_cube", "minecraft:sulfur_cube":
+	case entityname.Slime, entityname.MagmaCube, entityname.SulfurCube:
 		return WalkSlime
-	case "minecraft:strider":
+	case entityname.Strider:
 		return WalkStrider
-	case "minecraft:turtle":
+	case entityname.Turtle:
 		return WalkTurtle
-	case "minecraft:dolphin":
+	case entityname.Dolphin:
 		return WalkDolphin
-	case "minecraft:mooshroom":
+	case entityname.Mooshroom:
 		return WalkMooshroom
-	case "minecraft:parrot":
+	case entityname.Parrot:
 		return WalkParrot
 	}
 	// The camel husk is a Camel, whose version scores 0 for it.

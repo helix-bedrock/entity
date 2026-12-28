@@ -1,11 +1,13 @@
 package behavior
 
+import "github.com/helix-bedrock/helix-data/entityname"
+
 // The sonic_boom goal's fixed numbers.
 const (
 	sonicExplosionEvent = 2039 // LevelEvent ParticleSonicExplosion
 	sonicKnockScale     = 0.4  // both strengths are scaled by this
 	sonicExtraSteps     = 6    // particles past the target's distance
-	wardenType          = "minecraft:warden"
+	wardenType          = entityname.Warden
 )
 
 // SonicBoomer is the part of the mob sonic_boom needs on top of Targeter.
@@ -13,7 +15,7 @@ type SonicBoomer interface {
 	Targeter
 	Knocker
 	// SonicHit hurts the entity with the sonic_boom damage cause (31) when
-	// it is not immune to it, the way BDS's code does.
+	// it is not immune to it, as BDS does.
 	SonicHit(a Actor, damage float32)
 	// SonicCooldown is the warden's own sonic boom cooldown,
 	// which every sonic_boom goal of the warden shares; ok is false while

@@ -179,6 +179,7 @@ func (g *Beg) CanUse() bool {
 	var near Actor
 	best := float32(math.MaxFloat32)
 	g.players = g.world.Players(g.players[:0])
+	defer clear(g.players) // drop the entities so removed ones are not kept alive
 	for _, p := range g.players {
 		if !p.Pickable() {
 			continue

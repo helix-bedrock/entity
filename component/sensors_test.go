@@ -2,19 +2,19 @@ package component
 
 import (
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/helix-bedrock/entity/behavior"
 	"github.com/helix-bedrock/entity/definition"
 	"github.com/helix-bedrock/entity/sensor"
+	vanilla "github.com/helix-bedrock/helix-data/data"
 )
 
 type sensorRandom struct{ behavior.Random }
 
 func (sensorRandom) NextInt(int32) int32 { return 0 }
+func (sensorRandom) NextFloat() float32  { return 0 }
 
 type sensorWorld struct{ behavior.World }
 
@@ -67,16 +67,12 @@ func TestSensorReaders(t *testing.T) {
 }
 
 // TestVanillaSensors reads every sensor and event component of every
-// vanilla 1.26.60 entity file; none may raise a warning but one: the
+// vanilla entity file of helix-data; none may raise a warning but one: the
 // skeleton's lightning_immune damage sensor writes "other_with_families"
 // where a filter test belongs, a mistake in Mojang's file.
 func TestVanillaSensors(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "helix-data", "data", "1.26.60", "entities.json"))
+	files, err := vanilla.Entities()
 	if err != nil {
-		t.Skipf("helix-data not found: %v", err)
-	}
-	var files map[string]json.RawMessage
-	if err := json.Unmarshal(data, &files); err != nil {
 		t.Fatal(err)
 	}
 	p := definition.NewParser()

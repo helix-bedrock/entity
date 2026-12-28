@@ -86,7 +86,7 @@ func (i *Items) priority(it Item) int32 {
 }
 
 // hand is the hand slot the item goes to.
-func (i *Items) hand(it Item) Item { return i.Body.Slot(handSlotFor(it)) }
+func (i *Items) hand(it Item) Item { return i.slot(handSlotFor(it)) }
 
 // WantAmount is how many more of the item the mob wants: the
 // want amount less what the inventory holds. A mob without an inventory

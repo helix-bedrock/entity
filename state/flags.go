@@ -1,6 +1,9 @@
 package state
 
-import "github.com/helix-bedrock/entity/behavior"
+import (
+	"github.com/helix-bedrock/entity/behavior"
+	"github.com/helix-bedrock/entity/componentname"
+)
 
 // FlagComponents maps each flag component to the actor flag it raises
 // while the mob has it. The numbers are BDS's actor flags as the protocol
@@ -9,18 +12,18 @@ import "github.com/helix-bedrock/entity/behavior"
 // creeper shows).
 func FlagComponents() map[string]int {
 	return map[string]int{
-		"minecraft:is_baby":            behavior.FlagBaby,
-		"minecraft:is_tamed":           behavior.FlagTamed,
-		"minecraft:is_saddled":         FlagSaddled,
-		"minecraft:is_chested":         FlagChested,
-		"minecraft:is_sheared":         FlagSheared,
-		"minecraft:is_stunned":         behavior.FlagStunned,
-		"minecraft:is_pregnant":        FlagPregnant,
-		"minecraft:is_illager_captain": FlagCaptain,
-		"minecraft:is_shaking":         FlagShaking,
-		"minecraft:is_ignited":         behavior.FlagIgnited,
-		"minecraft:is_charged":         FlagPowered,
-		"minecraft:is_stackable":       FlagStackable,
+		componentname.IsBaby:           behavior.FlagBaby,
+		componentname.IsTamed:          behavior.FlagTamed,
+		componentname.IsSaddled:        FlagSaddled,
+		componentname.IsChested:        FlagChested,
+		componentname.IsSheared:        FlagSheared,
+		componentname.IsStunned:        behavior.FlagStunned,
+		componentname.IsPregnant:       FlagPregnant,
+		componentname.IsIllagerCaptain: FlagCaptain,
+		componentname.IsShaking:        FlagShaking,
+		componentname.IsIgnited:        behavior.FlagIgnited,
+		componentname.IsCharged:        FlagPowered,
+		componentname.IsStackable:      FlagStackable,
 	}
 }
 

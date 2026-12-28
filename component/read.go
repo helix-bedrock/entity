@@ -4,10 +4,15 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"strings"
+
+	"github.com/helix-bedrock/helix-data/identifier"
 
 	"github.com/helix-bedrock/entity/behavior"
+	"github.com/helix-bedrock/entity/definition"
+	"github.com/helix-bedrock/entity/jsonkey"
 	"github.com/helix-bedrock/entity/path"
+
+	"github.com/helix-bedrock/helix-data/blockname"
 )
 
 // Object is a component's JSON object: member name to raw value.
@@ -26,7 +31,10 @@ func ParseObject(raw json.RawMessage) (Object, error) {
 	return j, nil
 }
 
-func isNull(raw json.RawMessage) bool { return bytes.Equal(bytes.TrimSpace(raw), []byte("null")) }
+// jsonNull is JSON's word for no value.
+const jsonNull = "null"
+
+func isNull(raw json.RawMessage) bool { return bytes.Equal(bytes.TrimSpace(raw), []byte(jsonNull)) }
 
 // Raw returns the whole object as JSON.
 func (j Object) Raw() json.RawMessage {
@@ -176,7 +184,7 @@ func rangeOf(raw json.RawMessage) (lo, hi float64, ok bool) {
 	}
 	var obj Object
 	if json.Unmarshal(raw, &obj) == nil {
-		for _, keys := range [][2]string{{"range_min", "range_max"}, {"min", "max"}} {
+		for _, keys := range [][2]string{{jsonkey.RangeMin, jsonkey.RangeMax}, {jsonkey.Min, jsonkey.Max}} {
 			a, ok1 := obj[keys[0]]
 			b, ok2 := obj[keys[1]]
 			if ok1 || ok2 {
@@ -288,9 +296,46 @@ func (c *Context) Descriptors(j Object, k string) []string {
 			out = append(out, s)
 			continue
 		}
+		if name, ok := nameOnly(raw); ok {
+			out = append(out, name)
+			continue
+		}
 		out = append(out, string(bytes.TrimSpace(raw)))
 	}
 	return out
+}
+
+// nameOnly is the name of a descriptor object that holds only a name, such as the panda's
+// snacking items ({"name": "minecraft:bamboo"}): it names the same thing as the bare
+// string. Objects with more in them (states, tags) stay as written.
+func nameOnly(raw json.RawMessage) (string, bool) {
+	var o map[string]json.RawMessage
+	if json.Unmarshal(raw, &o) != nil || len(o) != 1 {
+		return "", false
+	}
+	var name string
+	if v, ok := o[jsonkey.Name]; !ok || json.Unmarshal(v, &name) != nil {
+		return "", false
+	}
+	return name, true
+}
+
+// The old names of blocks which the files still use.
+const (
+	aliasGrass     = identifier.Prefix + "grass"
+	aliasTallGrass = identifier.Prefix + "tallgrass"
+)
+
+// blockAliases are the blocks BDS takes the old names for.
+var blockAliases = map[string]string{aliasGrass: blockname.GrassBlock, aliasTallGrass: blockname.ShortGrass}
+
+// blockNamed is the full name of the block a file calls name.
+func blockNamed(name string) string {
+	name = identifier.Full(name)
+	if now, old := blockAliases[name]; old {
+		return now
+	}
+	return name
 }
 
 // BlockDescriptors reads a list of block descriptors. A bare name takes the minecraft
@@ -298,8 +343,19 @@ func (c *Context) Descriptors(j Object, k string) []string {
 func (c *Context) BlockDescriptors(j Object, k string) []string {
 	list := c.Descriptors(j, k)
 	for i, d := range list {
-		if d != "" && !strings.ContainsRune(d, ':') && d[0] != '{' {
-			list[i] = "minecraft:" + d
+		if d != "" && d[0] != '{' {
+			list[i] = blockNamed(d)
+		}
+	}
+	return list
+}
+
+// ItemDescriptors reads a list of item descriptors, each bare name as the one the item goes by now.
+func (c *Context) ItemDescriptors(j Object, k string) []string {
+	list := c.Descriptors(j, k)
+	for i, d := range list {
+		if d != "" && d[0] != '{' {
+			list[i] = c.Resolver.ItemNamed(d)
 		}
 	}
 	return list
@@ -314,12 +370,15 @@ func (c *Context) Sound(j Object, k string, def int) int {
 	return c.Resolver.Sound(name)
 }
 
+// causeAll is the damage cause that stands for every cause.
+const causeAll = "all"
+
 // DamageSources reads a damage cause or a list of them. "all" is
 // behavior.DamageAll.
 func (c *Context) DamageSources(j Object, k string) []int {
 	var out []int
 	for _, name := range c.Descriptors(j, k) {
-		if name == "all" {
+		if name == causeAll {
 			out = append(out, behavior.DamageAll)
 			continue
 		}
@@ -332,17 +391,17 @@ func (c *Context) DamageSources(j Object, k string) []int {
 	return out
 }
 
+// materialNames are the materials a material_type member names.
+var materialNames = map[string]path.Material{"water": path.MaterialWater, "lava": path.MaterialLava}
+
 // Material reads a material_type member: "water", "lava", or anything else
 // as "any".
 func (c *Context) Material(j Object, k string, def path.Material) path.Material {
 	if !j.Has(k) {
 		return def
 	}
-	switch c.String(j, k, "") {
-	case "water":
-		return path.MaterialWater
-	case "lava":
-		return path.MaterialLava
+	if m, ok := materialNames[c.String(j, k, "")]; ok {
+		return m
 	}
 	return behavior.MaterialAny
 }
@@ -367,7 +426,7 @@ func (c *Context) filterOf(raw json.RawMessage) behavior.Filter {
 		if other != nil {
 			o = other
 		}
-		return f.Eval(r.Tester(self, o, nil))
+		return r.Eval(f, self, o, nil)
 	}
 }
 
@@ -386,7 +445,7 @@ func (c *Context) BlockFilter(j Object, k string) behavior.BlockFilter {
 		if target != nil {
 			o = target
 		}
-		return f.Eval(r.Tester(self, o, &p))
+		return r.Eval(f, self, o, &p)
 	}
 }
 
@@ -402,7 +461,7 @@ func (c *Context) RoarFilter(j Object, k string) behavior.RoarFilter {
 	}
 	r := c.Resolver
 	return func(subject behavior.Actor, roarer behavior.Mob, other behavior.Actor) bool {
-		return f.Eval(r.Tester(subject, other, nil))
+		return r.Eval(f, subject, other, nil)
 	}
 }
 
@@ -427,8 +486,8 @@ func (c *Context) FilterList(j Object, k string) []behavior.Filter {
 	}
 	var out []behavior.Filter
 	for _, e := range objects(j[k]) {
-		if e.Has("filters") {
-			out = append(out, c.filterOf(e["filters"]))
+		if e.Has(jsonkey.Filters) {
+			out = append(out, c.filterOf(e[jsonkey.Filters]))
 		} else {
 			out = append(out, func(behavior.Mob, behavior.Actor) bool { return true })
 		}
@@ -447,17 +506,17 @@ func (c *Context) EntityTypes(j Object, k string) []behavior.EntityType {
 	var out []behavior.EntityType
 	for _, e := range objects(j[k]) {
 		t := behavior.EntityType{
-			MaxDist:       c.Float(e, "max_dist", entityMaxDist),
-			MaxHeight:     c.Float(e, "max_height", -1),
-			Reevaluate:    c.Bool(e, "reevaluate_description", false),
-			Priority:      c.Int(e, "priority", 0),
-			Cooldown:      c.Int(e, "cooldown", 0) * ticksPerSecond,
+			MaxDist:       c.Float(e, jsonkey.MaxDist, entityMaxDist),
+			MaxHeight:     c.Float(e, jsonkey.MaxHeight, -1),
+			Reevaluate:    c.Bool(e, jsonkey.ReevaluateDescription, false),
+			Priority:      c.Int(e, jsonkey.Priority, 0),
+			Cooldown:      c.Int(e, jsonkey.Cooldown, 0) * ticksPerSecond,
 			MustSeeForget: mustSeeForgetDefault,
-			Filters:       c.Filter(e, "filters"),
+			Filters:       c.Filter(e, jsonkey.Filters),
 		}
-		if e.Has("must_see") {
-			t.MustSee = c.Bool(e, "must_see", false)
-			t.MustSeeForget = c.Int(e, "must_see_forget_duration", mustSeeForgetDefault) * ticksPerSecond
+		if e.Has(jsonkey.MustSee) {
+			t.MustSee = c.Bool(e, jsonkey.MustSee, false)
+			t.MustSeeForget = c.Int(e, jsonkey.MustSeeForgetDuration, mustSeeForgetDefault) * ticksPerSecond
 		}
 		out = append(out, t)
 	}
@@ -469,3 +528,22 @@ const (
 	entityMaxDist        = 16
 	mustSeeForgetDefault = 3
 )
+
+// TriggerList reads a member that is one trigger or a list of them, keeping each trigger's
+// filters and target as BDS's goals do.
+func (c *Context) TriggerList(j Object, k string) []*definition.Trigger {
+	if !j.Has(k) {
+		return nil
+	}
+	var list []json.RawMessage
+	if json.Unmarshal(j[k], &list) != nil {
+		list = []json.RawMessage{j[k]}
+	}
+	var out []*definition.Trigger
+	for _, raw := range list {
+		if t := c.parser().ParseTrigger(raw, c.Warn); t != nil && t.Event != "" {
+			out = append(out, t)
+		}
+	}
+	return out
+}

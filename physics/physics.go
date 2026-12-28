@@ -83,6 +83,9 @@ type Block struct {
 	StandSlow bool
 	// Honey slows a mob inside its cell and lets it slide down its sides.
 	Honey bool
+	// BubbleColumn is a bubble column: it pushes a mob inside its cell up, or down when
+	// DragDown is set (the column over magma).
+	BubbleColumn, DragDown bool
 }
 
 // World answers physics' questions about the blocks around a mob. It is
@@ -182,7 +185,9 @@ type Body struct {
 
 	// Input is the move input the move control set (strafe, up, forward).
 	Input Vec3
-	// MovementSpeed is the movement attribute; AirSpeed the
+	// MovementSpeed is the speed ground and water travel move by: for a mob, the speed
+	// setting its move control last chose (the movement attribute times the speed
+	// modifier), not the attribute itself, as BDS reads it. AirSpeed is the
 	// minecraft:flying_speed value.
 	MovementSpeed, AirSpeed float32
 	Attrs                   Attributes
@@ -205,15 +210,25 @@ type Body struct {
 	// LavaSlime marks a magma cube (BDS's LavaSlimeFlagComponent), whose ground
 	// jump has its own rule.
 	LavaSlime bool
-	Nav       Nav
+	// JumpControl marks a mob with a jump control (jump.static or jump.dynamic): as BDS,
+	// its jumps off the ground and in water take the control's JumpPower instead of 0.42
+	// (a hop's height for a rabbit's dynamic control).
+	JumpControl bool
+	JumpPower   float32
+	Nav         Nav
 
 	Dolphin, Squid, SoulSpeed, ImmuneToLavaDrag, PowderSnowWalker bool
 	Vex, DiscardFriction, HasPhysics, CanAlwaysAutoStep           bool
+	// WingFlapDrag slows the mob's fall in the air (chickens and parrots).
+	WingFlapDrag bool
 	// CanFlyAbility is the flying movement ability (flying now, not mayfly).
 	CanFlyAbility bool
 	// NoClip is the noclip movement ability: the move then leaves the
 	// collision flags and on-ground state as they were.
 	NoClip bool
+	// NoBlockCollision marks a body without the collision flag (minecraft:physics with
+	// has_collision off, the vex): it moves through every block.
+	NoBlockCollision bool
 	// SlowFalling, JumpBoost and Levitation are the effects; -1 is none.
 	SlowFalling           bool
 	JumpBoost, Levitation int32
@@ -227,6 +242,8 @@ type Body struct {
 	Slowdown Vec3
 
 	OnGround, WasInWater, HeadInWater bool
+	// WasInLava is whether the last [Body.UpdateLiquid] found lava.
+	WasInLava bool
 	// HorizontalCollision is per axis: x then z.
 	HorizontalCollision [2]bool
 	VerticalCollision   bool
@@ -246,19 +263,18 @@ type Body struct {
 	// Trace, when set, records the velocity after each step of the movement pipeline.
 	// DepenMin is DepenetrationComponent's per-axis minimum depenetration
 	// limit, and DepenOverride its one-tick override, cleared after the
-	// move. DepenOneWay are the one-way blocks the mob is inside: while
-	// there are any, the mob is not pushed out (limit 0).
+	// move. Depen is the rest of that component.
 	// AutoStepped reports that the last move stepped up. BDS then sends the
 	// mob's position to every player that tick (HasAutoSteppedComponent).
 	AutoStepped bool
-	// Bounced reports that the mob bounced off the block at BouncePos this
-	// tick. BDS then plays the bounce sound and sends a bounce game event.
+	// Bounced reports that the mob came down on the block at BouncePos this tick, one with a bounce of
+	// its own: slime, a bed, or honey, which lets nothing bounce. BDS then plays the bounce sound and
+	// sends a bounce game event.
 	Bounced   bool
 	BouncePos path.Pos
 
 	DepenMin      Vec3
 	DepenOverride *Vec3
-	DepenOneWay   []Box
 
 	Trace *trace.Log
 
@@ -267,13 +283,16 @@ type Body struct {
 	prePos          Vec3
 	speed, friction float32
 	autoClimb       bool
-	depen           uint8
+	depen           Depenetration
 	nearUnloaded    bool
 	gravity         float32
 	slowFall        bool
 	delta, done     Vec3
 	shapes, low     []Box
 }
+
+// Depen returns the mob's depenetration state, which its moves use and change, and so does a piston's push.
+func (b *Body) Depen() *Depenetration { return &b.depen }
 
 // Travel returns the travel type sensed in the last tick.
 func (b *Body) Travel() Travel { return b.travel }

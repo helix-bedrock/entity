@@ -125,6 +125,8 @@ func (g *EatMob) Stop() {
 	if g.actor(g.prey) != nil && g.eaten {
 		m.DropLoot(g.cfg.LootTable, g.drop, g.prey)
 		m.RemoveActor(g.prey)
+		// It is gone for BDS at once; without this the goal starts on it again before it is.
+		m.SetTarget(NoID)
 	}
 	g.eaten, g.prey = false, NoID
 	m.SetFlag(FlagEatingMob, false)

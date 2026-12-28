@@ -12,6 +12,7 @@ const (
 	slowFallGravity = -0.01
 	gravityDrag     = 0.98
 	uniformAirDrag  = 0.91
+	wingFlapLoss    = 0.39999998
 	vexFriction     = 0.91
 	climbOutSpeed   = 0.3
 )
@@ -51,6 +52,9 @@ func (b *Body) afterMove(w World) {
 	normal := (b.travel == TravelGround || b.travel == TravelAir) && !b.DiscardFriction
 	if !b.autoClimb && (normal || b.lavaWalking()) {
 		b.verticalDrag()
+	}
+	if b.WingFlapDrag && b.travel == TravelAir {
+		b.wingFlapDrag()
 	}
 	if normal || b.lavaWalking() {
 		b.applyFriction()
@@ -135,10 +139,22 @@ func (b *Body) airGravity() bool {
 	return true
 }
 
-// liquidGravity is the water and lava rule: a mob
-// whose middle top and bottom are both in a non-air block floats unless its
-// navigation sinks it or, without navigation, it has gravity or no physics.
+// liquidGravity is the water and lava rule: liquid gravity pulls the mob
+// when LiquidPulls says so.
 func (b *Body) liquidGravity(w World) bool {
+	if !b.LiquidPulls(w) {
+		return false
+	}
+	b.gravity = liquidGravity
+	return true
+}
+
+// LiquidPulls reports whether liquid gravity pulls the mob: a mob whose
+// middle top and bottom are both in a non-air block floats unless its
+// navigation sinks it or, without navigation, it has gravity or no physics.
+// BDS's swimming move controls (sway and generic) lift a mob it pulls by as
+// much, so they ask it too.
+func (b *Body) LiquidPulls(w World) bool {
 	switch {
 	case b.Nav.Present && b.Nav.CanSink:
 	case !b.Nav.Present && (!b.HasPhysics || b.Flags.Has(FlagHasGravity)):
@@ -151,7 +167,6 @@ func (b *Body) liquidGravity(w World) bool {
 			return false
 		}
 	}
-	b.gravity = liquidGravity
 	return true
 }
 
@@ -171,6 +186,20 @@ func (b *Body) verticalDrag() {
 		m = *b.Attrs.AirDrag
 	}
 	b.Vel.Y *= keep((1 - d) * m)
+}
+
+// wingFlapDrag is MobMovementDrag's wing flap drag (chickens and parrots, which
+// flap to fall slowly): in the air, a falling mob keeps 1 - 0.4 of its fall
+// speed, 0.4 scaled by its air drag modifier when it has one. Matches BDS.
+func (b *Body) wingFlapDrag() {
+	if b.Vel.Y >= 0 {
+		return
+	}
+	var d float32 = wingFlapLoss
+	if b.Attrs.AirDrag != nil {
+		d *= *b.Attrs.AirDrag
+	}
+	b.Vel.Y *= keep(d)
 }
 
 // keep turns a loss fraction into the factor BDS multiplies by: a negative

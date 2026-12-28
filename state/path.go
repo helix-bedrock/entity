@@ -9,9 +9,8 @@ type PathCost struct {
 	Blocks []string
 }
 
-// PreferredPathConfig is minecraft:preferred_path (1.21.3
-// PreferredPathDescription constructor 0x1405CBF10: max_fall_blocks 3,
-// the costs 0).
+// PreferredPathConfig is minecraft:preferred_path (1.21.3:
+// max_fall_blocks 3, the costs 0).
 type PreferredPathConfig struct {
 	DefaultBlockCost, JumpCost float32
 	MaxFallBlocks              int32
@@ -32,9 +31,13 @@ func (c *PreferredPathConfig) Path(match func(blocks []string) func(path.Block) 
 }
 
 // BreakDoorConfig is minecraft:annotation.break_door: the navigation's
-// door breaking (nav.BreakDoors) and the ticks a break takes. Its
-// defaults were not read.
+// door breaking (nav.DoorBreaking) and the ticks a break takes.
 type BreakDoorConfig struct {
 	BreakTime     int32
 	MinDifficulty int32
+}
+
+// DefaultBreakDoor returns BDS's defaults: 12 seconds (240 ticks) on hard.
+func DefaultBreakDoor() BreakDoorConfig {
+	return BreakDoorConfig{BreakTime: 240, MinDifficulty: 3}
 }

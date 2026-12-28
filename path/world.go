@@ -54,10 +54,9 @@ const (
 	// PropInnerFloor is bit 28: blocks with a floor inside them (cauldron,
 	// composter). A mob standing in one aims at the top of its box.
 	PropInnerFloor Props = 1 << 28
-	// PropNoStepBox is bit 30: the step-up test skips the block's box.
+	// PropNoStepBox is bit 30 (honey): a mob in the block, or standing on it with
+	// nothing or a carpet at its feet, cannot step up.
 	PropNoStepBox Props = 1 << 30
-	// PropNoStepUp is bit 38: standing on it, a mob cannot step up.
-	PropNoStepUp Props = 1 << 38
 )
 
 // Material is a BDS MaterialType number.
@@ -100,12 +99,18 @@ type BlockInfo struct {
 	Kind     Kind
 	Props    Props
 	Material Material
-	// Solid matches BDS; SolidBlocking is BDS's code.
+	// Solid matches BDS; SolidBlocking is BDS's blocks-motion test.
 	Solid, SolidBlocking bool
+	// MaterialSolid is the block material's solid flag, which the flier start tests above
+	// and below the mob.
+	MaterialSolid bool
 	// Open is the state of open_bit (fence gates, trapdoors).
 	Open bool
 	// Extinguished is the state of a campfire.
 	Extinguished bool
+	// Arms are the sides a fence, pane or bar joins (the connection states), as Arm
+	// bits. A mob that starts inside a fence uses them to find its way out.
+	Arms uint8
 	// NoWaterRise is the block flag (byte 184 bit 0 in BDS) that stops a
 	// floating swimmer's start from rising through water.
 	NoWaterRise bool
@@ -131,7 +136,7 @@ type World interface {
 	// MinY returns the dimension's lowest block height.
 	MinY() int32
 	// Pathable reports whether a mob may move through b going from from
-	// to to: BDS's code. By default
+	// to to, as BDS decides it. By default
 	// a block is pathable when its material does not block motion; doors,
 	// slabs, top snow and liquids have their own rules.
 	Pathable(b Block, from, to Pos) bool

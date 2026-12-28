@@ -1,13 +1,20 @@
 package behavior
 
-import "github.com/helix-bedrock/entity/path"
+import (
+	"github.com/helix-bedrock/entity/path"
+
+	"github.com/helix-bedrock/helix-data/blockname"
+)
 
 // The farm goal numbers that are pure maths.
 const (
-	farmLook        = 10 // the yaw limit of the farm goals' look
-	bookshelfLook   = 40
-	raidRetry       = 10 // ticks before raid_garden tries again after a lost target
-	bookshelfSides  = 4
+	farmLook       = 10 // the yaw limit of the farm goals' look
+	bookshelfLook  = 40
+	raidRetry      = 10 // ticks before raid_garden tries again after a lost target
+	bookshelfSides = 4
+	// farmRest is the farm goals' wait after getting stuck: none. Only canStart counts the wait
+	// down, which they never call, so any other would end them for good.
+	farmRest        = 0
 	farmTaskNone    = -1
 	farmTaskHarvest = 0
 	farmTaskPlant   = 1
@@ -59,6 +66,16 @@ type Farmer interface {
 	UseFertilizer(slot int32, p Pos) bool
 }
 
+// farmlandTop is the height of farmland, which is lower than a full block.
+const farmlandTop = 15.0 / 16
+
+// initFarm sets up a goal that walks to farmland. It aims at the top of the farmland, which is inside the
+// farmland's own block, as is a mob that stands on it: so the way can end right there and not only beside it.
+func (g *moveTo) initFarm(w World, f Farmer, c MoveToConfig, h moveToHooks) {
+	g.init(w, f, c, flagsMoveLook|flagsJump, h)
+	g.offset, g.restTime = Vec3{Y: farmlandTop}, farmRest
+}
+
 // lookAtFarm is the farm goals' look at the target block's top.
 func lookAtFarm(m Mob, t Pos) {
 	if !m.LookBusy() {
@@ -84,7 +101,7 @@ type HarvestFarmBlockConfig struct {
 func DefaultHarvestFarmBlock() HarvestFarmBlockConfig {
 	return HarvestFarmBlockConfig{MoveToConfig: MoveToConfig{SpeedMultiplier: 0.5, GoalRadius: 1.5, SearchHeight: 1, SearchRange: 16},
 		MaxSecondsBeforeSearch: 1, SearchCooldownMaxSeconds: 8, SecondsUntilNewTask: 0.5,
-		Farmland: []string{"minecraft:farmland"}}
+		Farmland: []string{blockname.Farmland}}
 }
 
 // HarvestFarmBlock is HarvestFarmBlockGoal: a farmer harvests grown crops
@@ -105,7 +122,7 @@ func NewHarvestFarmBlock(w World, f Farmer, c HarvestFarmBlockConfig) *HarvestFa
 		beforeSearch: int32(c.MaxSecondsBeforeSearch * ticksPerSecond),
 		searchWait:   int32(c.SearchCooldownMaxSeconds * ticksPerSecond),
 		newTask:      int32(c.SecondsUntilNewTask * ticksPerSecond)}
-	g.init(w, f, c.MoveToConfig, flagsMoveLook|flagsJump, g)
+	g.initFarm(w, f, c.MoveToConfig, g)
 	return g
 }
 
@@ -195,7 +212,7 @@ type FertilizeFarmBlockConfig struct {
 // DefaultFertilizeFarmBlock returns the goal's BDS defaults (TypeSchema).
 func DefaultFertilizeFarmBlock() FertilizeFarmBlockConfig {
 	return FertilizeFarmBlockConfig{MoveToConfig: MoveToConfig{SpeedMultiplier: 0.5, GoalRadius: 1.5, SearchCount: 9,
-		SearchHeight: 1, SearchRange: 1}, SearchCooldownMaxSeconds: 8, Farmland: []string{"minecraft:farmland"}}
+		SearchHeight: 1, SearchRange: 1}, MaxFertilizerUsage: 1, SearchCooldownMaxSeconds: 8, Farmland: []string{blockname.Farmland}}
 }
 
 // FertilizeFarmBlock is FertilizeFarmBlockGoal: a farmer uses bone meal on
@@ -212,7 +229,7 @@ type FertilizeFarmBlock struct {
 // NewFertilizeFarmBlock makes the goal.
 func NewFertilizeFarmBlock(w World, f Farmer, c FertilizeFarmBlockConfig) *FertilizeFarmBlock {
 	g := &FertilizeFarmBlock{f: f, cfg: c, slot: farmTaskNone, searchWait: int32(c.SearchCooldownMaxSeconds * ticksPerSecond)}
-	g.init(w, f, c.MoveToConfig, flagsMoveLook|flagsJump, g)
+	g.initFarm(w, f, c.MoveToConfig, g)
 	return g
 }
 
@@ -296,18 +313,19 @@ type GardenRaider interface {
 // RaidGardenConfig is the JSON of minecraft:behavior.raid_garden.
 type RaidGardenConfig struct {
 	MoveToConfig
-	MaxToEat        int32    `json:"max_to_eat"`
+	// MaxToEat is how many bites fill the mob, 0 for any number.
+	MaxToEat int32 `json:"max_to_eat"`
+	// FullDelay, EatDelay and InitialEatDelay are the seconds a full mob waits, those between two
+	// bites and those before the first.
 	FullDelay       int32    `json:"full_delay"`
 	EatDelay        int32    `json:"eat_delay"`
 	InitialEatDelay int32    `json:"initial_eat_delay"`
 	Blocks          []string `json:"blocks"`
-	// Raidable is the block tag a raided block must have.
-	Raidable string `json:"-"`
 }
 
 // DefaultRaidGarden returns the goal's BDS defaults (TypeSchema).
 func DefaultRaidGarden() RaidGardenConfig {
-	return RaidGardenConfig{MoveToConfig: MoveToConfig{SpeedMultiplier: 1, GoalRadius: 0.5}, Raidable: "minecraft:is_raidable"}
+	return RaidGardenConfig{MoveToConfig: DefaultMoveTo(), MaxToEat: 6, FullDelay: 100, EatDelay: 2}
 }
 
 // RaidGarden is RaidGardenGoal: a mob eats crops until it is full.
@@ -315,23 +333,19 @@ type RaidGarden struct {
 	moveTo
 	m                  GardenRaider
 	cfg                RaidGardenConfig
-	tag                []string
 	eaten, eat, filled int32
 }
 
 // NewRaidGarden makes the goal.
 func NewRaidGarden(w World, m GardenRaider, c RaidGardenConfig) *RaidGarden {
-	g := &RaidGarden{m: m, cfg: c, tag: []string{c.Raidable}}
+	g := &RaidGarden{m: m, cfg: c}
 	g.init(w, m, c.MoveToConfig, flagsMove|flagsJump, g)
 	return g
 }
 
-// valid is isValidTarget: the block above is raidable and one
-// of the goal's blocks.
-func (g *RaidGarden) valid(p Pos) bool {
-	up := above(p)
-	return g.m.MatchesBlock(up, g.tag) && g.m.MatchesBlock(up, g.cfg.Blocks)
-}
+// valid is isValidTarget: the block above is one of the goal's blocks. BDS also asks it for the
+// is_raidable component, which every block the entity files name here has.
+func (g *RaidGarden) valid(p Pos) bool { return g.m.MatchesBlock(above(p), g.cfg.Blocks) }
 
 // find is the base search.
 func (g *RaidGarden) find() bool { return g.findBlock() }
@@ -356,7 +370,7 @@ func (g *RaidGarden) CanContinueToUse() bool { return !g.full() && g.keep() }
 // Start implements goal.Goal.
 func (g *RaidGarden) Start() {
 	g.moveTo.Start()
-	g.eat, g.filled = g.cfg.InitialEatDelay, g.cfg.FullDelay
+	g.eat, g.filled = g.cfg.InitialEatDelay*ticksPerSecond, g.cfg.FullDelay*ticksPerSecond
 	if g.eaten >= g.cfg.MaxToEat {
 		g.eaten = 0
 	}
@@ -379,7 +393,7 @@ func (g *RaidGarden) Tick() {
 	}
 	g.m.RaidBlock(above(g.target))
 	g.eaten++
-	g.eat = g.cfg.EatDelay
+	g.eat = g.cfg.EatDelay * ticksPerSecond
 }
 
 // InspectBookshelfConfig is the JSON of
@@ -392,7 +406,7 @@ type InspectBookshelfConfig struct {
 
 // DefaultInspectBookshelf returns the goal's BDS defaults (TypeSchema).
 func DefaultInspectBookshelf() InspectBookshelfConfig {
-	return InspectBookshelfConfig{MoveToConfig: MoveToConfig{SpeedMultiplier: 1}, Bookshelf: []string{"minecraft:bookshelf"}}
+	return InspectBookshelfConfig{MoveToConfig: MoveToConfig{SpeedMultiplier: 1}, Bookshelf: []string{blockname.Bookshelf}}
 }
 
 // InspectBookshelf is InspectBookshelfGoal: a librarian stands by a

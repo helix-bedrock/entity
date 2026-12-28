@@ -14,6 +14,7 @@ type b11bMob struct {
 	seeBlock  bool
 	wreck     Pos
 	hasWreck  bool
+	seekTicks int
 	resets    int
 	motion    map[ID]Vec3
 	loot      int
@@ -30,20 +31,29 @@ func (m *b11bMob) SetVelocityOf(id ID, v Vec3)         { m.pulled[id] = v }
 func (m *b11bMob) DropLoot(table string, _ Vec3, _ ID) { m.dropped = append(m.dropped, table) }
 func (m *b11bMob) RemoveActor(id ID)                   { m.removed = append(m.removed, id) }
 func (m *b11bMob) BlockItem(b Block) Item              { return Item{Name: b.Name, Count: 1} }
-func (m *b11bMob) CarriedBlock() (string, bool)        { return m.carried, m.carried != "" }
-func (m *b11bMob) CanSeeBlock(Pos) bool                { return m.seeBlock }
-func (m *b11bMob) NearestStructure(k string, _ Pos) (Pos, bool) {
-	return m.wreck, m.hasWreck && k == structureShipwreck
+func (m *b11bMob) CarriedBlock() (PlacedBlock, bool) {
+	return PlacedBlock{Name: m.carried}, m.carried != ""
 }
-func (m *b11bMob) LootChest(Box) (Pos, bool)    { return Pos{}, false }
-func (m *b11bMob) FollowRange() float32         { return 16 }
-func (m *b11bMob) ResetTreasureTimer()          { m.resets++ }
-func (m *b11bMob) Motion(id ID) Vec3            { return m.motion[id] }
-func (m *b11bMob) LastMove(id ID) Vec3          { return m.motion[id] }
-func (m *b11bMob) Rotation() (float32, float32) { return 0, 0 }
-func (m *b11bMob) SpawnLoot(string, Vec3) bool  { m.loot++; return true }
-func (m *b11bMob) DefaultDigBlock(b Block) bool { return m.defaultOK }
-func (m *b11bMob) HasEffect(int) bool           { return false }
+func (m *b11bMob) CanSeeBlock(Pos) bool { return m.seeBlock }
+func (m *b11bMob) SeekTreasure(Pos)     {}
+func (m *b11bMob) TreasureSites() ([]Pos, bool) {
+	if m.seekTicks--; m.seekTicks >= 0 {
+		return nil, false
+	}
+	if !m.hasWreck {
+		return nil, true
+	}
+	return []Pos{m.wreck}, true
+}
+func (m *b11bMob) LootChest(Box) (Pos, bool)         { return Pos{}, false }
+func (m *b11bMob) FollowRange() float32              { return 16 }
+func (m *b11bMob) ResetTreasureTimer()               { m.resets++ }
+func (m *b11bMob) Motion(id ID) Vec3                 { return m.motion[id] }
+func (m *b11bMob) LastMove(id ID) Vec3               { return m.motion[id] }
+func (m *b11bMob) ActorRotation() (float32, float32) { return 0, 0 }
+func (m *b11bMob) SpawnLoot(string, Vec3) bool       { m.loot++; return true }
+func (m *b11bMob) DefaultDigBlock(b Block) bool      { return m.defaultOK }
+func (m *b11bMob) HasEffect(int) bool                { return false }
 
 func TestEatBlockEatsGrassAfterTheTimer(t *testing.T) {
 	w := newB11World(&seqRandom{floats: []float32{0.01}})
@@ -130,11 +140,17 @@ func TestFindUnderwaterTreasureHeadsForTheWreck(t *testing.T) {
 	m.wreck, m.hasWreck = Pos{X: 100, Y: 40}, true
 	c := DefaultFindUnderwaterTreasure()
 	c.StopDistance = 50
+	m.seekTicks = 3
 	g := NewFindUnderwaterTreasure(w, m, c)
 	if !g.CanUse() {
 		t.Fatal("a fed dolphin would not look for treasure")
 	}
 	g.Start()
+	for g.seeking {
+		if g.Tick(); !g.CanContinueToUse() {
+			t.Fatal("gave up before the wreck was found")
+		}
+	}
 	if !g.CanContinueToUse() {
 		t.Fatal("found no wreck")
 	}

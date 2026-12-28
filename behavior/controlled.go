@@ -74,9 +74,10 @@ type ControlledByPlayer struct {
 	cfg ControlledByPlayerConfig
 }
 
-// NewControlledByPlayer makes the goal. It has no control flags.
+// NewControlledByPlayer makes the goal. It takes Move and Look, as BDS's does, so
+// lower goals (stroll, tempt, follow parent) cannot steer the mob while it is ridden.
 func NewControlledByPlayer(w World, m PlayerControlled, c ControlledByPlayerConfig) *ControlledByPlayer {
-	return &ControlledByPlayer{base: base{mob: m, world: w}, m: m, cfg: c}
+	return &ControlledByPlayer{base: base{mob: m, world: w, flags: flagsMoveLook}, m: m, cfg: c}
 }
 
 // CanUse implements goal.Goal: a player rides the mob and one

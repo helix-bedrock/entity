@@ -41,6 +41,19 @@ func (b *Body) Tick(w World) {
 	b.stickyBlocks(w)
 }
 
+// Enter readies a mob that is new in the world for its first Tick, as measured on BDS: it is pushed
+// out of the blocks it was put in, without counting as having run into them, it stands on the
+// ground until its first move says otherwise, and it knows the liquid it is in. A mob
+// loaded from a save has all that already. The host sets Box, Flags and NoBlockCollision before it.
+func (b *Body) Enter(w World, inBoat bool) {
+	vel := b.Vel
+	b.delta = Vec3{}
+	b.moveCollide(w)
+	b.Vel = vel
+	b.HorizontalCollision, b.VerticalCollision, b.OnGround = [2]bool{}, false, true
+	b.UpdateLiquid(w, inBoat)
+}
+
 // traceStep records the velocity and what the body touches after a step.
 func (b *Body) traceStep(w World, step string) {
 	if !b.Trace.Wants(trace.KindPhysics) {
