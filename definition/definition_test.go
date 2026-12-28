@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/helix-bedrock/entity/componentname"
 )
 
 // tester answers tests by name from a table; a missing name is unresolved.
@@ -95,6 +97,18 @@ const testEntity = `{
 }`
 
 func names(g Group) []string { return sortedKeys(g) }
+
+func TestOldFormatHasLegacyFriction(t *testing.T) {
+	for version, want := range map[string]bool{"1.21.90": true, "1.26.10": true, "1.26.20": false, "1.26.70": false, "1.27.0": false} {
+		def, _, err := (&Parser{}).Parse([]byte(`{"format_version":"` + version + `","minecraft:entity":{"description":{"identifier":"a:b"},"components":{}}}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, got := def.Components[componentname.UsesLegacyFriction]; got != want {
+			t.Errorf("version %s: legacy friction %v, want %v", version, got, want)
+		}
+	}
+}
 
 func TestSpawnedEventAndFold(t *testing.T) {
 	def := mustParse(t, testEntity)

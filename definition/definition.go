@@ -22,6 +22,10 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/helix-bedrock/entity/componentname"
 )
 
 // Config holds the limits BDS checks while loading.
@@ -113,6 +117,9 @@ func (p *Parser) Parse(data []byte) (def *Definition, warnings []error, err erro
 	if def.Components, err = parseGroup(e.Components); err != nil {
 		warn(fmt.Errorf("definition: components: %w", err))
 	}
+	if olderFormat(file.FormatVersion, uniformFriction) && def.Components[componentname.UsesLegacyFriction] == nil {
+		def.Components[componentname.UsesLegacyFriction] = json.RawMessage(noFields)
+	}
 	for _, name := range sortedKeys(e.ComponentGroups) {
 		g, err := parseGroup(e.ComponentGroups[name])
 		if err != nil {
@@ -127,6 +134,22 @@ func (p *Parser) Parse(data []byte) (def *Definition, warnings []error, err erro
 		})
 	}
 	return def, warnings, nil
+}
+
+// noFields is a component without members.
+const noFields = "{}"
+
+// uniformFriction is the first format version whose entities lose their speed to friction and air
+// drag apart from each other; those of an older one have minecraft:uses_legacy_friction unasked.
+var uniformFriction = [3]int{1, 26, 20}
+
+// olderFormat reports whether the format version is older than limit. Numbers it lacks are 0.
+func olderFormat(version string, limit [3]int) bool {
+	var v [3]int
+	for i, part := range strings.SplitN(version, ".", len(v)) {
+		v[i], _ = strconv.Atoi(part)
+	}
+	return slices.Compare(v[:], limit[:]) < 0
 }
 
 func parseGroup(raw json.RawMessage) (Group, error) {
