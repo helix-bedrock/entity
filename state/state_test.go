@@ -406,6 +406,13 @@ func TestTamemount(t *testing.T) {
 	if m2.flags[behavior.FlagTamed] || !m2.dismounted || tm2.Temper() != 15 || !slices.Contains(m2.events, EventTameFail) {
 		t.Errorf("failed ride: temper %d", tm2.Temper())
 	}
+	// Who mounts again at once gets a whole ride.
+	for range 59 {
+		tm2.Tick(env2)
+	}
+	if tm2.Temper() != 15 {
+		t.Error("the next ride ended early")
+	}
 }
 
 func TestAngry(t *testing.T) {

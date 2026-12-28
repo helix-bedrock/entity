@@ -158,6 +158,8 @@ func (t *Tamemount) Tick(env *Env) {
 	if t.counter < t.cfg.RideTicks {
 		return
 	}
+	// Whoever mounts it next, right away too, starts a ride of its own.
+	t.counter = 0
 	if randRange(env.World.Random(), t.cfg.MinTemper, t.cfg.MaxTemper) >= t.temper {
 		t.temper += t.cfg.AttemptTemperMod
 		m.DismountPassengers()
