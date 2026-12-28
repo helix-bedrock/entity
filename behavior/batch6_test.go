@@ -86,6 +86,7 @@ func (m *b6Mob) MovementAttribute() float32        { return chargeDefaultSpeed }
 func (m *b6Mob) HorizontalCollision() bool         { return false }
 func (m *b6Mob) VerticalCollision() bool           { return false }
 func (m *b6Mob) ResetLook()                        { m.resets++ }
+func (m *b6Mob) Moved() Vec3                       { return m.Velocity() }
 func (m *b6Mob) RamHit(a Actor)                    { m.ramHits = append(m.ramHits, a.ID()) }
 func (m *b6Mob) RamBlockAhead(p Vec3)              { m.ahead = append(m.ahead, p) }
 func (m *b6Mob) RamImpact(p Vec3)                  { m.impacts = append(m.impacts, p) }

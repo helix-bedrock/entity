@@ -57,7 +57,9 @@ type Rammer interface {
 	HasLookControl() bool
 	// ResetLook drops the look control's target.
 	ResetLook()
-	// RamHit hurts the entity with the ram's damage cause (30).
+	// Moved is how far the mob's last move took it.
+	Moved() Vec3
+	// RamHit is the mob's melee hit on the entity with the ram's damage cause, its push included.
 	RamHit(a Actor)
 	// RamBlockAhead, RamImpact and RamReset are the goat horn hooks BDS
 	// runs for goats only: note the block past the target, drop a horn
@@ -451,13 +453,14 @@ func (g *RamAttack) knock() {
 	}
 }
 
-// knockOne knocks the hit mob back by the ram's speed.
+// knockOne knocks the hit mob back by how fast the ram really moved: its velocity has lost the
+// ground's friction already.
 func (g *RamAttack) knockOne(e Actor) {
 	f := float32(1)
 	if e.Flag(FlagBlockedUsingShield) {
 		f = ramShieldFactor
 	}
-	v := scale(g.m.Velocity(), ticksPerSecond)
+	v := scale(g.m.Moved(), ticksPerSecond)
 	s := min(ramMaxStrength, max32(length(v)/ramSpeedDiv, ramMinStrength))
 	k := g.cfg.KnockbackForce
 	if g.m.Flag(FlagBaby) {
