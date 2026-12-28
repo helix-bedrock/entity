@@ -419,9 +419,9 @@ func (b *Bribeable) Bribe(m Mob) {
 	m.SetFlag(b.cfg.Flag, true)
 }
 
-// Bribed starts the cooldown, as BDS's client does when a bribe runs out
-// (client only; the server never starts it).
-func (b *Bribeable) Bribed() { b.cooldown = b.cfg.Cooldown }
+// End ends the bribe and starts the cooldown, in which the mob takes no other: as measured on BDS,
+// a dolphin eats its next fish 2 seconds after its hunt for treasure ended.
+func (b *Bribeable) End() { b.time, b.cooldown = 0, b.cfg.Cooldown }
 
 // Tick matches BDS on the server: the
 // bribe time counts down, and a running cooldown clears it. The flag stays
