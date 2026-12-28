@@ -311,6 +311,37 @@ func TestHarvestPlantsEmptyFarmland(t *testing.T) {
 	}
 }
 
+// TestHarvestTriesAgainAfterItIsStuck checks that a farmer whose way does not move keeps its crop until the
+// longest try is over, and then works again.
+func TestHarvestTriesAgainAfterItIsStuck(t *testing.T) {
+	w := newVWorld(&seqRandom{})
+	m := newVillager(w, 1, Vec3{X: 0.5, Y: 64, Z: 0.5})
+	m.seed = 2
+	m.nav.done = true
+	c := DefaultHarvestFarmBlock()
+	c.SearchRange = 1
+	g := NewHarvestFarmBlock(w, m, c)
+	if !g.CanUse() {
+		t.Fatal("found no work")
+	}
+	g.Start()
+	m.pos = Vec3{X: 5.5, Y: 64, Z: 0.5}
+	n := 0
+	for ; n <= moveToGiveUp+1 && g.CanContinueToUse(); n++ {
+		g.Tick()
+	}
+	if n != moveToGiveUp+1 {
+		t.Errorf("gave up after %d ticks, want %d", n, moveToGiveUp+1)
+	}
+	g.Stop()
+	m.pos = Vec3{X: 0.5, Y: 64, Z: 0.5}
+	for n = 0; !g.CanUse(); n++ {
+		if n > int(g.searchWait) {
+			t.Fatal("never works again")
+		}
+	}
+}
+
 func TestCelebrateSurviveLaunchesUnderTheSky(t *testing.T) {
 	w := newVWorld(&seqRandom{floats: []float32{0}})
 	m := newVillager(w, 1, Vec3{X: 0.5, Y: 64, Z: 0.5})
