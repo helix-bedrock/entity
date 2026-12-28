@@ -230,7 +230,8 @@ func darkEnough(w World, lv *Level, c class, m Mob) bool {
 		return true
 	}
 	p := floorPos(m.Pos())
-	if _, block := w.Light(p); block > 0 {
+	// The Nether, lit by its lava, asks only how bright it is.
+	if _, block := w.Light(p); block > 0 && lv.Dimension != Nether {
 		return false
 	}
 	raw := rawBrightness(w, p, lv.SkyDarken)
