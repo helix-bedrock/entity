@@ -3,7 +3,7 @@ package behavior
 // TimerFlagConfig is the JSON of minecraft:behavior.timer_flag_1, _2 and _3.
 // The ranges are in ticks.
 type TimerFlagConfig struct {
-	// Cooldown is cooldown_range: the wait after the goal stops.
+	// Cooldown is cooldown_range: the wait before the first run and after each.
 	Cooldown Range[int32]
 	// Duration is duration_range: how long the flag stays on.
 	Duration Range[int32]
@@ -23,9 +23,18 @@ type TimerFlag struct {
 }
 
 // NewTimerFlag makes the goal for FlagTimer1, FlagTimer2 or FlagTimer3. It
-// has no control flags unless the JSON gives some.
+// has no control flags unless the JSON gives some. The first cooldown starts as it is made: with
+// its mob, or as the component group that has it is added.
 func NewTimerFlag(w World, m Mob, flag int, c TimerFlagConfig) *TimerFlag {
-	return &TimerFlag{base: base{mob: m, world: w}, cfg: c, flag: flag}
+	g := &TimerFlag{base: base{mob: m, world: w}, cfg: c, flag: flag}
+	g.coolDown()
+	return g
+}
+
+// coolDown starts a random cooldown.
+func (g *TimerFlag) coolDown() {
+	d := randomRange(g.world.Random(), g.cfg.Cooldown.Min, g.cfg.Cooldown.Max)
+	g.ready = g.world.CurrentTick() + uint64(int64(d))
 }
 
 // CanUse implements goal.Goal.
@@ -50,8 +59,7 @@ func (g *TimerFlag) Stop() {
 		g.mob.Event(g.cfg.OnEnd, g.mob.Target())
 	}
 	g.mob.SetFlag(g.flag, false)
-	d := randomRange(g.world.Random(), g.cfg.Cooldown.Min, g.cfg.Cooldown.Max)
-	g.ready = g.world.CurrentTick() + uint64(int64(d))
+	g.coolDown()
 }
 
 // Tick implements goal.Goal.
