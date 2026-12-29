@@ -53,9 +53,12 @@ func (g *MoveAroundTarget) Start() {
 
 // destination is where start sends the mob: a random spot away from a
 // close target that leaves the mob farther from it, else a point behind
-// the target or along the line to it.
+// the target or along the line to it. As BDS, both ends are where the
+// server keeps the actors, so a player is measured from its eyes and the
+// line to one slopes up; past a close player its far end can lie in the
+// ground, where no path is found and the move ends at once.
 func (g *MoveAroundTarget) destination(t Actor) Vec3 {
-	p, q := g.mob.Pos(), t.Pos()
+	p, q := heldAt(g.mob), heldAt(t)
 	dx, dz := p.X-q.X, p.Z-q.Z
 	lo, hi := g.cfg.Range.Min, g.cfg.Range.Max
 	if lo*lo > dx*dx+dz*dz && g.cfg.HeightDifferenceLimit > abs32(p.Y-q.Y) {
