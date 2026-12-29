@@ -44,7 +44,7 @@ func (g *Leap) CanUse() bool {
 	if t == nil {
 		return g.no("no target")
 	}
-	d2 := dist2(g.mob.Pos(), t.Pos())
+	d2 := heldDist2(g.mob, t)
 	if d2 < leapMin2 {
 		return g.no("target nearer than 2 blocks")
 	}

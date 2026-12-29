@@ -41,10 +41,10 @@ func (g *MoveTowardsTarget) CanUse() bool {
 	}
 	g.target = m.Target()
 	t := g.actor(g.target)
-	if t == nil || t.Removed() || dist2(t.Pos(), m.Pos()) > g.cfg.WithinRadius*g.cfg.WithinRadius {
+	if t == nil || t.Removed() || heldDist2(m, t) > g.cfg.WithinRadius*g.cfg.WithinRadius {
 		return false
 	}
-	p, ok := towardsPos(g.world, m, towardsH, towardsV, t.Pos())
+	p, ok := towardsPos(g.world, m, towardsH, towardsV, HeldAt(t))
 	if ok {
 		g.pos = p
 	}
@@ -59,7 +59,7 @@ func (g *MoveTowardsTarget) CanContinueToUse() bool {
 	if t == nil || n == nil || n.Done() || !t.Alive() {
 		return false
 	}
-	return g.cfg.WithinRadius*g.cfg.WithinRadius > dist2(t.Pos(), g.mob.Pos())
+	return g.cfg.WithinRadius*g.cfg.WithinRadius > heldDist2(g.mob, t)
 }
 
 // Start implements goal.Goal.

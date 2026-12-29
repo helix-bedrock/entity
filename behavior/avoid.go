@@ -89,10 +89,9 @@ func (g *Avoid) find(r float32) Actor {
 	b.Min = Vec3{X: b.Min.X - r, Y: b.Min.Y - r, Z: b.Min.Z - r}
 	b.Max = Vec3{X: b.Max.X + r, Y: b.Max.Y + r, Z: b.Max.Z + r}
 	g.buf = g.world.Entities(g.buf[:0], g.mob.ID(), b)
-	p := g.mob.Pos()
 	g.sorted = g.sorted[:0]
 	for _, e := range g.buf {
-		g.sorted = append(g.sorted, near{a: e, d2: dist2(p, e.Pos())})
+		g.sorted = append(g.sorted, near{a: e, d2: heldDist2(g.mob, e)})
 	}
 	clear(g.buf)
 	sortNear(g.sorted)

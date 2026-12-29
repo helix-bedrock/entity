@@ -670,6 +670,22 @@ func lookPoint(a Actor) Vec3 {
 	return Vec3{X: p.X, Y: boxCentre(a.Box()).Y, Z: p.Z}
 }
 
+// PlayerHeldHeight is how far above its feet a player's own position is, in every pose.
+const PlayerHeldHeight = 1.62
+
+// HeldAt is the point BDS keeps an entity at, which most goals measure to: a mob's feet, for a player the height its
+// eyes have when it stands.
+func HeldAt(a Actor) Vec3 {
+	p := a.Pos()
+	if a.IsPlayer() {
+		p.Y += PlayerHeldHeight
+	}
+	return p
+}
+
+// heldDist2 is the squared distance from the mob to where the entity is held.
+func heldDist2(m Mob, a Actor) float32 { return dist2(m.Pos(), HeldAt(a)) }
+
 // Spectator reports a spectator, counting the default mode when the world
 // default is spectator.
 func Spectator(w World, a Actor) bool { return spectator(w, a) }

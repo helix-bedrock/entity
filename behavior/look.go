@@ -94,10 +94,9 @@ func sortedNearBox(w World, m Mob, d Vec3, dst []Actor, buf []near) ([]Actor, []
 	b.Min = Vec3{X: b.Min.X - d.X, Y: b.Min.Y - d.Y, Z: b.Min.Z - d.Z}
 	b.Max = Vec3{X: b.Max.X + d.X, Y: b.Max.Y + d.Y, Z: b.Max.Z + d.Z}
 	dst = w.Entities(dst[:0], m.ID(), b)
-	p := m.Pos()
 	buf = buf[:0]
 	for _, a := range dst {
-		buf = append(buf, near{a: a, d2: dist2(p, a.Pos())})
+		buf = append(buf, near{a: a, d2: heldDist2(m, a)})
 	}
 	sortNear(buf)
 	for i := range buf {
@@ -175,7 +174,7 @@ func (g *LookAt) CanContinueToUse() bool {
 	if t == nil || !t.Alive() || !t.Interacts() {
 		return false
 	}
-	if dist2(g.mob.Pos(), t.Pos()) > g.cfg.LookDistance*g.cfg.LookDistance {
+	if heldDist2(g.mob, t) > g.cfg.LookDistance*g.cfg.LookDistance {
 		return false
 	}
 	return inView(g.mob, t, g.horizontal, g.vertical) && g.timer > 0

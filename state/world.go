@@ -79,11 +79,9 @@ func (t *Teleport) Tick(env *Env, a Actions) {
 			return
 		}
 	}
-	if id := m.Target(); id != behavior.NoID {
-		if target := w.Actor(id); target != nil {
-			if distSqr(target.Pos(), m.Pos()) > c.TargetDistance*c.TargetDistance && r.NextFloat() < c.TargetChance {
-				t.Towards(env, a, target)
-			}
+	if target := w.Actor(m.Target()); target != nil {
+		if distSqr(behavior.HeldAt(target), m.Pos()) > c.TargetDistance*c.TargetDistance && r.NextFloat() < c.TargetChance {
+			t.Towards(env, a, target)
 		}
 		return
 	}

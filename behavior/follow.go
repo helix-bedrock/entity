@@ -75,7 +75,7 @@ func (g *FollowOwner) CanUse() bool {
 		}
 		return false
 	}
-	if g.cfg.StartDistance*g.cfg.StartDistance > dist2(g.mob.Pos(), o.Pos()) {
+	if g.cfg.StartDistance*g.cfg.StartDistance > heldDist2(g.mob, o) {
 		return false
 	}
 	if !g.reachable(o) {
@@ -94,7 +94,7 @@ func (g *FollowOwner) reachable(o Actor) bool {
 	if g.cfg.CanTeleport {
 		return true
 	}
-	if dist2(g.mob.Pos(), o.Pos()) > g.cfg.MaxDistance*g.cfg.MaxDistance {
+	if heldDist2(g.mob, o) > g.cfg.MaxDistance*g.cfg.MaxDistance {
 		return false
 	}
 	_, ok := g.mob.Nav().PathTo(o)
@@ -110,7 +110,7 @@ func (g *FollowOwner) CanContinueToUse() bool {
 	if o == nil || o.Removed() || spectator(g.world, o) {
 		return false
 	}
-	if g.cfg.StopDistance*g.cfg.StopDistance >= dist2(g.mob.Pos(), o.Pos()) {
+	if g.cfg.StopDistance*g.cfg.StopDistance >= heldDist2(g.mob, o) {
 		return false
 	}
 	n := g.mob.Nav()
@@ -157,7 +157,7 @@ func (g *FollowOwner) Tick() {
 	if n != nil && n.MoveToActor(o, g.cfg.SpeedMultiplier) {
 		return
 	}
-	if g.cfg.CanTeleport && !g.mob.Flag(FlagLeashed) && dist2(g.mob.Pos(), o.Pos()) >= followTeleport2 {
+	if g.cfg.CanTeleport && !g.mob.Flag(FlagLeashed) && heldDist2(g.mob, o) >= followTeleport2 {
 		g.teleport(o)
 	}
 }
@@ -173,7 +173,7 @@ func (g *FollowOwner) teleport(o Actor) {
 	if n != nil {
 		n.Stop()
 	}
-	if g.cfg.RepathAfterTeleport && n != nil && dist2(g.mob.Pos(), o.Pos()) > g.cfg.StopDistance*g.cfg.StopDistance {
+	if g.cfg.RepathAfterTeleport && n != nil && heldDist2(g.mob, o) > g.cfg.StopDistance*g.cfg.StopDistance {
 		n.MoveToActor(o, g.cfg.SpeedMultiplier)
 	}
 }

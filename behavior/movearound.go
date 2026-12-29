@@ -58,7 +58,7 @@ func (g *MoveAroundTarget) Start() {
 // line to one slopes up; past a close player its far end can lie in the
 // ground, where no path is found and the move ends at once.
 func (g *MoveAroundTarget) destination(t Actor) Vec3 {
-	p, q := heldAt(g.mob), heldAt(t)
+	p, q := HeldAt(g.mob), HeldAt(t)
 	dx, dz := p.X-q.X, p.Z-q.Z
 	lo, hi := g.cfg.Range.Min, g.cfg.Range.Max
 	if lo*lo > dx*dx+dz*dz && g.cfg.HeightDifferenceLimit > abs32(p.Y-q.Y) {

@@ -110,7 +110,7 @@ func (g *Tempt) CanUse() bool {
 		if !p.Pickable() || g.cfg.Tempts == nil || !g.cfg.Tempts(p) {
 			continue
 		}
-		if d := dist2(p.Pos(), g.mob.Pos()); r2 > d && best > d {
+		if d := heldDist2(g.mob, p); r2 > d && best > d {
 			best, found = d, p
 		}
 	}

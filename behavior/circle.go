@@ -87,7 +87,7 @@ func (g *CircleAroundAnchor) Start() {
 // aboveTarget is _setAnchorAboveTarget: the anchor is over the target,
 // and never at or under sea level.
 func (g *CircleAroundAnchor) aboveTarget(t Actor) {
-	q := t.Pos()
+	q := HeldAt(t)
 	a := Vec3{X: q.X + 0, Y: q.Y + g.cfg.HeightAbove.Min, Z: q.Z + 0}
 	if s := g.cfg.HeightAbove.Max - g.cfg.HeightAbove.Min; s > 0 {
 		a.Y = q.Y + g.cfg.HeightAbove.Min + s*g.world.Random().NextFloat()

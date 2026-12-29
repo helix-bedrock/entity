@@ -103,7 +103,7 @@ func (g *FindMount) CanUse() bool {
 		if g.cfg.AvoidWater && m.ActorWet(c.ID()) {
 			continue
 		}
-		d := dist2(heldAt(c), m.Pos())
+		d := dist2(HeldAt(c), m.Pos())
 		if best >= 0 && best <= d {
 			continue
 		}
@@ -139,14 +139,6 @@ func (g *FindMount) reach2(t Actor) float32 {
 	return d * d
 }
 
-// heldAt is the point BDS keeps an entity at: a player's eyes, anything else's feet.
-func heldAt(a Actor) Vec3 {
-	if a.IsPlayer() {
-		return a.Eyes()
-	}
-	return a.Pos()
-}
-
 func boxWidth(b Box) float32 { return b.Max.X - b.Min.X }
 
 // Start implements goal.Goal: a far mount needs a complete
@@ -158,7 +150,7 @@ func (g *FindMount) Start() {
 	if t != nil {
 		g.hasPath, complete = g.m.PathToActor(t)
 	}
-	if t == nil || g.reach2(t) <= dist2(g.m.Pos(), heldAt(t)) {
+	if t == nil || g.reach2(t) <= dist2(g.m.Pos(), HeldAt(t)) {
 		if !g.hasPath || !complete {
 			g.Stop()
 			g.delay = -findMountBackoff * g.failed
@@ -187,7 +179,7 @@ func (g *FindMount) Tick() {
 		g.delay = -findMountBackoff * g.failed
 		return
 	}
-	if t.ID() != m.ID() && g.reach2(t) > dist2(m.Pos(), heldAt(t)) && t.Alive() {
+	if t.ID() != m.ID() && g.reach2(t) > dist2(m.Pos(), HeldAt(t)) && t.Alive() {
 		m.StartRiding(t.ID())
 		g.Stop()
 		g.failed = 0

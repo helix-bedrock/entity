@@ -193,7 +193,7 @@ func (t *target) keepCheck(a Actor) bool {
 	if !t.attackOwner && m.Team() != 0 && a.Team() == m.Team() {
 		return false
 	}
-	if r := m.FollowRange(); dist2(m.Pos(), a.Pos()) > r*r {
+	if r := m.FollowRange(); heldDist2(m, a) > r*r {
 		return false
 	}
 	if t.mustSee {
@@ -238,7 +238,7 @@ func (g *target) match(a Actor, mustSee bool) (int, bool) {
 func (g *target) matchEntries(a Actor, current bool) (best int, taken bool) {
 	best = -1
 	var bestDist float32
-	d2 := dist2(g.m.Pos(), a.Pos())
+	d2 := heldDist2(g.m, a)
 	for i := range g.types {
 		e := &g.types[i]
 		if !(d2 < e.MaxDist*e.MaxDist) {
@@ -305,7 +305,7 @@ func inRange(m Mob, a Actor, maxDist, maxHeight float32, v visibility) bool {
 	if a.IsPlayer() && a.WearsHeadOf(m.Type()) {
 		r *= headRangeScale
 	}
-	if r >= 0 && (r*s)*(r*s) < dist2(m.Pos(), a.Pos()) {
+	if r >= 0 && (r*s)*(r*s) < heldDist2(m, a) {
 		return false
 	}
 	return maxHeight < 0 || maxHeight*s >= abs32(a.Pos().Y-m.Pos().Y)
@@ -406,10 +406,9 @@ func (g *NearestAttackable) candidates() {
 	b.Min = Vec3{X: b.Min.X - x, Y: b.Min.Y - r, Z: b.Min.Z - r}
 	b.Max = Vec3{X: b.Max.X + x, Y: b.Max.Y + r, Z: b.Max.Z + r}
 	g.cand = g.world.Entities(g.cand[:0], g.m.ID(), b)
-	p := g.m.Pos()
 	g.sorted = g.sorted[:0]
 	for _, a := range g.cand {
-		g.sorted = append(g.sorted, near{a: a, d2: dist2(p, a.Pos())})
+		g.sorted = append(g.sorted, near{a: a, d2: heldDist2(g.m, a)})
 	}
 	clear(g.cand)
 	// libc++'s std::sort, as BDS sorts the query, so equal
