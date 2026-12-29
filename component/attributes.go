@@ -17,6 +17,7 @@ const (
 	AttackName           = componentname.Attack
 	EquipmentName        = componentname.Equipment
 	EquippableName       = componentname.Equippable
+	EquipmentChangedName = componentname.OnEquipmentChanged
 	ExperienceRewardName = componentname.ExperienceReward
 	ScaleName            = componentname.Scale
 	AttackCooldownName   = componentname.AttackCooldown
@@ -102,6 +103,19 @@ func (c *Context) EquippableConfig(j Object) state.EquippableConfig {
 			InteractText:  c.String(o, jsonkey.InteractText, ""),
 			OnEquip:       c.FullTrigger(o, jsonkey.OnEquip),
 			OnUnequip:     c.FullTrigger(o, jsonkey.OnUnequip),
+		})
+	}
+	return e
+}
+
+// EquipmentChangedConfig reads minecraft:on_equipment_changed.
+func (c *Context) EquipmentChangedConfig(j Object) state.EquipmentChangedConfig {
+	var e state.EquipmentChangedConfig
+	for _, o := range objects(j[jsonkey.Slots]) {
+		e.Slots = append(e.Slots, state.EquipmentWatch{
+			Slot:      c.String(o, jsonkey.Slot, ""),
+			OnEquip:   c.FullTrigger(o, jsonkey.OnEquip),
+			OnUnequip: c.FullTrigger(o, jsonkey.OnUnequip),
 		})
 	}
 	return e

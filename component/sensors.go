@@ -26,7 +26,7 @@ const (
 // the engine or a goal at their moment (sensor.Set.Fire).
 func EventComponents() []string {
 	return []string{
-		componentname.OnDeath, componentname.OnEquipmentChanged, componentname.OnFriendlyAnger,
+		componentname.OnDeath, componentname.OnFriendlyAnger,
 		componentname.OnHurt, componentname.OnHurtByPlayer, componentname.OnIgnite,
 		componentname.OnStartLanding, componentname.OnStartTakeoff, componentname.OnTargetAcquired,
 		componentname.OnTargetEscape, componentname.OnWakeWithOwner,

@@ -240,3 +240,17 @@ func TestEquippable(t *testing.T) {
 		t.Errorf("fired %v", ev.fired)
 	}
 }
+
+// TestEquipmentChanged fires the events of the slot that changed, and of no other.
+func TestEquipmentChanged(t *testing.T) {
+	const hand, head = "slot.weapon.mainhand", "slot.armor.head"
+	m := newLeashMob(1)
+	env, ev := leashEnv(m, &world{})
+	e := NewEquipmentChanged(EquipmentChangedConfig{Slots: []EquipmentWatch{{Slot: hand, OnEquip: trig("taken"), OnUnequip: trig("lost")}}})
+	e.Changed(env, hand, true)
+	e.Changed(env, head, true)
+	e.Changed(env, hand, false)
+	if !slices.Equal(ev.fired, []string{"taken", "lost"}) {
+		t.Errorf("fired %v", ev.fired)
+	}
+}

@@ -159,6 +159,9 @@ func States(c Context, env *state.Env, prev *state.Set, prevComps, comps definit
 	if j, ok := read(EquippableName); ok {
 		s.Equippable = state.NewEquippable(c.EquippableConfig(j))
 	}
+	if j, ok := read(EquipmentChangedName); ok {
+		s.EquipmentChanged = state.NewEquipmentChanged(c.EquipmentChangedConfig(j))
+	}
 	if j, ok := read(ExperienceRewardName); ok {
 		e := c.ExperienceRewardConfig(j)
 		s.ExperienceReward = &e

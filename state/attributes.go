@@ -113,6 +113,45 @@ func (e *Equippable) Equipped(env *Env, i int, on bool) {
 	env.fire(t, env.tester(env.Self, nil))
 }
 
+// EquipmentWatch is one slot of minecraft:on_equipment_changed: the events of an item put into it
+// and of it being emptied.
+type EquipmentWatch struct {
+	// Slot is the slot's name, such as "slot.weapon.mainhand".
+	Slot               string
+	OnEquip, OnUnequip *definition.Trigger
+}
+
+// EquipmentChangedConfig is minecraft:on_equipment_changed.
+type EquipmentChangedConfig struct{ Slots []EquipmentWatch }
+
+// EquipmentChanged is minecraft:on_equipment_changed: events of the mob as what it holds or wears
+// changes (a sulfur cube that takes a block in, or loses it).
+type EquipmentChanged struct{ cfg EquipmentChangedConfig }
+
+// NewEquipmentChanged makes the component.
+func NewEquipmentChanged(c EquipmentChangedConfig) *EquipmentChanged {
+	return &EquipmentChanged{cfg: c}
+}
+
+// Config returns the settings.
+func (e *EquipmentChanged) Config() EquipmentChangedConfig { return e.cfg }
+
+// Changed fires the event of the named slot, whose item changed: on_equip when something is in it
+// now, on_unequip when it is empty.
+func (e *EquipmentChanged) Changed(env *Env, slot string, filled bool) {
+	for i := range e.cfg.Slots {
+		w := &e.cfg.Slots[i]
+		if w.Slot != slot {
+			continue
+		}
+		t := w.OnUnequip
+		if filled {
+			t = w.OnEquip
+		}
+		env.fire(t, env.tester(env.Self, nil))
+	}
+}
+
 // ExperienceRewardConfig is minecraft:experience_reward: the Molang
 // expressions the engine evaluates for the experience dropped on breeding
 // and on death.

@@ -28,6 +28,7 @@ type Set struct {
 	Attack           *AttackConfig
 	Equipment        *EquipmentConfig
 	Equippable       *Equippable
+	EquipmentChanged *EquipmentChanged
 	ExperienceReward *ExperienceRewardConfig
 	Scale            *ScaleConfig
 	AttackCooldown   *AttackCooldown

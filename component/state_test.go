@@ -157,6 +157,7 @@ func TestLeashAttributeReaders(t *testing.T) {
 		"minecraft:horse.jump_strength": json.RawMessage(`{"value":{"range_min":0.4,"range_max":1.0}}`),
 		AttackName:                      json.RawMessage(`{"damage":[3,9],"effect_name":"poison","effect_duration":10}`),
 		EquipmentName:                   json.RawMessage(`{"table":"loot_tables/entities/skeleton_gear.json","slot_drop_chance":[{"slot":"slot.weapon.mainhand","drop_chance":1.0}]}`),
+		EquipmentChangedName:            json.RawMessage(`{"slots":[{"slot":"slot.weapon.mainhand","on_equip":"taken_in","on_unequip":"let_out"}]}`),
 		EquippableName:                  json.RawMessage(`{"slots":[{"slot":0,"item":"saddle","accepted_items":["saddle"],"on_equip":{"event":"saddled"},"on_unequip":{"event":"unsaddled"}}]}`),
 		ExperienceRewardName:            json.RawMessage(`{"on_bred":"Math.Random(1,7)","on_death":"query.last_hit_by_player ? Math.Random(1,3) : 0"}`),
 		ScaleName:                       json.RawMessage(`{"value":0.5}`),
@@ -188,6 +189,9 @@ func TestLeashAttributeReaders(t *testing.T) {
 	}
 	if e := *s.Equipment; e.Table == "" || len(e.SlotDropChance) != 1 || e.SlotDropChance[0].DropChance != 1 {
 		t.Errorf("equipment %+v", e)
+	}
+	if e := s.EquipmentChanged.Config(); len(e.Slots) != 1 || e.Slots[0].Slot != "slot.weapon.mainhand" || e.Slots[0].OnEquip.Event != "taken_in" || e.Slots[0].OnUnequip.Event != "let_out" {
+		t.Errorf("on_equipment_changed %+v", e)
 	}
 	if e := s.Equippable.Config(); len(e.Slots) != 1 || e.Slots[0].Item != "saddle" || e.Slots[0].OnUnequip.Event != "unsaddled" {
 		t.Errorf("equippable %+v", e)
