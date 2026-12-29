@@ -1,6 +1,9 @@
 package state
 
-import "github.com/helix-bedrock/entity/behavior"
+import (
+	"github.com/helix-bedrock/entity/behavior"
+	"github.com/helix-bedrock/entity/sensor"
+)
 
 // Set is a mob's state components; a nil member is a component the mob
 // does not have.
@@ -150,122 +153,120 @@ type TickInput struct {
 	// CelebrationSound reports that the mob plays celebrate_hunt's sound
 	// (BDS 1.26.60: actor type bit 256, every Mob).
 	CelebrationSound bool
-	// AngryAfterGoals leaves angry out of Tick: the engine runs TickAngry
-	// after the mob's goals, where BDS 1.26.60 runs its angry system. A
-	// target the goals pick that angry rejects is then dropped in the same
-	// tick and never reaches the clients.
-	AngryAfterGoals bool
+	// Sensors are the mob's sensors, which tick between the components, and SensorEnv what they
+	// run with. Nil turns them off.
+	Sensors   *sensor.Set
+	SensorEnv *sensor.Env
 }
 
-// TickAngry runs angry alone, for an engine that set TickInput's
-// AngryAfterGoals and runs it after the goals.
-func (s *Set) TickAngry(env *Env) {
-	if s == nil || s.Angry == nil || env.Self == nil || env.World == nil {
-		return
-	}
-	s.Angry.Tick(env)
-}
-
-// Tick runs the ticking components once: ageable, breedable, tamemount,
-// angry, interact, transformation, hurt_on_condition, breathable,
-// burns_in_daylight, leashable, attack_cooldown, rail_sensor, the timers
-// and world components (damage_over_time to instant_despawn, see
-// tickOthers) and despawn. BDS runs each from its own system; this
-// order is not BDS's system order, which was not read. It reports that
-// the mob's transformation is due; the engine then transforms it.
+// Tick runs the ticking components and the sensors once, in the order of BDS's systems (read in
+// 1.21.3, checked for explode, timer and target_nearby_sensor in 1.26.70; rail_sensor and
+// spell_effects were not found in it). BDS runs them after the mob's own tick, its goals, its
+// navigation and its controls: a target the goals pick reaches target_nearby_sensor in the same
+// tick, and one that angry rejects is dropped before the clients hear of it. What a sensor adds
+// ticks from the next tick on. It reports that the mob's transformation is due; the engine then
+// transforms it.
 func (s *Set) Tick(env *Env, in TickInput) (transform bool) {
 	if s == nil || env.Self == nil || env.World == nil {
 		return false
 	}
-	if s.Ageable != nil {
-		s.Ageable.Tick(env)
-	}
-	if s.Breedable != nil {
-		s.Breedable.Tick(env)
-	}
-	if s.Tamemount != nil {
-		s.Tamemount.Tick(env)
-	}
-	if s.Angry != nil && !in.AngryAfterGoals {
-		s.Angry.Tick(env)
-	}
-	if s.Interact != nil {
-		s.Interact.Tick()
-	}
-	if s.Transformation != nil {
-		transform = s.Transformation.Tick(env)
-	}
-	if s.HurtOnCondition != nil {
-		s.HurtOnCondition.Tick(env)
-	}
-	if s.Breathable != nil {
-		s.Breathable.Tick(env, in.Invulnerable)
-	}
+	in.Sensors.TickEnvironment(in.SensorEnv)
+	s.tickBody(env, in)
+	in.Sensors.TickTimer(in.SensorEnv)
+	transform = s.tickChange(env, in)
+	in.Sensors.TickTarget(in.SensorEnv)
+	s.tickAround(env, in)
+	in.Sensors.TickScheduler(in.SensorEnv)
+	s.tickLeave(env, in)
+	in.Sensors.TickEntity(in.SensorEnv)
+	s.tickOthers(env, in)
+	return transform
+}
+
+// tickBody runs what comes before the timer: age, fuse, anger, breath and the like.
+func (s *Set) tickBody(env *Env, in TickInput) {
 	if s.BurnsInDaylight != nil {
 		s.BurnsInDaylight.Tick(env)
 	}
-	if s.Leashable != nil {
-		s.Leashable.Tick(env, in.LeashChunks)
+	if s.Ageable != nil {
+		s.Ageable.Tick(env)
 	}
 	if s.AttackCooldown != nil {
 		s.AttackCooldown.Tick(env)
 	}
-	if s.RailSensor != nil {
-		s.RailSensor.Tick(env, in.Rails)
-	}
-	s.tickOthers(env, in)
-	if s.Despawn != nil {
-		s.Despawn.Tick(env, in.Chunks)
-	}
-	return transform
-}
-
-// tickOthers runs the timers and the components that act around the mob.
-func (s *Set) tickOthers(env *Env, in TickInput) {
-	if s.DamageOverTime != nil {
-		s.DamageOverTime.Tick(env)
-	}
-	if s.GrowsCrop != nil {
-		s.GrowsCrop.Tick(env)
-	}
-	if s.DryingOutTimer != nil {
-		s.DryingOutTimer.Tick(env, in.Splashed)
-	}
-	if s.Peek != nil {
-		s.Peek.Tick(env)
-	}
-	if s.AmbientSound != nil {
-		s.AmbientSound.Tick(env)
-	}
-	if s.Heartbeat != nil {
-		s.Heartbeat.Tick(env.Self)
+	if s.Breedable != nil {
+		s.Breedable.Tick(env)
 	}
 	if s.Bribeable != nil {
 		s.Bribeable.Tick()
 	}
-	if s.CelebrateHunt != nil {
-		s.CelebrateHunt.Tick(env, in.CelebrationSound)
-	}
 	if s.Explode != nil {
 		s.Explode.Tick(env, in.Actions)
+	}
+	if s.Angry != nil {
+		s.Angry.Tick(env)
+	}
+	if s.Breathable != nil {
+		s.Breathable.Tick(env, in.Invulnerable)
+	}
+	if s.DamageOverTime != nil {
+		s.DamageOverTime.Tick(env)
 	}
 	if s.Teleport != nil {
 		s.Teleport.Tick(env, in.Actions)
 	}
-	if s.LookedAt != nil {
-		s.LookedAt.Tick(env)
+	if s.Tamemount != nil {
+		s.Tamemount.Tick(env)
+	}
+	if s.DryingOutTimer != nil {
+		s.DryingOutTimer.Tick(env, in.Splashed)
+	}
+}
+
+// tickChange runs what comes between the timer and the target sensor. It reports that the mob's
+// transformation is due.
+func (s *Set) tickChange(env *Env, in TickInput) (transform bool) {
+	if s.Peek != nil {
+		s.Peek.Tick(env)
+	}
+	if s.Leashable != nil {
+		s.Leashable.Tick(env, in.LeashChunks)
+	}
+	if s.Transformation != nil {
+		transform = s.Transformation.Tick(env)
 	}
 	if s.Trail != nil {
 		Trail(env, s.Trail, in.Actions)
 	}
-	if s.GroupSize != nil {
-		s.GroupSize.Tick(env)
+	return transform
+}
+
+// tickAround runs what comes between the target sensor and the scheduler.
+func (s *Set) tickAround(env *Env, in TickInput) {
+	if s.LookedAt != nil {
+		s.LookedAt.Tick(env)
 	}
-	if s.Home != nil {
-		s.Home.Tick(env)
+	if s.RailSensor != nil {
+		s.RailSensor.Tick(env, in.Rails)
 	}
-	if s.InsideBlockNotifier != nil {
-		s.InsideBlockNotifier.Tick(env)
+	if s.SpawnEntity != nil {
+		s.SpawnEntity.Tick(env, in.Actions)
+	}
+}
+
+// tickLeave runs what comes between the scheduler and the entity sensor.
+func (s *Set) tickLeave(env *Env, in TickInput) {
+	if s.Despawn != nil {
+		s.Despawn.Tick(env, in.Chunks)
+	}
+	if s.InstantDespawn != nil {
+		InstantDespawn(env, in.Chunks)
+	}
+	if s.HurtOnCondition != nil {
+		s.HurtOnCondition.Tick(env)
+	}
+	if s.Interact != nil {
+		s.Interact.Tick()
 	}
 	if s.AreaAttack != nil {
 		s.AreaAttack.Tick(env, in.Actions)
@@ -273,20 +274,39 @@ func (s *Set) tickOthers(env *Env, in TickInput) {
 	if s.MobEffect != nil {
 		s.MobEffect.Tick(env, in.Actions)
 	}
-	if s.SpawnEntity != nil {
-		s.SpawnEntity.Tick(env, in.Actions)
+}
+
+// tickOthers runs what comes after the entity sensor.
+func (s *Set) tickOthers(env *Env, in TickInput) {
+	if s.GroupSize != nil {
+		s.GroupSize.Tick(env)
+	}
+	if s.CelebrateHunt != nil {
+		s.CelebrateHunt.Tick(env, in.CelebrationSound)
+	}
+	if s.InsideBlockNotifier != nil {
+		s.InsideBlockNotifier.Tick(env)
+	}
+	if s.Home != nil {
+		s.Home.Tick(env)
 	}
 	if s.CombatRegeneration != nil {
 		s.CombatRegeneration.Tick(env)
 	}
-	if s.AngerLevel != nil {
-		s.AngerLevel.Tick(env)
-	}
 	if s.SpellEffects != nil {
 		s.SpellEffects.Tick(env.Self, in.Actions)
 	}
-	if s.InstantDespawn != nil {
-		InstantDespawn(env, in.Chunks)
+	if s.AmbientSound != nil {
+		s.AmbientSound.Tick(env)
+	}
+	if s.AngerLevel != nil {
+		s.AngerLevel.Tick(env)
+	}
+	if s.Heartbeat != nil {
+		s.Heartbeat.Tick(env.Self)
+	}
+	if s.GrowsCrop != nil {
+		s.GrowsCrop.Tick(env)
 	}
 }
 

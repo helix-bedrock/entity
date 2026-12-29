@@ -66,27 +66,53 @@ type Set struct {
 	Triggers    map[string]*definition.Trigger
 }
 
-// Tick runs every sensor once. BDS runs each from its own system; this
-// order (environment, entity, target, timer, scheduler) is not BDS's
-// system order, which was not read.
+// Tick runs every sensor once, in the order of BDS's systems. A mob with state components runs
+// them between those instead (state.Set.Tick).
 func (s *Set) Tick(env *Env) {
-	if s == nil || env.Self == nil || env.Events == nil || env.World == nil {
-		return
-	}
-	if s.Environment != nil {
+	s.TickEnvironment(env)
+	s.TickTimer(env)
+	s.TickTarget(env)
+	s.TickScheduler(env)
+	s.TickEntity(env)
+}
+
+// runs reports whether the sensors can tick with env.
+func (s *Set) runs(env *Env) bool {
+	return s != nil && env != nil && env.Self != nil && env.Events != nil && env.World != nil
+}
+
+// TickEnvironment runs environment_sensor once.
+func (s *Set) TickEnvironment(env *Env) {
+	if s.runs(env) && s.Environment != nil {
 		s.Environment.Tick(env)
 	}
-	if s.Entity != nil {
-		s.Entity.Tick(env)
-	}
-	if s.Target != nil {
-		s.Target.Tick(env)
-	}
-	if s.Timer != nil {
+}
+
+// TickTimer runs timer once.
+func (s *Set) TickTimer(env *Env) {
+	if s.runs(env) && s.Timer != nil {
 		s.Timer.Tick(env)
 	}
-	if s.Scheduler != nil {
+}
+
+// TickTarget runs target_nearby_sensor once.
+func (s *Set) TickTarget(env *Env) {
+	if s.runs(env) && s.Target != nil {
+		s.Target.Tick(env)
+	}
+}
+
+// TickScheduler runs scheduler once.
+func (s *Set) TickScheduler(env *Env) {
+	if s.runs(env) && s.Scheduler != nil {
 		s.Scheduler.Tick(env)
+	}
+}
+
+// TickEntity runs entity_sensor once.
+func (s *Set) TickEntity(env *Env) {
+	if s.runs(env) && s.Entity != nil {
+		s.Entity.Tick(env)
 	}
 }
 
