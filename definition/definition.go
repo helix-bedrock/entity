@@ -63,6 +63,9 @@ type Parser struct {
 	// for each group, whatever the JSON order. Nil, and unranked
 	// components, keep byte order.
 	ComponentRank func(name string) (rank int, ok bool)
+
+	// filters holds what ParseFilter read, by text (filterMemo).
+	filters filterMemo
 }
 
 // NewParser returns a Parser with DefaultConfig and no hooks.

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"sync"
 
 	"github.com/helix-bedrock/entity/jsonkey"
 )
@@ -279,8 +280,55 @@ func (f *Filter) Eval(t Tester) bool {
 
 // ParseFilter reads a filter group as found in a component, such as a
 // goal's "filters" member. The group read before an error is returned with
-// it.
-func (p *Parser) ParseFilter(raw json.RawMessage) (*Filter, error) { return p.parseFilter(raw) }
+// it. A text read before gives the same group and error again: mobs read
+// their components again each time a group changes, and a group is never
+// changed after it is read, so the caller must not change it either. The
+// parser's fields must not change once it has read a filter.
+func (p *Parser) ParseFilter(raw json.RawMessage) (*Filter, error) {
+	if r, ok := p.filters.load(raw); ok {
+		return r.f, r.err
+	}
+	f, err := p.parseFilter(raw)
+	r := p.filters.store(raw, parsedFilter{f: f, err: err})
+	return r.f, r.err
+}
+
+// parsedFilter is what ParseFilter read from one text.
+type parsedFilter struct {
+	f   *Filter
+	err error
+}
+
+// filterMemo is ParseFilter's record of the filters read, by their text. The
+// texts are the components of the definitions a parser read, so it stays as
+// small as they are. Mobs read filters on many goroutines at once.
+type filterMemo struct {
+	mu   sync.RWMutex
+	read map[string]parsedFilter
+}
+
+// load is the filter read from raw before, if it was.
+func (m *filterMemo) load(raw json.RawMessage) (parsedFilter, bool) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	r, ok := m.read[string(raw)]
+	return r, ok
+}
+
+// store keeps r as what raw reads as, unless another goroutine kept one
+// first: that one is returned, so every caller gets the same group.
+func (m *filterMemo) store(raw json.RawMessage, r parsedFilter) parsedFilter {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if had, ok := m.read[string(raw)]; ok {
+		return had
+	}
+	if m.read == nil {
+		m.read = map[string]parsedFilter{}
+	}
+	m.read[string(raw)] = r
+	return r
+}
 
 // parseFilter reads a "filters" member into a new All group. BDS stops at
 // the first member that fails to parse and keeps what it read before it, so
