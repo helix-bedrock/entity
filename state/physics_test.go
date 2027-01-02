@@ -250,6 +250,32 @@ func buoyantSetup(c BuoyantConfig) (*Env, *world, *leashMob, *Buoyant) {
 	return env, w, m, NewBuoyant(c)
 }
 
+// The speeds are those of an experience orb on BDS 1.26.70, whose gravity and drag run after the float: falling
+// through the surface of a source, and rising in deep water at its steady speed.
+func TestBuoyantFloat(t *testing.T) {
+	c := DefaultBuoyant()
+	c.ApplyGravity, c.BigWaveProbability = false, 0
+	const gravity, drag = 0.04, 0.98
+	never := func() float32 { return 1 }
+	v := NewBuoyant(c).Float(Afloat{
+		Pos: behavior.Vec3{Y: 0.96318}, Velocity: behavior.Vec3{Y: -0.11762 * drag}, In: true, Surface: 1,
+	}, never)
+	if got := v.Y - gravity; got < -0.0707 || got > -0.0706 {
+		t.Errorf("at the surface: moved by %v, want -0.07069", v.Y-gravity)
+	}
+	b, v := NewBuoyant(c), behavior.Vec3{}
+	for range 40 {
+		v = b.Float(Afloat{Pos: behavior.Vec3{Y: 0.5}, Velocity: v, In: true, Above: true, Surface: 1}, never)
+		v.Y = (v.Y - gravity) * drag
+	}
+	if got := v.Y / drag; got < 0.0317 || got > 0.0319 {
+		t.Errorf("deep: rises by %v a tick, want 0.0318", got)
+	}
+	if v = b.Float(Afloat{Pos: behavior.Vec3{Y: 0.3}, Velocity: behavior.Vec3{Y: -0.1}, In: true, Surface: 0.2}, never); v.Y != -0.1 {
+		t.Errorf("above shallow water: speed %v, want it kept", v.Y)
+	}
+}
+
 func TestBuoyant(t *testing.T) {
 	c := DefaultBuoyant()
 	c.Movement = BuoyancyNone
